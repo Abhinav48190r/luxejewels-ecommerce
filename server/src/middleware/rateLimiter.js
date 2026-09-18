@@ -1,0 +1,76 @@
+import rateLimit from "express-rate-limit";
+import env from "../config/env.js";
+
+const isDev = env.isDevelopment;
+
+// ============================================
+// 1. GLOBAL API
+// ============================================
+export const apiLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: isDev ? 10000 : 500,
+  message: {
+    success: false,
+    message: "Too many requests. Please slow down.",
+  },
+  standardHeaders: true,
+  legacyHeaders: false,
+  skip: (req) => req.path === "/health",
+});
+
+// ============================================
+// 2. AUTH (login/register)
+// ============================================
+export const authLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000,
+  max: isDev ? 1000 : 20,
+  message: {
+    success: false,
+    message: "Too many authentication attempts. Try again in an hour.",
+  },
+  standardHeaders: true,
+  legacyHeaders: false,
+  skipSuccessfulRequests: true,
+});
+
+// ============================================
+// 3. STRICT (orders, uploads)
+// ============================================
+export const strictLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: isDev ? 200 : 30,
+  message: {
+    success: false,
+    message: "Too many requests on this action. Please wait.",
+  },
+  standardHeaders: true,
+  legacyHeaders: false,
+});
+
+// ============================================
+// 4. SEARCH (products listing)
+// ============================================
+export const searchLimiter = rateLimit({
+  windowMs: 60 * 1000,
+  max: isDev ? 1000 : 60,
+  message: {
+    success: false,
+    message: "Too many search requests. Please wait a moment.",
+  },
+  standardHeaders: true,
+  legacyHeaders: false,
+});
+
+// ============================================
+// 5. PAYMENT
+// ============================================
+export const paymentLimiter = rateLimit({
+  windowMs: 60 * 1000,
+  max: isDev ? 100 : 10,
+  message: {
+    success: false,
+    message: "Too many payment attempts. Please wait.",
+  },
+  standardHeaders: true,
+  legacyHeaders: false,
+});

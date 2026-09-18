@@ -1,0 +1,362 @@
+/* ============================================
+   LUXEJEWELS — PREMIUM DESIGN SYSTEM
+   Inspired by Tiffany, Cartier, Mejuri
+============================================ */
+
+@import "tailwindcss";
+
+/* ============================================
+   THEME — Luxury Palette & Typography
+============================================ */
+@theme {
+  /* ---------- IVORY & CREAM (Backgrounds) ---------- */
+  --color-ivory-50: #FEFDFB;
+  --color-ivory-100: #FAF8F5;
+  --color-ivory-200: #F5F0E8;
+  --color-ivory-300: #EBE4D5;
+  --color-ivory-400: #DED4BF;
+
+  /* ---------- CHAMPAGNE GOLD (Accent) ---------- */
+  --color-gold-50: #FBF7EC;
+  --color-gold-100: #F5ECD3;
+  --color-gold-200: #EBD9A6;
+  --color-gold-300: #DFC075;
+  --color-gold-400: #D4AF37;
+  --color-gold-500: #B8860B;
+  --color-gold-600: #9A6F09;
+  --color-gold-700: #7A5707;
+  --color-gold-800: #5A4005;
+  --color-gold-900: #3A2A03;
+
+  /* ---------- DEEP CHARCOAL (Text) ---------- */
+  --color-ink-50: #F7F7F7;
+  --color-ink-100: #E8E8E8;
+  --color-ink-200: #CCCCCC;
+  --color-ink-300: #A8A8A8;
+  --color-ink-400: #7A7A7A;
+  --color-ink-500: #5A5A5A;
+  --color-ink-600: #404040;
+  --color-ink-700: #2B2B2B;
+  --color-ink-800: #1A1A1A;
+  --color-ink-900: #0F0F0F;
+
+  /* ---------- WARM TAUPE (Secondary text) ---------- */
+  --color-taupe-100: #F0EBE3;
+  --color-taupe-200: #DDD3C4;
+  --color-taupe-300: #C2B5A0;
+  --color-taupe-400: #A59680;
+  --color-taupe-500: #8B7D6B;
+  --color-taupe-600: #6B6053;
+  --color-taupe-700: #4D453B;
+
+  /* ---------- BLUSH ROSE (Soft accent) ---------- */
+  --color-blush-100: #FBEEEE;
+  --color-blush-200: #F5D9D9;
+  --color-blush-300: #E8B8B8;
+  --color-blush-400: #D48B8B;
+  --color-blush-500: #B76565;
+
+  /* ---------- SAGE (Status) ---------- */
+  --color-sage-100: #E8F0E8;
+  --color-sage-500: #5C7F5C;
+  --color-sage-600: #4A6A4A;
+
+  /* ---------- TYPOGRAPHY ---------- */
+  --font-serif: 'Playfair Display', 'Cormorant Garamond', Georgia, serif;
+  --font-sans: 'Inter', system-ui, -apple-system, sans-serif;
+  --font-mono: 'JetBrains Mono', 'Courier New', monospace;
+
+  /* ---------- SHADOWS (Refined, subtle) ---------- */
+  --shadow-lux-xs: 0 1px 2px 0 rgba(26, 26, 26, 0.04);
+  --shadow-lux-sm: 0 2px 8px -2px rgba(26, 26, 26, 0.06);
+  --shadow-lux: 0 8px 24px -4px rgba(26, 26, 26, 0.08);
+  --shadow-lux-lg: 0 20px 40px -8px rgba(26, 26, 26, 0.12);
+  --shadow-lux-xl: 0 32px 64px -12px rgba(26, 26, 26, 0.16);
+  --shadow-gold: 0 8px 24px -4px rgba(184, 134, 11, 0.24);
+
+  /* ---------- ANIMATIONS ---------- */
+  --animate-fade-up: fadeUp 0.6s cubic-bezier(0.16, 1, 0.3, 1) both;
+  --animate-fade-in: fadeIn 0.5s ease-out both;
+  --animate-scale-in: scaleIn 0.4s cubic-bezier(0.16, 1, 0.3, 1) both;
+  --animate-shimmer: shimmer 2.5s linear infinite;
+  --animate-slide-right: slideRight 0.4s cubic-bezier(0.16, 1, 0.3, 1) both;
+
+  @keyframes fadeUp {
+    0% { opacity: 0; transform: translateY(24px); }
+    100% { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes fadeIn {
+    0% { opacity: 0; }
+    100% { opacity: 1; }
+  }
+  @keyframes scaleIn {
+    0% { opacity: 0; transform: scale(0.96); }
+    100% { opacity: 1; transform: scale(1); }
+  }
+  @keyframes shimmer {
+    0% { background-position: -1000px 0; }
+    100% { background-position: 1000px 0; }
+  }
+  @keyframes slideRight {
+    0% { opacity: 0; transform: translateX(-12px); }
+    100% { opacity: 1; transform: translateX(0); }
+  }
+}
+
+/* ============================================
+   BASE STYLES
+============================================ */
+@layer base {
+  * {
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  html {
+    scroll-behavior: smooth;
+  }
+
+  body {
+    @apply bg-ivory-100 text-ink-800 font-sans;
+    /* tnum = tabular numbers globally (aligned digits) */
+    font-feature-settings: 'kern' 1, 'liga' 1, 'calt' 1, 'tnum' 1;
+    letter-spacing: -0.01em;
+  }
+
+  h1, h2, h3, h4, h5, h6 {
+    @apply font-serif text-ink-900;
+    letter-spacing: -0.02em;
+    line-height: 1.15;
+    font-feature-settings: 'kern' 1, 'liga' 1;
+  }
+
+  h1 { @apply text-[2.75rem] md:text-6xl lg:text-7xl font-bold; }
+  h2 { @apply text-3xl md:text-4xl lg:text-5xl font-bold; }
+  h3 { @apply text-2xl md:text-3xl font-semibold; }
+  h4 { @apply text-xl md:text-2xl font-semibold; }
+
+  /* Numbers inside headings — keep them aligned too */
+  h1, h2, h3, h4, h5, h6 {
+    font-variant-numeric: tabular-nums;
+  }
+
+  a, button { @apply transition-all duration-300; }
+
+  /* Code / SKU / order numbers */
+  code, .font-mono {
+    font-variant-numeric: tabular-nums;
+    font-feature-settings: 'tnum' 1;
+  }
+
+  /* Tabular numbers for all digits by default */
+  .tabular-nums,
+  [class*="tabular-nums"] {
+    font-variant-numeric: tabular-nums;
+  }
+
+  ::selection {
+    @apply bg-gold-200 text-ink-900;
+  }
+
+  /* Custom scrollbar */
+  ::-webkit-scrollbar { width: 8px; height: 8px; }
+  ::-webkit-scrollbar-track { background: var(--color-ivory-200); }
+  ::-webkit-scrollbar-thumb {
+    background: var(--color-taupe-300);
+    border-radius: 4px;
+  }
+  ::-webkit-scrollbar-thumb:hover { background: var(--color-taupe-400); }
+}
+
+/* ============================================
+   COMPONENT UTILITIES
+============================================ */
+@layer components {
+  /* ---------- CONTAINER ---------- */
+  .container-lux {
+    @apply mx-auto w-full max-w-[1400px] px-5 sm:px-8 lg:px-12;
+  }
+
+  .container-narrow {
+    @apply mx-auto w-full max-w-4xl px-5 sm:px-8;
+  }
+
+  /* ---------- SECTION HEADERS ---------- */
+  .section-eyebrow {
+    @apply text-[11px] font-semibold uppercase tracking-[0.28em] text-gold-500 mb-3;
+  }
+
+  .section-title {
+    @apply font-serif text-3xl md:text-4xl lg:text-5xl font-bold text-ink-900 leading-[1.1];
+  }
+
+  .section-subtitle {
+    @apply text-taupe-500 text-base md:text-lg mt-4 max-w-2xl leading-relaxed;
+  }
+
+  /* ---------- BUTTONS ---------- */
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 font-medium
+           transition-all duration-300 focus:outline-none
+           focus-visible:ring-2 focus-visible:ring-gold-400 focus-visible:ring-offset-2
+           disabled:opacity-40 disabled:cursor-not-allowed
+           disabled:hover:transform-none;
+  }
+
+  .btn-primary {
+    @apply bg-ink-900 text-ivory-100 px-8 py-4
+           hover:bg-ink-800 hover:-translate-y-0.5 hover:shadow-lux-lg
+           active:translate-y-0 active:shadow-lux;
+  }
+
+  .btn-gold {
+    @apply bg-gold-500 text-white px-8 py-4
+           hover:bg-gold-600 hover:-translate-y-0.5 hover:shadow-gold
+           active:translate-y-0;
+  }
+
+  .btn-outline {
+    @apply border border-ink-900 text-ink-900 px-8 py-4 bg-transparent
+           hover:bg-ink-900 hover:text-ivory-100 hover:-translate-y-0.5
+           active:translate-y-0;
+  }
+
+  .btn-ghost {
+    @apply text-ink-700 px-4 py-2 hover:bg-ivory-200;
+  }
+
+  /* ---------- INPUTS ---------- */
+  .input-lux {
+    @apply w-full bg-transparent border-b border-taupe-300 px-0 py-3
+           text-ink-800 placeholder-taupe-400
+           focus:outline-none focus:border-gold-500
+           transition-colors duration-300;
+  }
+
+  .input-boxed {
+    @apply w-full bg-white border border-taupe-200 px-4 py-3
+           text-ink-800 placeholder-taupe-400
+           focus:outline-none focus:border-gold-400 focus:ring-1 focus:ring-gold-400;
+  }
+
+  .label-lux {
+    @apply block text-[11px] font-semibold uppercase tracking-[0.18em]
+           text-taupe-500 mb-2;
+  }
+
+  /* ---------- CARDS ---------- */
+  .card-lux {
+    @apply bg-white transition-all duration-500;
+  }
+
+  .card-hover {
+    @apply hover:shadow-lux-lg hover:-translate-y-1;
+  }
+
+  /* ---------- DIVIDER ---------- */
+  .divider-lux {
+    @apply h-px bg-gradient-to-r from-transparent via-taupe-200 to-transparent;
+  }
+
+  .divider-short {
+    @apply w-16 h-px bg-gold-400;
+  }
+
+  /* ---------- LINK UNDERLINE ---------- */
+  .link-lux {
+    @apply relative inline-block text-ink-800;
+  }
+
+  .link-lux::after {
+    content: '';
+    @apply absolute left-0 bottom-0 w-full h-px bg-ink-800
+           origin-right scale-x-0
+           transition-transform duration-500 ease-out;
+  }
+
+  .link-lux:hover::after {
+    @apply origin-left scale-x-100;
+  }
+
+  /* ---------- BADGE ---------- */
+  .badge-lux {
+    @apply inline-flex items-center gap-1.5 px-3 py-1
+           text-[10px] font-semibold uppercase tracking-[0.16em];
+  }
+
+  /* ---------- NO SCROLLBAR ---------- */
+  .no-scrollbar::-webkit-scrollbar { display: none; }
+  .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+  /* ============================================
+     NUMBER TYPOGRAPHY — clean sans-serif digits
+     Use these classes for stats, prices, IDs, counts.
+     Serif (font-serif) is ONLY for headings & prose.
+  ============================================ */
+
+  /* Big stat numbers — dashboard cards */
+  .number-lux {
+    @apply font-sans font-semibold text-ink-900 leading-none;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.02em;
+  }
+
+  /* Display numbers — hero stats, big totals */
+  .number-display {
+    @apply font-sans font-bold text-ink-900;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.03em;
+    line-height: 1;
+  }
+
+  /* Money / prices */
+  .number-money {
+    @apply font-sans font-semibold text-ink-900 leading-none;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.015em;
+  }
+
+  /* Table cell numbers — counts, quantities */
+  .number-table {
+    @apply font-sans font-medium text-ink-900;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Inline metric — e.g., "₹2,500" in a card */
+  .number-inline {
+    @apply font-sans font-semibold text-ink-900;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Percentage change badges (+12%, -4%) */
+  .number-change {
+    @apply font-sans font-semibold text-xs;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+/* ============================================
+   UTILITY OVERRIDES
+============================================ */
+@layer utilities {
+  .text-balance { text-wrap: balance; }
+  .text-pretty { text-wrap: pretty; }
+
+  .animate-fade-up { animation: var(--animate-fade-up); }
+  .animate-fade-in { animation: var(--animate-fade-in); }
+  .animate-scale-in { animation: var(--animate-scale-in); }
+
+  /* Force tabular numbers anywhere */
+  .force-tabular { font-variant-numeric: tabular-nums; }
+
+  /* Force proportional numbers (for hero displays where alignment doesn't matter) */
+  .force-proportional { font-variant-numeric: proportional-nums; }
+}
+
+/* ============================================
+   PRINT
+============================================ */
+@media print {
+  .no-print { display: none !important; }
+  body { background: white; }
+}
