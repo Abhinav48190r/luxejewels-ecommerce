@@ -42,7 +42,7 @@ const Modal = ({
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
       {/* Backdrop — obsidian + heavy blur */}
       <div
-        className="absolute inset-0 bg-obsidian-950/85 backdrop-blur-xl animate-fade-in"
+        className="absolute inset-0 bg-obsidian-950/85 animate-fade-in"
         onClick={onClose}
       />
 
@@ -53,7 +53,7 @@ const Modal = ({
         aria-modal="true"
       >
         {/* Top gold accent line */}
-        <div className="absolute top-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-gold-400/60 to-transparent z-10" />
+        <div className="absolute top-0 left-0 right-0 h-px hidden z-10" />
 
         {/* Header */}
         <div className="flex items-center justify-between p-6 border-b border-white/5 relative">

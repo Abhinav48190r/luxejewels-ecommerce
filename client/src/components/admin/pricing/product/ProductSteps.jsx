@@ -343,7 +343,7 @@ export function StepPricing({ M, spec, setSpec, preview, calc, setCalc }) {
           <Table head={['On', 'Metal', 'Colour', c.sizeLabel || 'Size', { t: 'Weight', r: 1 }, { t: 'Price incl. GST', r: 1 }, { t: 'Margin', r: 1 }, 'Stock']}>
             {variants.map((v) => (
               <tr key={v.key} className={v.off ? 'opacity-50' : ''}>
-                <td><input type="checkbox" className="w-4 h-4 accent-[#d4af37]" checked={!v.off} onChange={(e) => setVar(v.key, { off: !e.target.checked })} aria-label={`Offer ${v.key}`} /></td>
+                <td><input type="checkbox" className="w-4 h-4 accent-gold-600" checked={!v.off} onChange={(e) => setVar(v.key, { off: !e.target.checked })} aria-label={`Offer ${v.key}`} /></td>
                 <td>{metalName(M, v.mid)} {v.k}</td>
                 <td><span className="inline-flex items-center gap-2"><Swatch M={M} c={v.col} />{v.col}</span></td>
                 <td>{v.sz}</td>

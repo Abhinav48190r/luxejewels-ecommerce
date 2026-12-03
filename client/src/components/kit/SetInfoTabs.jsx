@@ -129,8 +129,8 @@ export default function SetInfoTabs({ kit, quote }) {
         {tab === 'certification' && (
           <div className="glass-card p-8 md:p-10">
             <div className="flex items-start gap-6">
-              <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-gold-300 to-gold-600 flex items-center justify-center shrink-0 shadow-gold-glow-strong">
-                <FileCheck size={28} className="text-[#0A0A0A]" strokeWidth={1.5} />
+              <div className="w-16 h-16 rounded-2xl bg-obsidian-50 flex items-center justify-center shrink-0 shadow-gold-glow-strong">
+                <FileCheck size={28} className="text-obsidian-950" strokeWidth={1.5} />
               </div>
               <div className="space-y-4 text-obsidian-300 leading-relaxed">
                 <p className="text-[10px] uppercase tracking-[0.28em] text-gold-500 font-semibold">Certified authentic</p>

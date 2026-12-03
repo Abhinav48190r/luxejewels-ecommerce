@@ -2,7 +2,7 @@ export const CustomTooltip = ({ active, payload, label, formatter }) => {
   if (!active || !payload?.length) return null;
 
   return (
-    <div className="rounded-lg py-2.5 px-3.5 bg-obsidian-900/95 backdrop-blur-xl border border-gold-400/30 shadow-2xl">
+    <div className="rounded-lg py-2.5 px-3.5 bg-obsidian-900/95 border border-gold-400/30 shadow-2xl">
       {label && (
         <p className="text-[10px] uppercase tracking-[0.2em] text-gold-400/80 mb-1.5">
           {label}
@@ -37,7 +37,7 @@ const ChartCard = ({
   className = "",
 }) => (
   <div className={`glass-panel p-6 relative overflow-hidden ${className}`}>
-    <div className="absolute top-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-gold-400/50 to-transparent" />
+    <div className="absolute top-0 left-0 right-0 h-px hidden" />
 
     <div className="flex items-start justify-between mb-6 gap-3 flex-wrap">
       <div>

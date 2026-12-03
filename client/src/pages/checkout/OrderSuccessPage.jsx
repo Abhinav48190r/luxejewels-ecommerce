@@ -72,9 +72,9 @@ const OrderSuccessPage = () => {
       <div className="container-lux relative max-w-4xl">
         {/* Celebration Header */}
         <div className="text-center mb-12">
-          <div className="inline-flex items-center justify-center w-24 h-24 rounded-full bg-gradient-to-br from-gold-300 to-gold-600 mb-8 shadow-gold-glow-strong relative">
-            <div className="absolute inset-0 rounded-full bg-gradient-to-br from-gold-300 to-gold-600 blur-2xl opacity-60" />
-            <Check size={40} className="text-[#0A0A0A] relative" strokeWidth={1.5} />
+          <div className="inline-flex items-center justify-center w-24 h-24 rounded-full bg-obsidian-50 mb-8 shadow-gold-glow-strong relative">
+            <div className="absolute inset-0 rounded-full bg-obsidian-50 blur-2xl opacity-60" />
+            <Check size={40} className="text-obsidian-950 relative" strokeWidth={1.5} />
           </div>
 
           <p className="eyebrow mb-4">{unpaidOnline ? 'Order saved' : 'Order Confirmed'}</p>
@@ -92,7 +92,7 @@ const OrderSuccessPage = () => {
 
         {/* Order Banner */}
         <div className="glass-panel p-8 md:p-10 mb-8 relative overflow-hidden">
-          <div className="absolute top-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-gold-400/50 to-transparent" />
+          <div className="absolute top-0 left-0 right-0 h-px hidden" />
 
           <div className="grid sm:grid-cols-3 gap-6">
             <div>
@@ -132,7 +132,7 @@ const OrderSuccessPage = () => {
               { icon: Home, title: 'Delivery', desc: 'At your doorstep, signature required' },
             ].map((step, i) => (
               <div key={i} className="text-center">
-                <div className="w-16 h-16 mx-auto rounded-2xl bg-gradient-to-br from-gold-500/20 to-gold-700/10 border border-gold-400/30 flex items-center justify-center mb-4 shadow-gold-glow">
+                <div className="w-16 h-16 mx-auto rounded-2xl bg-gold-500/10 border border-gold-400/30 flex items-center justify-center mb-4 shadow-gold-glow">
                   <step.icon size={24} className="text-gold-400" strokeWidth={1.5} />
                 </div>
                 <p className="font-medium text-obsidian-50 mb-1">{step.title}</p>

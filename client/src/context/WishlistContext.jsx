@@ -42,9 +42,11 @@ export const WishlistProvider = ({ children }) => {
   };
 
   // Add to wishlist
-  const addToWishlist = async (productId) => {
+  // addToWishlist(productId) or addToWishlist({ productId } | { kitId })
+  const addToWishlist = async (target) => {
     try {
-      const response = await wishlistService.addToWishlist({ productId });
+      const body = typeof target === 'object' && target ? { productId: target.productId || undefined, kitId: target.kitId || undefined } : { productId: target };
+      const response = await wishlistService.addToWishlist(body);
       
       if (response.success) {
         await loadWishlist();
@@ -93,9 +95,8 @@ export const WishlistProvider = ({ children }) => {
   };
 
   // Check if product is in wishlist
-  const isInWishlist = (productId) => {
-    return wishlist.some(item => item.product.id === productId);
-  };
+  // works for a product id or a set id
+  const isInWishlist = (id) => wishlist.some((item) => item.product?.id === id || item.kit?.id === id);
 
   return (
     <WishlistContext.Provider

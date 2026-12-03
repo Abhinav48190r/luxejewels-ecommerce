@@ -6,6 +6,15 @@ class ProductController {
   // ============================================
   // PUBLIC
   // ============================================
+  async getFacets(req, res, next) {
+    try {
+      const data = await productService.getFacets();
+      sendSuccess(res, "Filter options", data);
+    } catch (error) {
+      next(error);
+    }
+  }
+
   async getAllProducts(req, res, next) {
     try {
       const result = await productService.getAllProducts(req.query);

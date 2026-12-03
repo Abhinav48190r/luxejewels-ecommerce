@@ -261,7 +261,7 @@ const AddressesPage = () => {
         {/* FORM */}
         {showForm && (
           <div className="glass-panel p-8 lg:p-10 mb-10 animate-fade-up relative overflow-hidden">
-            <div className="absolute top-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-gold-400/50 to-transparent" />
+            <div className="absolute top-0 left-0 right-0 h-px hidden" />
 
             <div className="flex items-center justify-between mb-8">
               <h2 className="font-serif text-2xl text-obsidian-50">
@@ -350,7 +350,7 @@ const AddressesPage = () => {
           <div className="glass-panel p-16 text-center">
             <div className="relative mb-6 inline-block">
               <div className="absolute inset-0 rounded-full bg-gold-400/20 blur-2xl" />
-              <div className="relative w-20 h-20 rounded-full bg-gradient-to-br from-gold-500/15 to-gold-700/5 border border-gold-400/25 flex items-center justify-center shadow-gold-glow">
+              <div className="relative w-20 h-20 rounded-full bg-gold-500/10 border border-gold-400/25 flex items-center justify-center shadow-gold-glow">
                 <MapPin size={32} className="text-gold-400" strokeWidth={1.5} />
               </div>
             </div>

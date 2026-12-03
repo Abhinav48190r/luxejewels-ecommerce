@@ -31,8 +31,8 @@ const SalesChart = ({ data = [], height = 320 }) => {
         >
           <defs>
             <linearGradient id="revenueGradient" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="5%" stopColor="#D4AF37" stopOpacity={0.45} />
-              <stop offset="95%" stopColor="#D4AF37" stopOpacity={0} />
+              <stop offset="5%" stopColor={ct.accent} stopOpacity={0.18} />
+              <stop offset="95%" stopColor={ct.accent} stopOpacity={0} />
             </linearGradient>
           </defs>
 
@@ -95,7 +95,7 @@ const SalesChart = ({ data = [], height = 320 }) => {
             type="monotone"
             dataKey="revenue"
             name="Revenue"
-            stroke="#D4AF37"
+            stroke={ct.accent}
             strokeWidth={2}
             fill="url(#revenueGradient)"
           />
@@ -105,7 +105,7 @@ const SalesChart = ({ data = [], height = 320 }) => {
             type="monotone"
             dataKey="orders"
             name="Orders"
-            stroke="#3B82F6"
+            stroke={ct.ink}
             strokeWidth={2}
             dot={false}
           />

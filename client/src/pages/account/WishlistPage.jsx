@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useWishlist } from '../../context/WishlistContext';
 import { useAuth } from '../../context/AuthContext';
 import ProductCard from '../../components/product/ProductCard';
+import KitCard from '../../components/kit/KitCard';
 import Loader from '../../components/common/Loader';
 import Breadcrumb from '../../components/common/Breadcrumb';
 import AccountNav from '../../components/account/AccountNav';
@@ -57,7 +58,7 @@ const WishlistPage = () => {
           <div className="glass-panel p-16 text-center">
             <div className="relative mb-6 inline-block">
               <div className="absolute inset-0 rounded-full bg-gold-400/20 blur-2xl" />
-              <div className="relative w-20 h-20 rounded-full bg-gradient-to-br from-gold-500/15 to-gold-700/5 border border-gold-400/25 flex items-center justify-center shadow-gold-glow">
+              <div className="relative w-20 h-20 rounded-full bg-gold-500/10 border border-gold-400/25 flex items-center justify-center shadow-gold-glow">
                 <Heart size={32} className="text-gold-400" strokeWidth={1.5} />
               </div>
             </div>
@@ -75,7 +76,7 @@ const WishlistPage = () => {
         ) : (
           <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-6">
             {wishlist.map((item) => (
-              <ProductCard key={item.id} product={item.product} />
+              item.kit ? <KitCard key={item.id} kit={item.kit} /> : <ProductCard key={item.id} product={item.product} />
             ))}
           </div>
         )}

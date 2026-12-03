@@ -4,7 +4,10 @@ import { requireAuth } from "../middleware/authMiddleware.js";
 
 const router = Router();
 
-// All cart routes require authentication
+// Public: price a guest bag kept in the browser (same engine and totals as a signed-in cart)
+router.post("/guest-quote", cartController.guestQuote);
+
+// Everything else needs a signed-in customer
 router.use(requireAuth);
 
 router.get("/", cartController.getCart);

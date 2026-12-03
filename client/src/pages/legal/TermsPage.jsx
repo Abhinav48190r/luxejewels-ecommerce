@@ -60,7 +60,7 @@ const TermsPage = () => {
           </Link>
 
           <div className="flex items-center gap-3 mb-4">
-            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-gold-500/20 to-gold-700/10 border border-gold-400/30 flex items-center justify-center">
+            <div className="w-10 h-10 rounded-xl bg-gold-500/10 border border-gold-400/30 flex items-center justify-center">
               <ScrollText size={18} className="text-gold-400" strokeWidth={1.75} />
             </div>
             <p className="eyebrow">Legal</p>

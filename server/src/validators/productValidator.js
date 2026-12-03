@@ -253,6 +253,7 @@ export const productQuerySchema = z.object({
   maxPrice: z.string().optional(),
   metalType: z.string().optional(),
   metalPurity: z.string().optional(),
+  metalColor: z.string().optional(),
   stoneType: z.string().optional(),
   gender: z.string().optional(),
   size: z.string().optional(),

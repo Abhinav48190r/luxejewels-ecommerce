@@ -184,7 +184,7 @@ const AdminKits = () => {
         </div>
       ) : kits.length === 0 ? (
         <div className="glass-panel p-16 text-center">
-          <div className="w-20 h-20 rounded-full bg-gradient-to-br from-gold-500/20 to-gold-700/10 border border-gold-400/30 flex items-center justify-center mx-auto mb-6 shadow-gold-glow">
+          <div className="w-20 h-20 rounded-full bg-gold-500/10 border border-gold-400/30 flex items-center justify-center mx-auto mb-6 shadow-gold-glow">
             <Layers size={36} className="text-gold-400" strokeWidth={1.5} />
           </div>
           <h2 className="font-serif text-2xl text-obsidian-50 mb-3">

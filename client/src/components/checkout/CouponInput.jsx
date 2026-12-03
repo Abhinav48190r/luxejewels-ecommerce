@@ -75,7 +75,7 @@ const CouponInput = ({ subtotal, onCouponApplied }) => {
 
         <div className="flex items-center justify-between gap-4">
           <div className="flex items-center gap-4 min-w-0">
-            <div className="w-11 h-11 rounded-xl bg-jade-500/15 border border-jade-400/40 flex items-center justify-center flex-shrink-0 shadow-[0_0_15px_rgba(16,185,129,0.3)]">
+            <div className="w-11 h-11 rounded-xl bg-jade-500/15 border border-jade-400/40 flex items-center justify-center flex-shrink-0">
               <Check size={18} className="text-jade-400" strokeWidth={2.5} />
             </div>
             <div className="min-w-0">
@@ -165,14 +165,14 @@ const CouponInput = ({ subtotal, onCouponApplied }) => {
                 >
                   {/* Top gold shimmer on hover */}
                   {eligible && (
-                    <div className="absolute top-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-gold-400/0 to-transparent group-hover:via-gold-400/60 transition-all duration-500" />
+                    <div className="absolute top-0 left-0 right-0 h-px hidden group-hover:via-gold-400/60 transition-all duration-500" />
                   )}
 
                   <div className="flex items-center gap-4">
                     <div
                       className={`w-11 h-11 rounded-xl flex items-center justify-center flex-shrink-0 transition-all ${
                         eligible
-                          ? 'bg-gradient-to-br from-gold-500/20 to-gold-700/10 border border-gold-400/30 shadow-gold-glow'
+                          ? 'bg-gold-500/10 border border-gold-400/30 shadow-gold-glow'
                           : 'bg-white/5 border border-white/8'
                       }`}
                     >

@@ -178,7 +178,7 @@ const AdminShipping = () => {
         <div className="glass-panel p-16 text-center">
           <div className="relative mb-6 inline-block">
             <div className="absolute inset-0 rounded-full bg-gold-400/20 blur-2xl" />
-            <div className="relative w-20 h-20 rounded-full bg-gradient-to-br from-gold-500/15 to-gold-700/5 border border-gold-400/25 flex items-center justify-center shadow-gold-glow">
+            <div className="relative w-20 h-20 rounded-full bg-gold-500/10 border border-gold-400/25 flex items-center justify-center shadow-gold-glow">
               <Truck size={32} className="text-gold-400" strokeWidth={1.5} />
             </div>
           </div>
@@ -202,7 +202,7 @@ const AdminShipping = () => {
                 <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-5">
                   {/* Info */}
                   <div className="flex items-start gap-4 flex-1">
-                    <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-gold-500/20 to-gold-700/10 border border-gold-400/30 flex items-center justify-center flex-shrink-0">
+                    <div className="w-12 h-12 rounded-xl bg-gold-500/10 border border-gold-400/30 flex items-center justify-center flex-shrink-0">
                       <Truck size={18} className="text-gold-400" strokeWidth={1.5} />
                     </div>
                     <div className="min-w-0">

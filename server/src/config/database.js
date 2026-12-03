@@ -5,7 +5,7 @@ import { PrismaClient } from "@prisma/client";
 // PRISMA CLIENT — with auto-retry on connection drop
 // ============================================
 // DATABASE_URL should include:
-//   ?connection_limit=2&pool_timeout=30&connect_timeout=60
+//   ?connection_limit=10&pool_timeout=30&connect_timeout=60  (DB allows 100; a page fires ~6 calls at once)
 //   &socket_timeout=60&keepalive=true
 
 const prisma = new PrismaClient({

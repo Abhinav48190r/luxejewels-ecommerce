@@ -102,7 +102,7 @@ const AdminCategories = () => {
         <div className="glass-panel p-16 text-center">
           <div className="relative mb-6 inline-block">
             <div className="absolute inset-0 rounded-full bg-gold-400/20 blur-2xl" />
-            <div className="relative w-20 h-20 rounded-full bg-gradient-to-br from-gold-500/15 to-gold-700/5 border border-gold-400/25 flex items-center justify-center shadow-gold-glow">
+            <div className="relative w-20 h-20 rounded-full bg-gold-500/10 border border-gold-400/25 flex items-center justify-center shadow-gold-glow">
               <Tag size={32} className="text-gold-400" strokeWidth={1.5} />
             </div>
           </div>

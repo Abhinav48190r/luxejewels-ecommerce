@@ -24,7 +24,14 @@ export function useLiveQuote({ productId, kitId, initialQuote }) {
 
   useEffect(() => {
     if (!productId && !kitId) return undefined;
-    if (first.current) { first.current = false; return undefined; } // initial quote came with the page
+    if (first.current) {
+      // the quote came with the page — and if the page loaded twice (e.g. after signing in),
+      // cancel any re-quote that was waiting so "loading" can't get stuck on
+      first.current = false;
+      req.current++;
+      setLoading(false);
+      return undefined;
+    }
     const my = ++req.current;
     setLoading(true);
     const t = setTimeout(async () => {
@@ -56,22 +63,24 @@ const Label = ({ children, right }) => (
   </div>
 );
 
-export function ProductOptionPicker({ options, sel, resolved, onChange, onSizeGuide }) {
+// include: which groups to show — the Quick Add popup shows only metal, colour and size
+export function ProductOptionPicker({ options, sel, resolved, onChange, onSizeGuide, include = ['metal', 'colour', 'size', 'stone'] }) {
   const cur = resolved || sel || {};
+  const show = (k) => include.includes(k);
   const metal = options.metals.find((m) => m.value === cur.v) || options.metals[0];
   return (
     <div className="space-y-6">
-      {options.metals.length > 1 && (
+      {show('metal') && options.metals.length > 1 && (
         <div><Label>Metal</Label><div className="flex flex-wrap gap-2">
           {options.metals.map((m) => <Pill key={m.value} on={m.value === metal?.value} onClick={() => onChange({ ...cur, v: m.value, col: '' })}>{m.purity} {m.metal}</Pill>)}
         </div></div>
       )}
-      {metal && metal.colours.length > 0 && (
+      {show('colour') && metal && metal.colours.length > 0 && (
         <div><Label>Colour{metal.colours.length === 1 ? `: ${metal.colours[0].name}` : ''}</Label>{metal.colours.length > 1 && <div className="flex flex-wrap gap-2">
           {metal.colours.map((c) => <Pill key={c.name} on={c.name === cur.col} onClick={() => onChange({ ...cur, col: c.name })}><span className="inline-block w-3.5 h-3.5 rounded-full mr-2 align-middle border border-black/20" style={{ background: c.hex }} />{c.name}</Pill>)}
         </div>}</div>
       )}
-      {options.sizes.length > 0 && (
+      {show('size') && options.sizes.length > 0 && (
         <div>
           <Label right={onSizeGuide ? <button type="button" onClick={onSizeGuide} className="text-[10px] uppercase tracking-[0.2em] text-gold-500 hover:text-gold-400 font-semibold underline-offset-4 hover:underline">Size guide</button> : null}>{options.sizeLabel}</Label>
           <div className="flex flex-wrap gap-2">
@@ -79,7 +88,7 @@ export function ProductOptionPicker({ options, sel, resolved, onChange, onSizeGu
           </div>
         </div>
       )}
-      {options.stones.length > 0 && (
+      {show('stone') && options.stones.length > 0 && (
         <div><Label>Stone</Label><div className="flex flex-wrap gap-2">
           {options.stones.map((s) => <Pill key={s.key} on={s.key === cur.opt} onClick={() => onChange({ ...cur, opt: s.key })}>{s.label}</Pill>)}
         </div></div>

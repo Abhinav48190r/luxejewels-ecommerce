@@ -67,7 +67,7 @@ const KitCarousel = ({ kits }) => {
       {canScrollLeft && (
         <button
           onClick={() => scrollBy('left')}
-          className="hidden md:flex absolute left-0 top-1/2 -translate-y-1/2 -translate-x-4 z-10 w-12 h-12 rounded-full bg-ink-900/90 backdrop-blur-xl border border-white/15 items-center justify-center hover:bg-ink-900 hover:border-gold-400/50 transition-all shadow-2xl"
+          className="hidden md:flex absolute left-0 top-1/2 -translate-y-1/2 -translate-x-4 z-10 w-12 h-12 rounded-full bg-ink-900/90 border border-white/15 items-center justify-center hover:bg-ink-900 hover:border-gold-400/50 transition-all shadow-2xl"
           aria-label="Scroll left"
         >
           <ChevronLeft size={20} className="text-white" />
@@ -78,7 +78,7 @@ const KitCarousel = ({ kits }) => {
       {canScrollRight && (
         <button
           onClick={() => scrollBy('right')}
-          className="hidden md:flex absolute right-0 top-1/2 -translate-y-1/2 translate-x-4 z-10 w-12 h-12 rounded-full bg-ink-900/90 backdrop-blur-xl border border-white/15 items-center justify-center hover:bg-ink-900 hover:border-gold-400/50 transition-all shadow-2xl"
+          className="hidden md:flex absolute right-0 top-1/2 -translate-y-1/2 translate-x-4 z-10 w-12 h-12 rounded-full bg-ink-900/90 border border-white/15 items-center justify-center hover:bg-ink-900 hover:border-gold-400/50 transition-all shadow-2xl"
           aria-label="Scroll right"
         >
           <ChevronRight size={20} className="text-white" />
@@ -234,7 +234,7 @@ const HomePage = () => {
         <div className="container-lux relative z-10 py-20 lg:py-24">
           <div className="max-w-2xl animate-fade-up">
             <div className="flex items-center gap-3 mb-8">
-              <div className="w-12 h-px bg-gradient-to-r from-gold-400 to-transparent" />
+              <div className="w-12 h-px bg-gold-500" />
               <p className="text-[10px] font-semibold uppercase tracking-[0.3em] text-gold-300">
                 {heroEyebrow}
               </p>
@@ -270,7 +270,7 @@ const HomePage = () => {
               </Link>
               <Link
                 to={FALLBACK_HERO.secondaryLink}
-                className="inline-flex items-center justify-center gap-2 px-8 py-3.5 rounded-full font-medium text-white transition-all duration-500 cursor-pointer bg-white/10 backdrop-blur-xl border border-white/25 hover:bg-white/20 hover:border-gold-400/60"
+                className="inline-flex items-center justify-center gap-2 px-8 py-3.5 rounded-full font-medium text-white transition-all duration-500 cursor-pointer bg-white/10 border border-white/25 hover:bg-white/20 hover:border-gold-400/60"
               >
                 {FALLBACK_HERO.secondaryButtonText}
               </Link>
@@ -346,7 +346,7 @@ const HomePage = () => {
                 { icon: Gem, title: 'Ethically Sourced', desc: 'Conflict-free stones' },
               ].map(({ icon: Icon, title, desc }, i) => (
                 <div key={i} className="flex items-center gap-4 px-6 py-5">
-                  <div className="w-12 h-12 rounded-full bg-gradient-to-br from-gold-500/20 to-gold-700/10 flex items-center justify-center flex-shrink-0">
+                  <div className="w-12 h-12 rounded-full bg-gold-500/10 flex items-center justify-center flex-shrink-0">
                     <Icon size={20} className="text-gold-400" strokeWidth={1.5} />
                   </div>
                   <div>
@@ -713,7 +713,7 @@ const HomePage = () => {
                   'Lifetime cleaning and repair service',
                 ].map((item, i) => (
                   <div key={i} className="flex items-start gap-3">
-                    <div className="w-6 h-6 rounded-full bg-gradient-to-br from-gold-500/30 to-gold-700/20 flex items-center justify-center flex-shrink-0 mt-0.5 border border-gold-400/30">
+                    <div className="w-6 h-6 rounded-full bg-gold-500/15 flex items-center justify-center flex-shrink-0 mt-0.5 border border-gold-400/30">
                       <ChevronRight size={12} className="text-gold-500" />
                     </div>
                     <p className="text-obsidian-200 text-sm leading-relaxed">
@@ -807,7 +807,7 @@ const HomePage = () => {
       <section className="py-20 md:py-32">
         <div className="container-lux text-center">
           <div className="max-w-2xl mx-auto">
-            <div className="w-20 h-20 mx-auto mb-8 rounded-full bg-gradient-to-br from-gold-500/20 to-gold-700/10 border border-gold-400/30 flex items-center justify-center shadow-gold-glow">
+            <div className="w-20 h-20 mx-auto mb-8 rounded-full bg-gold-500/10 border border-gold-400/30 flex items-center justify-center shadow-gold-glow">
               <Gem size={32} className="text-gold-400" strokeWidth={1.5} />
             </div>
             <h2 className="font-serif text-4xl md:text-5xl lg:text-6xl text-obsidian-50 font-bold mb-6">

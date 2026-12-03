@@ -29,8 +29,8 @@ const CustomerGrowthChart = ({ data = [], height = 260 }) => {
         >
           <defs>
             <linearGradient id="customerGradient" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="5%" stopColor="#8B5CF6" stopOpacity={0.45} />
-              <stop offset="95%" stopColor="#8B5CF6" stopOpacity={0} />
+              <stop offset="5%" stopColor={ct.ink} stopOpacity={0.12} />
+              <stop offset="95%" stopColor={ct.ink} stopOpacity={0} />
             </linearGradient>
           </defs>
 
@@ -64,7 +64,7 @@ const CustomerGrowthChart = ({ data = [], height = 260 }) => {
             type="monotone"
             dataKey="customers"
             name="New Customers"
-            stroke="#8B5CF6"
+            stroke={ct.ink}
             strokeWidth={2}
             fill="url(#customerGradient)"
           />

@@ -23,7 +23,7 @@ const Navbar = () => {
   const userMenuRef = useRef(null);
 
   const { user, logout, isAuthenticated } = useAuth();
-  const { cart } = useCart();
+  const { cart, openBag } = useCart();
   const { wishlist } = useWishlist();
   const { theme, toggleTheme } = useTheme();
   const { shipping } = useStoreSettings();
@@ -97,7 +97,7 @@ const Navbar = () => {
           scrolled ? 'max-h-0 opacity-0' : 'max-h-14 opacity-100'
         }`}
       >
-        <div className="bg-obsidian-950/80 backdrop-blur-xl border-b border-white/5">
+        <div className="bg-obsidian-950/80 border-b border-white/5">
           <div className="container-lux">
             <p className="text-center text-[10px] font-medium tracking-[0.3em] uppercase py-2.5 text-obsidian-300">
               Free Shipping Over
@@ -125,7 +125,7 @@ const Navbar = () => {
                   className={`group relative text-[11px] font-semibold uppercase tracking-[0.2em] xl:tracking-[0.24em] transition-colors ${active ? 'text-gold-500' : 'text-obsidian-100 hover:text-gold-400'}`}
                 >
                   {item.name}
-                  <span className={`absolute -bottom-1 left-0 h-px bg-gradient-to-r from-gold-400 to-gold-600 transition-all duration-500 ${active ? 'w-full' : 'w-0 group-hover:w-full'}`} />
+                  <span className={`absolute -bottom-1 left-0 h-px bg-gold-500 transition-all duration-500 ${active ? 'w-full' : 'w-0 group-hover:w-full'}`} />
                 </Link>
               );
             })}
@@ -264,8 +264,10 @@ const Navbar = () => {
             {/* Cart */}
             <Link
               to="/cart"
-              className="relative p-2.5 text-obsidian-200 hover:text-gold-400 transition-colors"
-              aria-label="Cart"
+              // plain click opens the slide-in bag; ctrl/cmd-click still opens the bag page
+              onClick={(e) => { if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return; e.preventDefault(); openBag(); }}
+              className="relative p-2.5 min-w-[44px] min-h-[44px] inline-flex items-center justify-center text-obsidian-200 hover:text-gold-400 transition-colors"
+              aria-label={`Bag, ${cart?.itemCount || 0} ${cart?.itemCount === 1 ? 'item' : 'items'}`}
             >
               <ShoppingBag size={18} strokeWidth={1.5} />
               {cart?.itemCount > 0 && (

@@ -236,14 +236,8 @@ const AppRoutes = () => {
               </ProtectedRoute>
             }
           />
-          <Route
-            path="checkout"
-            element={
-              <ProtectedRoute>
-                <CheckoutPage />
-              </ProtectedRoute>
-            }
-          />
+          {/* open to guests: they fill their details, then sign in only to pay */}
+          <Route path="checkout" element={<CheckoutPage />} />
           <Route
             path="order-success/:orderId"
             element={

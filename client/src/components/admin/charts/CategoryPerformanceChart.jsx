@@ -63,7 +63,8 @@ const CategoryPerformanceChart = ({ data = [], height = 340 }) => {
             {formatted.map((_, i) => (
               <Cell
                 key={i}
-                fill={`rgba(59,130,246,${Math.max(1 - i * 0.1, 0.3)})`}
+                fill={ct.ink}
+                fillOpacity={Math.max(1 - i * 0.12, 0.3)}
               />
             ))}
           </Bar>

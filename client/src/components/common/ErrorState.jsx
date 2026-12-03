@@ -10,7 +10,7 @@ const ErrorState = ({
       {/* Icon with ruby glow halo */}
       <div className="relative mb-6">
         <div className="absolute inset-0 rounded-full bg-ruby-500/20 blur-2xl" />
-        <div className="relative w-20 h-20 rounded-full bg-gradient-to-br from-ruby-500/15 to-ruby-700/5 border border-ruby-400/30 flex items-center justify-center shadow-[0_0_30px_rgba(239,68,68,0.3)]">
+        <div className="relative w-20 h-20 rounded-full bg-gradient-to-br from-ruby-500/15 to-ruby-700/5 border border-ruby-400/30 flex items-center justify-center">
           <AlertCircle size={32} className="text-ruby-400" strokeWidth={1.5} />
         </div>
       </div>

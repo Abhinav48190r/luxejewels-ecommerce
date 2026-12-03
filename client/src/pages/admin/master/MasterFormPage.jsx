@@ -151,7 +151,7 @@ const MasterFormPage = () => {
 
       <form onSubmit={handleSubmit}>
         <div className="glass-panel p-6 lg:p-8 relative overflow-hidden">
-          <div className="absolute top-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-gold-400/50 to-transparent" />
+          <div className="absolute top-0 left-0 right-0 h-px hidden" />
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
             {config.fields.map((field) => (

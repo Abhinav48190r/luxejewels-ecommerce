@@ -17,6 +17,9 @@ const LoginPage = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const from = location.state?.from;
+  // arriving from checkout as a guest: explain why, and carry their details to sign-up
+  const fromCheckout = location.state?.reason === 'checkout';
+  const prefill = location.state?.prefill || null;
   const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [serverError, setServerError] = useState('');
@@ -25,7 +28,7 @@ const LoginPage = () => {
     register,
     handleSubmit,
     formState: { errors }
-  } = useForm({ resolver: zodResolver(loginSchema) });
+  } = useForm({ resolver: zodResolver(loginSchema), defaultValues: { email: location.state?.prefill?.email || '' } });
 
   const onSubmit = async (data) => {
     setIsLoading(true);
@@ -57,6 +60,13 @@ const LoginPage = () => {
           Access your account to view orders, wishlist, and more.
         </p>
       </div>
+
+      {fromCheckout && (
+        <div className="mb-6 p-4 glass-card border-l-2 !border-l-gold-400 text-sm text-obsidian-200" role="status">
+          <b className="text-obsidian-50">Almost there.</b> Sign in to pay — your bag and delivery details are saved.
+          New here? <Link to="/register" state={{ from, prefill, reason: 'checkout' }} className="underline underline-offset-4 text-obsidian-50">Create an account</Link> with the details you just entered.
+        </div>
+      )}
 
       {/* Error banner */}
       {serverError && (
@@ -147,7 +157,7 @@ const LoginPage = () => {
         <p className="text-sm text-obsidian-400 mb-4">
           New to LuxeJewels?
         </p>
-        <Link to="/register" state={{ from }} className="btn-glass w-full justify-center !py-4">
+        <Link to="/register" state={{ from, prefill, reason: location.state?.reason }} className="btn-glass w-full justify-center !py-4">
           Create an Account
         </Link>
       </div>

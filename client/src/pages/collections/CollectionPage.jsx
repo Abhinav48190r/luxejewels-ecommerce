@@ -114,7 +114,7 @@ const CollectionPage = () => {
 
         {/* Header — Glass Panel */}
         <div className="glass-panel p-8 md:p-10 mb-10 relative overflow-hidden">
-          <div className="absolute top-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-gold-400/50 to-transparent" />
+          <div className="absolute top-0 left-0 right-0 h-px hidden" />
           <div className="absolute inset-0 glow-orb w-[400px] h-[400px] bg-gold-500/10 -top-40 -right-40" />
 
           <div className="relative flex flex-col md:flex-row md:items-center md:justify-between gap-6">
@@ -133,7 +133,7 @@ const CollectionPage = () => {
               </p>
             </div>
 
-            <div className="hidden md:flex items-center justify-center w-24 h-24 rounded-2xl bg-gradient-to-br from-gold-500/20 to-gold-700/10 border border-gold-400/30 flex-shrink-0 shadow-gold-glow">
+            <div className="hidden md:flex items-center justify-center w-24 h-24 rounded-2xl bg-gold-500/10 border border-gold-400/30 flex-shrink-0 shadow-gold-glow">
               <Package size={40} className="text-gold-400" strokeWidth={1.5} />
             </div>
           </div>

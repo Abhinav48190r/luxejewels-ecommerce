@@ -1,14 +1,13 @@
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { adminService } from '../../services/adminService';
+import { useChartTheme } from '../../components/admin/charts/chartTheme';
 import OptimizedImage from '../../components/common/OptimizedImage';
 import Loader from '../../components/common/Loader';
 import ErrorState from '../../components/common/ErrorState';
 import ChartCard from '../../components/admin/charts/ChartCard';
 import SalesChart from '../../components/admin/charts/SalesChart';
-import OrderStatusChart, {
-  STATUS_COLORS,
-} from '../../components/admin/charts/OrderStatusChart';
+import OrderStatusChart from '../../components/admin/charts/OrderStatusChart';
 import {
   ShoppingCart, Users, Package, ArrowUpRight, ArrowDownRight,
   TrendingUp, AlertTriangle, Clock, CheckCircle, Truck, ArrowRight,
@@ -24,14 +23,9 @@ const DATE_RANGES = [
   { value: '1y', label: 'Last year' },
 ];
 
-const METAL_COLORS = {
-  Gold: '#D4AF37',
-  Silver: '#A0A0A0',
-  Platinum: '#9AA5B1', // reads on both dark and cream backgrounds
-  Other: '#6B7280',
-};
 
 const AdminDashboard = () => {
+  const ct = useChartTheme();
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -153,7 +147,7 @@ const AdminDashboard = () => {
         {stats.map((stat) => (
           <div key={stat.label} className="glass-card p-6">
             <div className="flex items-start justify-between mb-5">
-              <div className="w-11 h-11 rounded-xl bg-gradient-to-br from-gold-500/20 to-gold-700/10 border border-gold-400/30 flex items-center justify-center">
+              <div className="w-11 h-11 rounded-xl bg-gold-500/10 border border-gold-400/30 flex items-center justify-center">
                 <stat.icon size={18} className="text-gold-400" strokeWidth={1.5} />
               </div>
               {stat.change !== 0 && (
@@ -219,7 +213,7 @@ const AdminDashboard = () => {
                     <span
                       className="w-2.5 h-2.5 rounded-full flex-shrink-0"
                       style={{
-                        backgroundColor: STATUS_COLORS[s.status] || '#6B7280',
+                        backgroundColor: ct.status[s.status] || ct.muted,
                       }}
                     />
                     <span className="text-[10px] uppercase tracking-[0.2em] text-obsidian-400 truncate">
@@ -277,10 +271,10 @@ const AdminDashboard = () => {
       {/* 🆕 METAL TYPE-WISE SALES */}
       {metalSales.length > 0 && (
         <div className="glass-panel p-6 lg:p-8 mb-8 relative overflow-hidden">
-          <div className="absolute top-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-gold-400/50 to-transparent" />
+          <div className="absolute top-0 left-0 right-0 h-px hidden" />
           <div className="flex items-center justify-between mb-6">
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-gold-500/20 to-gold-700/10 border border-gold-400/30 flex items-center justify-center">
+              <div className="w-10 h-10 rounded-xl bg-gold-500/10 border border-gold-400/30 flex items-center justify-center">
                 <Layers size={18} className="text-gold-400" />
               </div>
               <div>
@@ -296,7 +290,7 @@ const AdminDashboard = () => {
 
           <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-5">
             {metalSales.slice(0, 6).map((m) => {
-              const color = METAL_COLORS[m.metalType] || METAL_COLORS.Other;
+              const color = ct.metal[m.metalType] || ct.metal.Other;
               return (
                 <div
                   key={m.metalType}
@@ -346,9 +340,9 @@ const AdminDashboard = () => {
       <div className="grid lg:grid-cols-2 gap-6 mb-8">
         {/* Best Selling */}
         <div className="glass-panel p-6 lg:p-8 relative overflow-hidden">
-          <div className="absolute top-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-gold-400/50 to-transparent" />
+          <div className="absolute top-0 left-0 right-0 h-px hidden" />
           <div className="flex items-center gap-3 mb-6">
-            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-gold-500/20 to-gold-700/10 border border-gold-400/30 flex items-center justify-center">
+            <div className="w-10 h-10 rounded-xl bg-gold-500/10 border border-gold-400/30 flex items-center justify-center">
               <Award size={18} className="text-gold-400" />
             </div>
             <h2 className="font-serif text-xl text-obsidian-50">
@@ -457,9 +451,9 @@ const AdminDashboard = () => {
       {/* 🆕 TOP CATEGORIES */}
       {topCategories.length > 0 && (
         <div className="glass-panel p-6 lg:p-8 mb-8 relative overflow-hidden">
-          <div className="absolute top-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-gold-400/50 to-transparent" />
+          <div className="absolute top-0 left-0 right-0 h-px hidden" />
           <div className="flex items-center gap-3 mb-6">
-            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-gold-500/20 to-gold-700/10 border border-gold-400/30 flex items-center justify-center">
+            <div className="w-10 h-10 rounded-xl bg-gold-500/10 border border-gold-400/30 flex items-center justify-center">
               <Gem size={18} className="text-gold-400" />
             </div>
             <div>
@@ -491,7 +485,7 @@ const AdminDashboard = () => {
                 </p>
                 <div className="mt-3 h-1 rounded-full bg-white/5 overflow-hidden">
                   <div
-                    className="h-full rounded-full bg-gradient-to-r from-gold-500 to-gold-400"
+                    className="h-full rounded-full bg-gold-500"
                     style={{ width: `${Math.max(3, c.share)}%` }}
                   />
                 </div>

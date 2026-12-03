@@ -142,7 +142,7 @@ const AdminChatHistory = () => {
                   >
                     <td className="px-5 py-4">
                       <div className="flex items-center gap-3">
-                        <div className="w-9 h-9 rounded-full bg-gradient-to-br from-gold-500/20 to-gold-700/10 border border-gold-400/30 flex items-center justify-center flex-shrink-0">
+                        <div className="w-9 h-9 rounded-full bg-gold-500/10 border border-gold-400/30 flex items-center justify-center flex-shrink-0">
                           <User size={14} className="text-gold-400" />
                         </div>
                         <span className="text-sm text-obsidian-100 font-medium">
@@ -241,7 +241,7 @@ const AdminChatHistory = () => {
                       <div
                         className={`max-w-[80%] rounded-2xl px-4 py-2.5 ${
                           isVisitor
-                            ? 'bg-gradient-to-br from-gold-500/20 to-gold-700/10 border border-gold-400/30 text-obsidian-50'
+                            ? 'bg-gold-500/10 border border-gold-400/30 text-obsidian-50'
                             : isAgent
                               ? 'bg-white/[0.04] border border-white/8 text-obsidian-100'
                               : 'bg-ruby-500/10 border border-ruby-400/20 text-ruby-300 text-xs italic'

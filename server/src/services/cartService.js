@@ -77,7 +77,6 @@ class CartService {
   // options.couponCode: coupon applied to MAKING CHARGES ONLY (margin floor protected).
   // ============================================================
   async getCart(userId, { couponCode = null } = {}) {
-    const E = await getEngine();
     const cartItems = await prisma.cartItem.findMany({
       where: { userId },
       orderBy: { createdAt: "asc" },
@@ -92,7 +91,47 @@ class CartService {
         },
       },
     });
+    return this.priceCart(cartItems, { couponCode });
+  }
 
+  // ============================================================
+  // GUEST BAG — same pricing as a signed-in cart, for a bag kept in the browser.
+  // items: [{ key, productId | kitId, quantity, selection }]. No coupons for guests.
+  // ============================================================
+  async quoteGuestBag(rawItems = []) {
+    if (!Array.isArray(rawItems)) throw httpErr("items must be a list", 400);
+    const items = rawItems.slice(0, 30).map((it, i) => ({
+      key: String(it?.key || i).slice(0, 200),
+      productId: it?.productId ? String(it.productId) : null,
+      kitId: it?.kitId ? String(it.kitId) : null,
+      quantity: Math.min(10, Math.max(1, parseInt(it?.quantity) || 1)),
+      selection: it?.selection && typeof it.selection === "object" ? it.selection : {},
+    })).filter((it) => it.productId || it.kitId);
+
+    const E = await getEngine();
+    const [products, kits] = await Promise.all([
+      prisma.product.findMany({ where: { id: { in: items.filter((i) => i.productId).map((i) => i.productId) } }, include: { images: { orderBy: [{ isPrimary: "desc" }, { sortOrder: "asc" }], take: 1 }, category: true } }),
+      prisma.productKit.findMany({ where: { id: { in: items.filter((i) => i.kitId).map((i) => i.kitId) } }, include: { images: { where: { isPrimary: true }, take: 1 }, components: { include: { stones: true } } } }),
+    ]);
+    const P = new Map(products.map((p) => [p.id, p]));
+    const K = new Map(kits.map((k) => [k.id, k]));
+
+    const cartItems = items.map((it) => {
+      const product = it.productId ? P.get(it.productId) || null : null;
+      const kit = it.kitId ? K.get(it.kitId) || null : null;
+      // a choice that no longer exists makes the line unavailable (same rule as adding to a cart)
+      let invalid = !product && !kit;
+      try {
+        if (kit?.setSpec) assertSameChoice(it.selection, E.priceSet(kit.setSpec, it.selection).selection);
+        else if (product?.pricingSpec) assertSameChoice(it.selection, E.priceProduct(product.pricingSpec, it.selection).selection);
+      } catch { invalid = true; }
+      return { id: it.key, quantity: it.quantity, productId: product?.id || null, kitId: kit?.id || null, variantId: null, variant: null, customConfiguration: it.selection, product, kit, _invalid: invalid };
+    }).filter((ci) => ci.product || ci.kit);
+    return this.priceCart(cartItems, {});
+  }
+
+  async priceCart(cartItems, { couponCode = null } = {}) {
+    const E = await getEngine();
     const lines = []; // { item, spec?, kind, sel, unit: {pre, making, ...}, engine }
 
     for (const item of cartItems) {
@@ -101,13 +140,13 @@ class CartService {
       // ---------- SET (engine) ----------
       if (item.kit?.setSpec) {
         const q = E.priceSet(item.kit.setSpec, item.customConfiguration || {});
-        lines.push({ item, kind: "KIT", engine: "set", spec: item.kit.setSpec, sel: q.selection || item.customConfiguration || {}, q, qty, available: !q.error && !q.missing && item.kit.isActive });
+        lines.push({ item, kind: "KIT", engine: "set", spec: item.kit.setSpec, sel: q.selection || item.customConfiguration || {}, q, qty, available: !q.error && !q.missing && item.kit.isActive && !item._invalid });
         continue;
       }
       // ---------- PRODUCT (engine) ----------
       if (item.product?.pricingSpec) {
         const q = E.priceProduct(item.product.pricingSpec, item.customConfiguration || {});
-        lines.push({ item, kind: "PRODUCT", engine: "product", spec: item.product.pricingSpec, sel: q.selection || item.customConfiguration || {}, q, qty, available: !q.error && !q.missing && q.offered !== false && item.product.isActive });
+        lines.push({ item, kind: "PRODUCT", engine: "product", spec: item.product.pricingSpec, sel: q.selection || item.customConfiguration || {}, q, qty, available: !q.error && !q.missing && q.offered !== false && item.product.isActive && !item._invalid });
         continue;
       }
 

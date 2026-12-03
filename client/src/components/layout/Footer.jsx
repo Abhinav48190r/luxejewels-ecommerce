@@ -96,34 +96,22 @@ const Footer = () => {
 
   return (
     <footer
-      className="on-dark relative mt-auto overflow-hidden bg-[#050505] text-[#E5E5E5]"
-      style={{ colorScheme: 'dark' }}
+      className="relative mt-auto overflow-hidden bg-obsidian-950 text-obsidian-100 border-t border-obsidian-700"
     >
-      {/* Decorative glow orbs */}
-      <div className="glow-orb w-[500px] h-[500px] bg-gold-500/20 -top-40 -left-40" aria-hidden="true" />
-      <div className="glow-orb w-[400px] h-[400px] bg-champagne-500/10 bottom-0 right-0" aria-hidden="true" />
-
       {/* Newsletter */}
-      <div className="relative border-b border-white/5">
+      <div className="relative border-b border-obsidian-700">
         <div className="container-lux py-20">
-          <div
-            className="relative overflow-hidden rounded-2xl p-10 md:p-14 max-w-4xl mx-auto backdrop-blur-xl"
-            style={{
-              background: 'rgba(255, 255, 255, 0.04)',
-              border: '1px solid rgba(255, 255, 255, 0.08)',
-              boxShadow: '0 8px 32px rgba(0, 0, 0, 0.37)',
-            }}
-          >
+          <div className="relative max-w-4xl mx-auto">
             <div className="grid md:grid-cols-2 gap-10 items-center">
               <div>
-                <p className="text-[10px] font-semibold uppercase tracking-[0.3em] text-gold-400 mb-3">
+                <p className="eyebrow mb-3">
                   Newsletter
                 </p>
-                <h3 className="font-serif text-3xl md:text-4xl text-[#F5F5F5] leading-tight mb-3">
+                <h3 className="font-serif text-3xl md:text-4xl text-obsidian-50 leading-tight mb-3">
                   Be the first <br />
-                  <span className="text-gradient-gold italic font-normal">to know.</span>
+                  <span className="text-obsidian-400 font-normal">to know.</span>
                 </h3>
-                <p className="text-[#A6A6A6] text-sm leading-relaxed">
+                <p className="text-obsidian-400 text-sm leading-relaxed">
                   Exclusive previews, private sales, and stories from our atelier.
                 </p>
               </div>
@@ -136,11 +124,7 @@ const Footer = () => {
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="your@email.com"
-                  className="flex-1 px-4 py-3 rounded-xl transition-all duration-300 text-[#F5F5F5] placeholder-[#8C8C8C] focus:outline-none focus-visible:ring-2 focus-visible:ring-gold-400"
-                  style={{
-                    background: 'rgba(255, 255, 255, 0.06)',
-                    border: '1px solid rgba(255, 255, 255, 0.1)',
-                  }}
+                  className="input-glass flex-1"
                 />
                 <button
                   type="submit"
@@ -162,11 +146,11 @@ const Footer = () => {
           <div className="col-span-2">
             <Link to="/" className="inline-flex items-center gap-2 mb-6 group">
               <span className="font-serif text-3xl font-bold">
-                <span className="text-[#F5F5F5]">Luxe</span>
+                <span className="text-obsidian-50">Luxe</span>
                 <span className="text-gradient-gold">Jewels</span>
               </span>
             </Link>
-            <p className="text-[#A6A6A6] text-sm leading-relaxed max-w-sm mb-8">
+            <p className="text-obsidian-400 text-sm leading-relaxed max-w-sm mb-8">
               Since 1995, we've crafted jewelry that celebrates life's most precious
               moments — each piece responsibly sourced, meticulously made, and designed to last forever.
             </p>
@@ -181,14 +165,12 @@ const Footer = () => {
                   rel="noopener noreferrer"
                   aria-label={name}
                   title={name}
-                  className="group w-10 h-10 flex items-center justify-center rounded-full
-                             border border-white/10 bg-white/[0.03]
-                             hover:border-gold-400/60 hover:bg-gold-400/10
-                             hover:shadow-gold-glow transition-all duration-500"
+                  className="group w-11 h-11 flex items-center justify-center rounded-full
+                             border border-obsidian-700 hover:border-obsidian-50"
                 >
                   <Icon
                     size={16}
-                    className="text-[#A6A6A6] group-hover:text-gold-300 transition-colors duration-300"
+                    className="text-obsidian-400 group-hover:text-obsidian-50"
                   />
                 </a>
               ))}
@@ -198,7 +180,7 @@ const Footer = () => {
           {/* Link Sections */}
           {sections.map((section) => (
             <div key={section.title}>
-              <h4 className="text-[10px] font-semibold uppercase tracking-[0.28em] text-gold-400 mb-5">
+              <h4 className="eyebrow mb-5">
                 {section.title}
               </h4>
               <ul className="space-y-3">
@@ -206,7 +188,7 @@ const Footer = () => {
                   <li key={link.label}>
                     <Link
                       to={link.to}
-                      className="text-sm text-[#A6A6A6] hover:text-gold-300 transition-colors duration-300 inline-block"
+                      className="text-sm text-obsidian-400 hover:text-obsidian-50 hover:underline underline-offset-4 inline-block"
                     >
                       {link.label}
                     </Link>
@@ -218,15 +200,15 @@ const Footer = () => {
         </div>
 
         {/* Bottom Bar */}
-        <div className="mt-16 pt-8 border-t border-white/5">
+        <div className="mt-16 pt-8 border-t border-obsidian-700">
           <div className="flex flex-col md:flex-row items-center justify-between gap-4">
-            <p className="text-xs text-[#8C8C8C]">
+            <p className="text-xs text-obsidian-500">
               © {year} LuxeJewels. All rights reserved.
             </p>
-            <div className="flex gap-7 text-xs text-[#8C8C8C]">
-              <Link to="/privacy" className="hover:text-gold-300 transition-colors">Privacy</Link>
-              <Link to="/terms" className="hover:text-gold-300 transition-colors">Terms</Link>
-              <Link to="/shipping" className="hover:text-gold-300 transition-colors">Shipping</Link>
+            <div className="flex gap-7 text-xs text-obsidian-500">
+              <Link to="/privacy" className="hover:text-obsidian-50 hover:underline underline-offset-4">Privacy</Link>
+              <Link to="/terms" className="hover:text-obsidian-50 hover:underline underline-offset-4">Terms</Link>
+              <Link to="/shipping" className="hover:text-obsidian-50 hover:underline underline-offset-4">Shipping</Link>
             </div>
           </div>
         </div>

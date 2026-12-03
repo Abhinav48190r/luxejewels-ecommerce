@@ -24,8 +24,9 @@ const CartPage = () => {
   const [updatingId, setUpdatingId] = useState(null);
   const [expandedItems, setExpandedItems] = useState({});
 
+  // signed in or guest — the bag context knows where the items live
   useEffect(() => {
-    if (isAuthenticated) loadCart();
+    loadCart();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isAuthenticated]);
 
@@ -83,22 +84,6 @@ const CartPage = () => {
     );
   }
 
-  if (!isAuthenticated) {
-    return (
-      <div className="container-lux py-12 lg:py-20 max-w-2xl mx-auto text-center">
-        <div className="glass-panel p-10 sm:p-16">
-          <div className="w-20 h-20 rounded-full bg-gradient-to-br from-gold-500/20 to-gold-700/10 border border-gold-400/30 flex items-center justify-center mx-auto mb-6 shadow-gold-glow">
-            <ShoppingBag size={36} className="text-gold-400" strokeWidth={1.5} />
-          </div>
-          <h1 className="font-serif text-3xl text-obsidian-50 mb-4">Sign in to view your bag</h1>
-          <Link to="/login" state={{ from: '/cart' }} className="btn-liquid-gold inline-flex">
-            Sign In <ArrowRight size={16} />
-          </Link>
-        </div>
-      </div>
-    );
-  }
-
   if (error && items.length === 0) {
     return (
       <div className="container-lux py-12 lg:py-20 max-w-2xl mx-auto">
@@ -115,7 +100,7 @@ const CartPage = () => {
     return (
       <div className="container-lux py-12 lg:py-20 max-w-2xl mx-auto">
         <div className="glass-panel p-10 sm:p-16 text-center">
-          <div className="w-20 h-20 rounded-full bg-gradient-to-br from-gold-500/15 to-gold-700/5 border border-gold-400/25 flex items-center justify-center mx-auto mb-6 shadow-gold-glow">
+          <div className="w-20 h-20 rounded-full bg-gold-500/10 border border-gold-400/25 flex items-center justify-center mx-auto mb-6 shadow-gold-glow">
             <ShoppingBag size={32} className="text-gold-400" strokeWidth={1.5} />
           </div>
           <h1 className="font-serif text-3xl text-obsidian-50 mb-4">Your bag is empty</h1>
@@ -175,7 +160,7 @@ const CartPage = () => {
 
             return (
               <div key={item.id} className={`glass-panel p-4 sm:p-5 relative overflow-hidden transition-opacity ${busy ? 'opacity-60' : ''} ${item.available === false ? 'border border-ruby-500/40' : ''}`}>
-                {isKit && <div className="absolute top-0 left-0 right-0 h-0.5 bg-gradient-to-r from-gold-500 via-gold-400 to-gold-600" />}
+                {isKit && <div className="absolute top-0 left-0 right-0 h-0.5 bg-gold-500" />}
 
                 <div className="flex gap-4 lg:gap-6">
                   <Link to={linkTo} className="w-24 h-24 lg:w-32 lg:h-32 rounded-xl overflow-hidden bg-obsidian-800 flex-shrink-0 relative group" tabIndex={-1} aria-hidden="true">
@@ -239,7 +224,7 @@ const CartPage = () => {
                         <Info size={11} /> {isExpanded ? 'Hide' : 'Price'} breakdown
                         {isExpanded ? <ChevronUp size={11} /> : <ChevronDown size={11} />}
                       </button>
-                      {!isKit && item.product?.id && (
+                      {isAuthenticated && !isKit && item.product?.id && (
                         <button type="button" onClick={() => handleMoveToWishlist(item)} disabled={busy}
                           className="inline-flex items-center gap-1.5 text-[10px] uppercase tracking-[0.15em] text-obsidian-300 hover:text-gold-500 transition-colors disabled:opacity-40">
                           <Heart size={11} /> Move to wishlist
@@ -282,7 +267,7 @@ const CartPage = () => {
         {/* RIGHT — SUMMARY */}
         <div className="lg:col-span-1">
           <div className="glass-panel p-6 lg:sticky lg:top-24 relative">
-            <div className="absolute top-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-gold-400/50 to-transparent" />
+            <div className="absolute top-0 left-0 right-0 h-px hidden" />
             <h2 className="font-serif text-xl text-obsidian-50 mb-6 pb-6 border-b border-white/5">Order Summary</h2>
 
             <div className="space-y-3 text-sm">
@@ -337,7 +322,7 @@ const CartPage = () => {
       </div>
 
       {/* MOBILE STICKY CHECKOUT BAR */}
-      <div className="lg:hidden fixed bottom-0 inset-x-0 z-40 border-t border-white/10 bg-obsidian-900/95 backdrop-blur-md px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+      <div className="lg:hidden fixed bottom-0 inset-x-0 z-40 border-t border-white/10 bg-obsidian-900/95 px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
         <div className="flex items-center gap-4">
           <div className="min-w-0">
             <p className="text-[10px] uppercase tracking-[0.18em] text-obsidian-400">Total · {itemCount} {itemCount === 1 ? 'item' : 'items'}</p>

@@ -13,8 +13,8 @@ class WishlistController {
 
   async addToWishlist(req, res, next) {
     try {
-      const { productId } = req.body;
-      const item = await wishlistService.addToWishlist(req.user.id, productId);
+      const { productId, kitId } = req.body;
+      const item = await wishlistService.addToWishlist(req.user.id, { productId, kitId });
       sendSuccess(res, "Item added to wishlist successfully", item, null, 201);
     } catch (error) {
       next(error);

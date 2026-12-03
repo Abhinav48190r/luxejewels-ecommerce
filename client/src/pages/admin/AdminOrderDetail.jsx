@@ -222,7 +222,7 @@ const AdminOrderDetail = () => {
 
       {/* Status bar */}
       <div className="glass-panel p-6 mb-8 relative overflow-hidden">
-        <div className="absolute top-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-gold-400/50 to-transparent" />
+        <div className="absolute top-0 left-0 right-0 h-px hidden" />
 
         <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-5">
           <div className="flex items-center gap-3 flex-wrap">
@@ -443,7 +443,7 @@ const AdminOrderDetail = () => {
               </div>
               <div className="p-6">
                 <div className="relative pl-6">
-                  <div className="absolute top-2 left-[7px] bottom-2 w-px bg-gradient-to-b from-gold-400/50 to-transparent" />
+                  <div className="absolute top-2 left-[7px] bottom-2 w-px bg-gold-500/40" />
                   <div className="space-y-6">
                     {order.statusHistory.map((h, i) => (
                       <div key={h.id} className="relative">

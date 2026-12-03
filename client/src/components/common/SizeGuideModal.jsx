@@ -24,7 +24,7 @@ export default function SizeGuideModal({ open, onClose, kind }) {
   }, [open, onClose]);
   if (!open) return null;
   return (
-    <div className="fixed inset-0 z-[90] flex items-end sm:items-center justify-center bg-black/70 backdrop-blur-sm p-0 sm:p-6" onClick={onClose} role="dialog" aria-modal="true" aria-labelledby="size-guide-title">
+    <div className="fixed inset-0 z-[90] flex items-end sm:items-center justify-center bg-black/70 p-0 sm:p-6" onClick={onClose} role="dialog" aria-modal="true" aria-labelledby="size-guide-title">
       <div className="glass-panel w-full sm:max-w-2xl max-h-[88vh] overflow-y-auto rounded-t-3xl sm:rounded-3xl p-6 sm:p-8" onClick={(e) => e.stopPropagation()}>
         <div className="flex items-center justify-between mb-6">
           <h2 id="size-guide-title" className="font-serif text-3xl text-obsidian-50">Size <span className="text-gradient-gold italic font-normal">Guide</span></h2>

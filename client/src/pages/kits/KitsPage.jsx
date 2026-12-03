@@ -176,7 +176,7 @@ const KitsPage = () => {
       {/* ============================================ */}
       {/* PRIMARY FILTER BAR */}
       {/* ============================================ */}
-      <div className="glass-panel p-4 mb-6 sticky top-20 z-20 backdrop-blur-xl">
+      <div className="glass-panel p-4 mb-6 sticky top-20 z-20">
         <div className="flex flex-col lg:flex-row gap-3">
           {/* Search */}
           <div className="relative flex-1">

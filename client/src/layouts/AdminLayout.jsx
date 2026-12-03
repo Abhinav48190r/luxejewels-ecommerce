@@ -65,7 +65,7 @@ const AdminLayout = () => {
       />
 
       {/* Mobile top bar */}
-      <div className="print:hidden lg:hidden fixed top-0 left-0 right-0 z-30 bg-obsidian-950/90 backdrop-blur-xl border-b border-obsidian-700/30 px-4 py-3 flex items-center justify-between">
+      <div className="print:hidden lg:hidden fixed top-0 left-0 right-0 z-30 bg-obsidian-950/90 border-b border-obsidian-700/30 px-4 py-3 flex items-center justify-between">
         <span className="font-serif text-lg font-semibold">
           <span className="text-gradient-gold">Luxe</span>
           <span className="text-obsidian-50">Admin</span>
@@ -100,7 +100,7 @@ const AdminLayout = () => {
         id="admin-sidebar"
         aria-label="Admin navigation"
         {...(drawerHidden ? { inert: '', 'aria-hidden': true } : {})}
-        className={`print:hidden fixed top-0 left-0 h-full w-64 bg-obsidian-950/95 backdrop-blur-2xl border-r border-obsidian-700/40 transition-transform duration-300 z-40 overflow-y-auto scrollbar-thin ${
+        className={`print:hidden fixed top-0 left-0 h-full w-64 bg-obsidian-950/95 border-r border-obsidian-700/40 transition-transform duration-300 z-40 overflow-y-auto scrollbar-thin ${
           sidebarOpen ? 'translate-x-0' : '-translate-x-full'
         } lg:translate-x-0`}
       >
@@ -139,7 +139,7 @@ const AdminLayout = () => {
                 className={({ isActive }) =>
                   `relative flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all duration-300 ${
                     isActive
-                      ? 'bg-gradient-to-r from-gold-400/20 to-transparent text-gold-600 border border-gold-400/40 shadow-[inset_0_0_20px_rgba(212,175,55,0.12)]'
+                      ? 'bg-gold-500/10 text-gold-600 border border-gold-400/40'
                       : 'text-obsidian-300 hover:bg-obsidian-700/40 hover:text-obsidian-100 border border-transparent'
                   }`
                 }
@@ -147,7 +147,7 @@ const AdminLayout = () => {
                 {({ isActive }) => (
                   <>
                     {isActive && (
-                      <span className="absolute left-0 top-1/2 -translate-y-1/2 w-1 h-6 bg-gradient-to-b from-gold-300 to-gold-600 rounded-r-full shadow-gold-glow" />
+                      <span className="absolute left-0 top-1/2 -translate-y-1/2 w-1 h-6 bg-gold-500 rounded-r-full shadow-gold-glow" />
                     )}
                     <LayoutDashboard
                       size={17}
@@ -165,7 +165,7 @@ const AdminLayout = () => {
                 className={({ isActive }) =>
                   `relative flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all duration-300 ${
                     isActive
-                      ? 'bg-gradient-to-r from-gold-400/20 to-transparent text-gold-600 border border-gold-400/40 shadow-[inset_0_0_20px_rgba(212,175,55,0.12)]'
+                      ? 'bg-gold-500/10 text-gold-600 border border-gold-400/40'
                       : 'text-obsidian-300 hover:bg-obsidian-700/40 hover:text-obsidian-100 border border-transparent'
                   }`
                 }
@@ -173,7 +173,7 @@ const AdminLayout = () => {
                 {({ isActive }) => (
                   <>
                     {isActive && (
-                      <span className="absolute left-0 top-1/2 -translate-y-1/2 w-1 h-6 bg-gradient-to-b from-gold-300 to-gold-600 rounded-r-full shadow-gold-glow" />
+                      <span className="absolute left-0 top-1/2 -translate-y-1/2 w-1 h-6 bg-gold-500 rounded-r-full shadow-gold-glow" />
                     )}
                     <BarChart3
                       size={17}
@@ -202,7 +202,7 @@ const AdminLayout = () => {
               className={({ isActive }) =>
                 `relative w-full mt-1 flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all duration-300 ${
                   isActive
-                    ? 'bg-gradient-to-r from-gold-400/20 to-transparent text-gold-600 border border-gold-400/40'
+                    ? 'bg-gold-500/10 text-gold-600 border border-gold-400/40'
                     : 'text-obsidian-300 hover:bg-obsidian-700/40 hover:text-obsidian-100 border border-transparent'
                 }`
               }
@@ -222,12 +222,12 @@ const AdminLayout = () => {
               aria-expanded={masterExpanded}
               className={`relative w-full mt-1 flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all duration-300 ${
                 isMasterRoute
-                  ? 'bg-gradient-to-r from-gold-400/20 to-transparent text-gold-600 border border-gold-400/40 shadow-[inset_0_0_20px_rgba(212,175,55,0.12)]'
+                  ? 'bg-gold-500/10 text-gold-600 border border-gold-400/40'
                   : 'text-obsidian-300 hover:bg-obsidian-700/40 hover:text-obsidian-100 border border-transparent'
               }`}
             >
               {isMasterRoute && (
-                <span className="absolute left-0 top-1/2 -translate-y-1/2 w-1 h-6 bg-gradient-to-b from-gold-300 to-gold-600 rounded-r-full shadow-gold-glow" />
+                <span className="absolute left-0 top-1/2 -translate-y-1/2 w-1 h-6 bg-gold-500 rounded-r-full shadow-gold-glow" />
               )}
               <LayoutGrid
                 size={17}
@@ -304,7 +304,7 @@ const AdminLayout = () => {
                   className={({ isActive }) =>
                     `relative flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all duration-300 ${
                       isActive
-                        ? 'bg-gradient-to-r from-gold-400/20 to-transparent text-gold-600 border border-gold-400/40 shadow-[inset_0_0_20px_rgba(212,175,55,0.12)]'
+                        ? 'bg-gold-500/10 text-gold-600 border border-gold-400/40'
                         : 'text-obsidian-300 hover:bg-obsidian-700/40 hover:text-obsidian-100 border border-transparent'
                     }`
                   }
@@ -312,7 +312,7 @@ const AdminLayout = () => {
                   {({ isActive }) => (
                     <>
                       {isActive && (
-                        <span className="absolute left-0 top-1/2 -translate-y-1/2 w-1 h-6 bg-gradient-to-b from-gold-300 to-gold-600 rounded-r-full shadow-gold-glow" />
+                        <span className="absolute left-0 top-1/2 -translate-y-1/2 w-1 h-6 bg-gold-500 rounded-r-full shadow-gold-glow" />
                       )}
                       <item.icon
                         size={17}
@@ -347,7 +347,7 @@ const AdminLayout = () => {
                   className={({ isActive }) =>
                     `relative flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all duration-300 ${
                       isActive
-                        ? 'bg-gradient-to-r from-gold-400/20 to-transparent text-gold-600 border border-gold-400/40 shadow-[inset_0_0_20px_rgba(212,175,55,0.12)]'
+                        ? 'bg-gold-500/10 text-gold-600 border border-gold-400/40'
                         : 'text-obsidian-300 hover:bg-obsidian-700/40 hover:text-obsidian-100 border border-transparent'
                     }`
                   }
@@ -355,7 +355,7 @@ const AdminLayout = () => {
                   {({ isActive }) => (
                     <>
                       {isActive && (
-                        <span className="absolute left-0 top-1/2 -translate-y-1/2 w-1 h-6 bg-gradient-to-b from-gold-300 to-gold-600 rounded-r-full shadow-gold-glow" />
+                        <span className="absolute left-0 top-1/2 -translate-y-1/2 w-1 h-6 bg-gold-500 rounded-r-full shadow-gold-glow" />
                       )}
                       <item.icon
                         size={17}
@@ -390,7 +390,7 @@ const AdminLayout = () => {
                   className={({ isActive }) =>
                     `relative flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all duration-300 ${
                       isActive
-                        ? 'bg-gradient-to-r from-gold-400/20 to-transparent text-gold-600 border border-gold-400/40 shadow-[inset_0_0_20px_rgba(212,175,55,0.12)]'
+                        ? 'bg-gold-500/10 text-gold-600 border border-gold-400/40'
                         : 'text-obsidian-300 hover:bg-obsidian-700/40 hover:text-obsidian-100 border border-transparent'
                     }`
                   }
@@ -398,7 +398,7 @@ const AdminLayout = () => {
                   {({ isActive }) => (
                     <>
                       {isActive && (
-                        <span className="absolute left-0 top-1/2 -translate-y-1/2 w-1 h-6 bg-gradient-to-b from-gold-300 to-gold-600 rounded-r-full shadow-gold-glow" />
+                        <span className="absolute left-0 top-1/2 -translate-y-1/2 w-1 h-6 bg-gold-500 rounded-r-full shadow-gold-glow" />
                       )}
                       <item.icon
                         size={17}
@@ -433,7 +433,7 @@ const AdminLayout = () => {
                   className={({ isActive }) =>
                     `relative flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all duration-300 ${
                       isActive
-                        ? 'bg-gradient-to-r from-gold-400/20 to-transparent text-gold-600 border border-gold-400/40 shadow-[inset_0_0_20px_rgba(212,175,55,0.12)]'
+                        ? 'bg-gold-500/10 text-gold-600 border border-gold-400/40'
                         : 'text-obsidian-300 hover:bg-obsidian-700/40 hover:text-obsidian-100 border border-transparent'
                     }`
                   }
@@ -441,7 +441,7 @@ const AdminLayout = () => {
                   {({ isActive }) => (
                     <>
                       {isActive && (
-                        <span className="absolute left-0 top-1/2 -translate-y-1/2 w-1 h-6 bg-gradient-to-b from-gold-300 to-gold-600 rounded-r-full shadow-gold-glow" />
+                        <span className="absolute left-0 top-1/2 -translate-y-1/2 w-1 h-6 bg-gold-500 rounded-r-full shadow-gold-glow" />
                       )}
                       <item.icon
                         size={17}
@@ -496,7 +496,7 @@ const AdminLayout = () => {
 
       {sidebarOpen && (
         <div
-          className="fixed inset-0 bg-black/60 backdrop-blur-sm z-30 lg:hidden"
+          className="fixed inset-0 bg-black/60 z-30 lg:hidden"
           onClick={() => setSidebarOpen(false)}
         />
       )}

@@ -67,18 +67,14 @@ const ProductDetailPage = () => {
     }
   };
 
-  const handleAddToCart = async () => {
-    if (!isAuthenticated) {
-      toast.error('Please sign in to continue');
-      navigate('/login', { state: { from: window.location.pathname } });
-      return;
-    }
+  // guests can shop too — the bag lives in the browser until they sign in to pay
+  const handleAddToCart = async (openBag = true) => {
     setIsAddingToCart(true);
     try {
       const result = product.pricing
-        ? await addToCart(product.id, null, quantity, null, live.quote?.selection || live.sel)
-        : await addToCart(product.id, selectedVariant?.id || null, quantity);
-      if (result.success) toast.success('Added to bag');
+        ? await addToCart(product.id, null, quantity, null, live.quote?.selection || live.sel, { openBag })
+        : await addToCart(product.id, selectedVariant?.id || null, quantity, null, null, { openBag });
+      if (result.success) { if (!openBag) toast.success('Added to bag'); }
       else toast.error(result.message);
       return !!result.success;
     } catch {
@@ -90,12 +86,7 @@ const ProductDetailPage = () => {
   };
 
   const handleBuyNow = async () => {
-    if (!isAuthenticated) {
-      toast.error('Please sign in to continue');
-      navigate('/login', { state: { from: window.location.pathname } });
-      return;
-    }
-    if (await handleAddToCart()) navigate('/checkout');
+    if (await handleAddToCart(false)) navigate('/checkout');
   };
 
   const handleWishlist = async () => {
@@ -247,11 +238,8 @@ const ProductDetailPage = () => {
 
               <button
                 onClick={() => setShowZoom(true)}
-                className="absolute top-5 right-5 w-11 h-11 rounded-full flex items-center justify-center opacity-100 lg:opacity-0 lg:group-hover:opacity-100 focus-visible:opacity-100 transition-opacity duration-300 backdrop-blur-xl"
-                style={{
-                  background: 'rgba(10, 10, 10, 0.55)',
-                  border: '1px solid rgba(255, 255, 255, 0.15)',
-                }}
+                className="media-btn absolute top-5 right-5 w-11 h-11 rounded-full flex items-center justify-center opacity-100 lg:opacity-0 lg:group-hover:opacity-100 focus-visible:opacity-100 transition-opacity duration-300"
+                
                 aria-label="Zoom"
               >
                 <ZoomIn size={16} className="text-white" />
@@ -267,11 +255,8 @@ const ProductDetailPage = () => {
                           product.images.length,
                       )
                     }
-                    className="absolute left-4 top-1/2 -translate-y-1/2 w-11 h-11 rounded-full flex items-center justify-center opacity-100 lg:opacity-0 lg:group-hover:opacity-100 focus-visible:opacity-100 transition-opacity duration-300 backdrop-blur-xl"
-                    style={{
-                      background: 'rgba(10, 10, 10, 0.55)',
-                      border: '1px solid rgba(255, 255, 255, 0.15)',
-                    }}
+                    className="media-btn absolute left-4 top-1/2 -translate-y-1/2 w-11 h-11 rounded-full flex items-center justify-center opacity-100 lg:opacity-0 lg:group-hover:opacity-100 focus-visible:opacity-100 transition-opacity duration-300"
+                    
                     aria-label="Previous image"
                   >
                     <ChevronLeft size={18} className="text-white" />
@@ -282,11 +267,8 @@ const ProductDetailPage = () => {
                         (i) => (i + 1) % product.images.length,
                       )
                     }
-                    className="absolute right-4 top-1/2 -translate-y-1/2 w-11 h-11 rounded-full flex items-center justify-center opacity-100 lg:opacity-0 lg:group-hover:opacity-100 focus-visible:opacity-100 transition-opacity duration-300 backdrop-blur-xl"
-                    style={{
-                      background: 'rgba(10, 10, 10, 0.55)',
-                      border: '1px solid rgba(255, 255, 255, 0.15)',
-                    }}
+                    className="media-btn absolute right-4 top-1/2 -translate-y-1/2 w-11 h-11 rounded-full flex items-center justify-center opacity-100 lg:opacity-0 lg:group-hover:opacity-100 focus-visible:opacity-100 transition-opacity duration-300"
+                    
                     aria-label="Next image"
                   >
                     <ChevronRight size={18} className="text-white" />
@@ -601,7 +583,7 @@ const ProductDetailPage = () => {
             {/* Actions */}
             <div className="py-8 space-y-3">
               <button
-                onClick={handleAddToCart}
+                onClick={() => handleAddToCart()}
                 disabled={
                   isAddingToCart || (product.pricing ? !live.quote || live.loading || live.quote.missing || live.quote.offered === false : selectedVariant?.stockQuantity === 0)
                 }
@@ -623,7 +605,7 @@ const ProductDetailPage = () => {
                   onClick={handleWishlist}
                   className={`w-14 h-14 flex items-center justify-center rounded-2xl border transition-all duration-300 ${
                     inWishlist
-                      ? 'border-ruby-400/60 bg-ruby-500/10 shadow-[0_0_20px_rgba(239,68,68,0.3)]'
+                      ? 'border-ruby-400/60 bg-ruby-500/10'
                       : 'border-obsidian-700/40 bg-obsidian-700/20 hover:border-ruby-400/60 hover:bg-ruby-500/5'
                   }`}
                   aria-label="Wishlist"
@@ -902,10 +884,10 @@ const ProductDetailPage = () => {
                 {product.certification ? (
                   <div className="glass-card p-10">
                     <div className="flex items-start gap-6">
-                      <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-gold-300 to-gold-600 flex items-center justify-center flex-shrink-0 shadow-gold-glow-strong">
+                      <div className="w-16 h-16 rounded-2xl bg-obsidian-50 flex items-center justify-center flex-shrink-0 shadow-gold-glow-strong">
                         <FileCheck
                           size={28}
-                          className="text-[#0A0A0A]"
+                          className="text-obsidian-950"
                           strokeWidth={1.5}
                         />
                       </div>
@@ -1005,7 +987,7 @@ const ProductDetailPage = () => {
       <SizeGuideModal open={showSizeGuide} onClose={() => setShowSizeGuide(false)} kind={guideKindFor(product.pricing?.options?.cat || product.category?.slug || '')} />
 
       {/* Sticky add-to-bag on mobile */}
-      <div className="lg:hidden fixed bottom-0 inset-x-0 z-40 border-t border-white/10 bg-obsidian-900/95 backdrop-blur-xl px-4 py-3 flex items-center gap-3" style={{ paddingBottom: 'calc(0.75rem + env(safe-area-inset-bottom))' }}>
+      <div className="lg:hidden fixed bottom-0 inset-x-0 z-40 border-t border-white/10 bg-obsidian-900/95 px-4 py-3 flex items-center gap-3" style={{ paddingBottom: 'calc(0.75rem + env(safe-area-inset-bottom))' }}>
         <div className="min-w-0 flex-1">
           <p className="text-[10px] uppercase tracking-[0.2em] text-obsidian-400 truncate">{product.name}</p>
           <p className="font-serif text-xl text-gold-400 tabular-nums">
@@ -1014,7 +996,7 @@ const ProductDetailPage = () => {
         </div>
         <button
           type="button"
-          onClick={handleAddToCart}
+          onClick={() => handleAddToCart()}
           disabled={isAddingToCart || (product.pricing ? !live.quote || live.loading || live.quote.missing || live.quote.offered === false : selectedVariant?.stockQuantity === 0)}
           className="btn-liquid-gold !py-3 !px-5 shrink-0"
         >
@@ -1025,7 +1007,7 @@ const ProductDetailPage = () => {
       {/* Zoom modal */}
       {showZoom && (
         <div
-          className="fixed inset-0 bg-black/95 backdrop-blur-xl z-50 flex items-center justify-center p-4"
+          className="fixed inset-0 bg-black/95 z-50 flex items-center justify-center p-4"
           onClick={() => setShowZoom(false)}
           role="dialog"
           aria-modal="true"
@@ -1033,11 +1015,8 @@ const ProductDetailPage = () => {
         >
           <button
             onClick={() => setShowZoom(false)}
-            className="absolute top-6 right-6 w-12 h-12 rounded-full flex items-center justify-center backdrop-blur-xl transition-colors"
-            style={{
-              background: 'rgba(255, 255, 255, 0.1)',
-              border: '1px solid rgba(255, 255, 255, 0.2)',
-            }}
+            className="media-btn absolute top-6 right-6 w-12 h-12 rounded-full flex items-center justify-center transition-colors"
+            
             aria-label="Close"
           >
             <X size={22} className="text-white" />

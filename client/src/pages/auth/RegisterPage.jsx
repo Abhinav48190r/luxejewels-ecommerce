@@ -41,7 +41,14 @@ const RegisterPage = () => {
     handleSubmit,
     watch,
     formState: { errors }
-  } = useForm({ resolver: zodResolver(registerSchema) });
+  } = useForm({
+    resolver: zodResolver(registerSchema),
+    // details typed at checkout as a guest
+    defaultValues: {
+      name: location.state?.prefill?.name || '',
+      email: location.state?.prefill?.email || '',
+    },
+  });
 
   const password = watch('password') || '';
   const strength = checkPasswordStrength(password);
@@ -51,7 +58,9 @@ const RegisterPage = () => {
     setServerError('');
     try {
       const { confirmPassword, ...userData } = data;
-      const result = await registerUser(userData);
+      // the mobile number typed at checkout goes onto the new account too
+      const phone = location.state?.prefill?.phone;
+      const result = await registerUser(phone && /^[0-9]{10}$/.test(phone) ? { ...userData, phone } : userData);
       if (result.success) {
         toast.success(`Welcome, ${result.data.user.name}`);
         // came from checkout/cart etc. → go back there; otherwise set up the first address
@@ -148,7 +157,7 @@ const RegisterPage = () => {
                   <span
                     className={`w-4 h-4 rounded-full flex items-center justify-center transition-all duration-300 ${
                       rule.met
-                        ? 'bg-jade-500/20 border border-jade-500/50 shadow-[0_0_10px_rgba(16,185,129,0.4)]'
+                        ? 'bg-jade-500/20 border border-jade-500/50'
                         : 'bg-white/5 border border-white/10'
                     }`}
                   >

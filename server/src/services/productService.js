@@ -12,6 +12,36 @@ const num = (v, fallback = 0) => {
   return isNaN(n) ? fallback : n;
 };
 class ProductService {
+  // Sidebar filter options with how many live products each one has
+  async getFacets() {
+    const key = "products:facets";
+    const hit = cache.get(key);
+    if (hit) return hit;
+    const live = { isActive: true };
+    const countFor = (variantWhere) => prisma.product.count({ where: { ...live, variants: { some: { isActive: true, ...variantWhere } } } });
+    const distinct = async (field) => (await prisma.productVariant.findMany({ where: { isActive: true, product: live, [field]: { not: null } }, distinct: [field], select: { [field]: true } })).map((r) => r[field]);
+
+    const [categories, metals, purities, colours, genders, price] = await Promise.all([
+      prisma.category.findMany({ where: { isActive: true }, select: { slug: true, name: true, _count: { select: { products: { where: live } } } }, orderBy: { name: "asc" } }),
+      distinct("metalType"), distinct("metalPurity"), distinct("metalColor"),
+      prisma.product.groupBy({ by: ["gender"], where: { ...live, gender: { not: null } }, _count: { _all: true } }),
+      prisma.product.aggregate({ where: live, _min: { basePrice: true }, _max: { basePrice: true } }),
+    ]);
+    const withCounts = async (field, values) => (await Promise.all(values.map(async (v) => ({ value: v, count: await countFor({ [field]: v }) })))).filter((x) => x.count > 0);
+    const purityOrder = (v) => { const n = parseFloat(v); return String(v).includes("K") ? -n : n; };
+
+    const result = {
+      categories: categories.map((c) => ({ value: c.slug, label: c.name, count: c._count.products })).filter((c) => c.count > 0),
+      metals: (await withCounts("metalType", metals)).sort((a, b) => b.count - a.count),
+      purities: (await withCounts("metalPurity", purities)).sort((a, b) => purityOrder(a.value) - purityOrder(b.value)),
+      colours: (await withCounts("metalColor", colours)).sort((a, b) => b.count - a.count),
+      genders: genders.map((g) => ({ value: g.gender, count: g._count._all })).sort((a, b) => b.count - a.count),
+      price: { min: Math.floor(Number(price._min.basePrice) || 0), max: Math.ceil(Number(price._max.basePrice) || 0) },
+    };
+    cache.set(key, result, 120);
+    return result;
+  }
+
   async getAllProducts(query) {
     const cacheKey = cacheKeys.productsList(query);
     const cached = cache.get(cacheKey);
@@ -25,6 +55,7 @@ class ProductService {
       maxPrice,
       metalType,
       metalPurity,
+      metalColor,
       stoneType,
       gender,
       size,
@@ -56,16 +87,17 @@ class ProductService {
       ];
     }
 
-    if (category) {
-      const cat = await prisma.category.findUnique({
-        where: { slug: category },
-        select: { id: true },
-      });
-      if (cat) where.categoryId = cat.id;
+    // every filter takes one value or a comma list ("rings,earrings"): any of them matches
+    const list = (v) => (v ? String(v).split(",").map((x) => x.trim()).filter(Boolean) : []);
+
+    const cats = list(category);
+    if (cats.length) {
+      const found = await prisma.category.findMany({ where: { slug: { in: cats } }, select: { id: true } });
+      where.categoryId = { in: found.map((c) => c.id) };
     }
 
-    if (collection)
-      where.collections = { some: { collection: { slug: collection } } };
+    const cols = list(collection);
+    if (cols.length) where.collections = { some: { collection: { slug: { in: cols } } } };
 
     if (minPrice || maxPrice) {
       where.basePrice = {};
@@ -73,12 +105,16 @@ class ProductService {
       if (maxPrice) where.basePrice.lte = parseFloat(maxPrice);
     }
 
-    if (metalType) where.metalType = metalType;
-    if (metalPurity) where.metalPurity = metalPurity;
+    // metal / purity / colour / size are offered per variant — one variant must have all the chosen ones
+    const variantWhere = {};
+    if (list(metalType).length) variantWhere.metalType = { in: list(metalType) };
+    if (list(metalPurity).length) variantWhere.metalPurity = { in: list(metalPurity) };
+    if (list(metalColor).length) variantWhere.metalColor = { in: list(metalColor) };
+    if (list(size).length) variantWhere.size = { in: list(size) };
+    if (Object.keys(variantWhere).length) where.variants = { some: { isActive: true, ...variantWhere } };
+    if (list(gender).length) where.gender = { in: list(gender) };
     if (stoneType) where.stoneType = stoneType;
-    if (gender) where.gender = gender;
     if (certification) where.certification = certification;
-    if (size) where.variants = { some: { size, isActive: true } };
     if (isFeatured === "true") where.isFeatured = true;
     if (isBestSeller === "true") where.isBestSeller = true;
     if (isNewArrival === "true") where.isNewArrival = true;

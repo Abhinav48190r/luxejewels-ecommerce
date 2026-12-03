@@ -25,6 +25,12 @@ export const cartService = {
     return response.data;
   },
 
+  // Price a guest bag (no login): [{ key, productId|kitId, quantity, selection }]
+  guestQuote: async (items) => {
+    const response = await api.post("/cart/guest-quote", { items });
+    return response.data;
+  },
+
   // Clear cart
   clearCart: async () => {
     const response = await api.delete("/cart");

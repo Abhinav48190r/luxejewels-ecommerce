@@ -1,8 +1,10 @@
 import { useState, useEffect, useMemo, useCallback } from 'react';
-import { useParams, Link, useNavigate } from 'react-router-dom';
+import { useParams, Link, useNavigate, useLocation } from 'react-router-dom';
+import { Heart } from 'lucide-react';
+import { useWishlist } from '../../context/WishlistContext';
+import { useAuth } from '../../context/AuthContext';
 import { kitService } from '../../services/kitService';
 import { useCart } from '../../context/CartContext';
-import { useAuth } from '../../context/AuthContext';
 import Loader from '../../components/common/Loader';
 import Breadcrumb from '../../components/common/Breadcrumb';
 import OptimizedImage from '../../components/common/OptimizedImage';
@@ -30,7 +32,9 @@ const KitDetailPage = () => {
   const { slug } = useParams();
   const navigate = useNavigate();
   const { addToCart } = useCart();
+  const { addToWishlist, removeFromWishlist, isInWishlist } = useWishlist();
   const { isAuthenticated } = useAuth();
+  const location = useLocation();
 
   const [kit, setKit] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -85,21 +89,34 @@ const KitDetailPage = () => {
     return () => { document.body.style.overflow = ''; };
   }, [showZoom]);
 
-  const handleAddToCart = useCallback(async () => {
-    if (!isAuthenticated) { toast.error('Please sign in to add items'); navigate('/login', { state: { from: window.location.pathname } }); return; }
+  // guests can shop too — the bag lives in the browser until they sign in to pay
+  const handleAddToCart = useCallback(async (openBag = true) => {
     setAdding(true);
     try {
       const result = kit.pricing
-        ? await addToCart(null, null, quantity, kit.id, live.quote?.selection || live.sel)
-        : await addToCart(null, null, quantity, kit.id);
-      if (result.success) toast.success('Set added to your bag');
+        ? await addToCart(null, null, quantity, kit.id, live.quote?.selection || live.sel, { openBag })
+        : await addToCart(null, null, quantity, kit.id, null, { openBag });
+      if (result.success) { if (!openBag) toast.success('Set added to your bag'); }
       else toast.error(result.message || 'Failed to add');
       return !!result.success;
     } catch (err) { toast.error('Failed to add to bag'); return false; }
     finally { setAdding(false); }
-  }, [isAuthenticated, navigate, addToCart, quantity, kit?.id, kit?.pricing, live.quote, live.sel]);
+  }, [addToCart, quantity, kit?.id, kit?.pricing, live.quote, live.sel]);
 
-  const handleBuyNow = async () => { if (await handleAddToCart()) navigate('/checkout'); };
+  const handleBuyNow = async () => { if (await handleAddToCart(false)) navigate('/checkout'); };
+
+  // wishlist (sets can be saved too); guests are sent to sign in and brought back
+  const inWishlist = kit ? isInWishlist(kit.id) : false;
+  const handleWishlist = async () => {
+    if (!isAuthenticated) {
+      toast('Sign in to save sets to your wishlist', { icon: '♡' });
+      navigate('/login', { state: { from: location.pathname } });
+      return;
+    }
+    const r = inWishlist ? await removeFromWishlist(kit.id) : await addToWishlist({ kitId: kit.id });
+    if (r?.success === false) toast.error(r.message || 'Could not update your wishlist');
+    else toast.success(inWishlist ? 'Removed from wishlist' : 'Saved to wishlist');
+  };
   const cantBuy = adding || (kit?.pricing && (!live.quote || live.loading || live.quote.missing));
 
   const breakdownRaw = kit?.priceBreakdown;
@@ -160,16 +177,16 @@ const KitDetailPage = () => {
               <>
                 <OptimizedImage src={currentImage.url} alt={currentImage.altText || kit.name} width={800} priority={true} className="w-full h-full object-cover cursor-zoom-in" sizes="(max-width: 1024px) 100vw, 50vw" onClick={() => setShowZoom(true)} />
                 <button onClick={() => setShowZoom(true)} className="absolute inset-0 flex items-center justify-center bg-black/0 group-hover:bg-black/20 opacity-0 group-hover:opacity-100 transition-all duration-300">
-                  <span className="w-14 h-14 rounded-full bg-white/15 backdrop-blur-xl border border-white/25 flex items-center justify-center"><ZoomIn size={22} className="text-white" /></span>
+                  <span className="w-14 h-14 rounded-full bg-white/15 border border-white/25 flex items-center justify-center"><ZoomIn size={22} className="text-white" /></span>
                 </button>
               </>
             ) : (<div className="w-full h-full flex items-center justify-center"><Layers size={64} className="text-gold-400/40" /></div>)}
             {discount > 0 && <span className="absolute top-4 left-4 badge-ruby">{discount}% Off</span>}
-            {images.length > 1 && <div className="absolute top-4 right-4 bg-black/50 backdrop-blur-xl text-white text-xs font-medium px-3 py-1.5 rounded-full">{activeImage + 1} / {images.length}</div>}
+            {images.length > 1 && <div className="absolute top-4 right-4 bg-black/50 text-white text-xs font-medium px-3 py-1.5 rounded-full">{activeImage + 1} / {images.length}</div>}
             {images.length > 1 && (
               <>
-                <button onClick={() => setActiveImage((i) => (i - 1 + images.length) % images.length)} className="absolute left-4 top-1/2 -translate-y-1/2 w-11 h-11 rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity backdrop-blur-xl" style={{ background: 'rgba(10, 10, 10, 0.55)', border: '1px solid rgba(255, 255, 255, 0.15)' }}><ChevronLeft size={18} className="text-white" /></button>
-                <button onClick={() => setActiveImage((i) => (i + 1) % images.length)} className="absolute right-4 top-1/2 -translate-y-1/2 w-11 h-11 rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity backdrop-blur-xl" style={{ background: 'rgba(10, 10, 10, 0.55)', border: '1px solid rgba(255, 255, 255, 0.15)' }}><ChevronRight size={18} className="text-white" /></button>
+                <button onClick={() => setActiveImage((i) => (i - 1 + images.length) % images.length)} className="media-btn absolute left-4 top-1/2 -translate-y-1/2 w-11 h-11 rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity" ><ChevronLeft size={18} className="text-white" /></button>
+                <button onClick={() => setActiveImage((i) => (i + 1) % images.length)} className="media-btn absolute right-4 top-1/2 -translate-y-1/2 w-11 h-11 rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity" ><ChevronRight size={18} className="text-white" /></button>
               </>
             )}
           </div>
@@ -257,8 +274,14 @@ const KitDetailPage = () => {
                 <button type="button" aria-label="More sets" onClick={() => setQuantity((q) => Math.min(10, q + 1))} disabled={quantity >= 10} className="w-11 h-11 text-obsidian-300 hover:text-gold-400 transition-colors disabled:opacity-30">+</button>
               </div>
 
-              <button type="button" onClick={handleAddToCart} disabled={cantBuy} className="btn-liquid-gold flex-1 justify-center">
+              <button type="button" onClick={() => handleAddToCart()} disabled={cantBuy} className="btn-liquid-gold flex-1 justify-center">
                 <ShoppingBag size={18} /> {adding ? 'Adding...' : 'Add Set to Bag'}
+              </button>
+              <button type="button" onClick={handleWishlist}
+                aria-label={inWishlist ? 'Remove this set from your wishlist' : 'Save this set to your wishlist'}
+                aria-pressed={inWishlist} title={inWishlist ? 'Saved' : 'Save'}
+                className={`w-12 h-12 shrink-0 inline-flex items-center justify-center border rounded-lg ${inWishlist ? 'border-ruby-600 text-ruby-600' : 'border-obsidian-600 text-obsidian-200 hover:border-obsidian-50 hover:text-obsidian-50'}`}>
+                <Heart size={18} strokeWidth={1.75} className={inWishlist ? 'fill-current' : ''} />
               </button>
             </div>
             <button type="button" onClick={handleBuyNow} disabled={cantBuy} className="btn-glass justify-center !py-4">Buy Now</button>
@@ -300,18 +323,18 @@ const KitDetailPage = () => {
 
       {/* Sticky add-to-bag on mobile */}
       {kit.pricing && (
-        <div className="lg:hidden fixed bottom-0 inset-x-0 z-40 border-t border-white/10 bg-obsidian-900/95 backdrop-blur-xl px-4 py-3 flex items-center gap-3" style={{ paddingBottom: 'calc(0.75rem + env(safe-area-inset-bottom))' }}>
+        <div className="lg:hidden fixed bottom-0 inset-x-0 z-40 border-t border-white/10 bg-obsidian-900/95 px-4 py-3 flex items-center gap-3" style={{ paddingBottom: 'calc(0.75rem + env(safe-area-inset-bottom))' }}>
           <div className="min-w-0 flex-1">
             <p className="text-[10px] uppercase tracking-[0.2em] text-obsidian-400 truncate">{kit.name}</p>
             <p className="font-serif text-xl text-gold-400 tabular-nums">₹{Math.round((live.quote?.total || 0) * quantity).toLocaleString('en-IN')}</p>
           </div>
-          <button type="button" onClick={handleAddToCart} disabled={cantBuy} className="btn-liquid-gold !py-3 !px-5 shrink-0"><ShoppingBag size={16} /> {adding ? 'Adding…' : 'Add to Bag'}</button>
+          <button type="button" onClick={() => handleAddToCart()} disabled={cantBuy} className="btn-liquid-gold !py-3 !px-5 shrink-0"><ShoppingBag size={16} /> {adding ? 'Adding…' : 'Add to Bag'}</button>
         </div>
       )}
 
       {showZoom && currentImage && (
-        <div className="fixed inset-0 bg-black/95 backdrop-blur-xl z-[100] flex items-center justify-center p-4" onClick={() => setShowZoom(false)}>
-          <button onClick={() => setShowZoom(false)} className="absolute top-6 right-6 w-12 h-12 rounded-full flex items-center justify-center backdrop-blur-xl transition-colors hover:bg-white/20 z-10" style={{ background: 'rgba(255, 255, 255, 0.1)', border: '1px solid rgba(255, 255, 255, 0.2)' }}><X size={22} className="text-white" /></button>
+        <div className="fixed inset-0 bg-black/95 z-[100] flex items-center justify-center p-4" onClick={() => setShowZoom(false)}>
+          <button onClick={() => setShowZoom(false)} className="media-btn absolute top-6 right-6 w-12 h-12 rounded-full flex items-center justify-center transition-colors hover:bg-white/20 z-10" ><X size={22} className="text-white" /></button>
           <img src={currentImage.url} alt={currentImage.altText || kit.name} className="max-w-full max-h-[90vh] object-contain" onClick={(e) => e.stopPropagation()} />
         </div>
       )}

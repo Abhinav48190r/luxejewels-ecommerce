@@ -102,7 +102,7 @@ const ReviewsSection = ({ productId }) => {
 
       {/* Rating Summary — glass */}
       <div className="glass-panel p-6 md:p-8 mb-8 relative overflow-hidden">
-        <div className="absolute top-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-gold-400/50 to-transparent" />
+        <div className="absolute top-0 left-0 right-0 h-px hidden" />
 
         <div className="flex items-center gap-8 flex-wrap">
           <div className="text-center">
@@ -136,7 +136,7 @@ const ReviewsSection = ({ productId }) => {
       {/* Review Form */}
       {showReviewForm && (
         <form onSubmit={handleSubmitReview} className="glass-panel p-6 md:p-8 mb-8 relative overflow-hidden">
-          <div className="absolute top-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-gold-400/50 to-transparent" />
+          <div className="absolute top-0 left-0 right-0 h-px hidden" />
 
           <h3 className="font-serif text-xl text-obsidian-50 mb-6">
             Write Your <span className="text-gradient-gold italic font-normal">Review</span>
@@ -159,7 +159,7 @@ const ReviewsSection = ({ productId }) => {
                       size={28}
                       className={
                         star <= formData.rating
-                          ? 'text-gold-400 fill-gold-400 drop-shadow-[0_0_8px_rgba(212,175,55,0.5)]'
+                          ? 'text-gold-400 fill-gold-400'
                           : 'text-obsidian-600'
                       }
                     />
@@ -227,7 +227,7 @@ const ReviewsSection = ({ productId }) => {
             <div key={review.id} className="glass-card p-6">
               <div className="flex items-start justify-between mb-4 gap-4 flex-wrap">
                 <div className="flex items-center gap-3">
-                  <div className="w-11 h-11 rounded-full bg-gradient-to-br from-gold-300 to-gold-600 flex items-center justify-center shadow-gold-glow flex-shrink-0">
+                  <div className="w-11 h-11 rounded-full bg-obsidian-50 flex items-center justify-center shadow-gold-glow flex-shrink-0">
                     <span className="font-serif text-base text-obsidian-900 font-bold">
                       {review.user?.name?.charAt(0).toUpperCase()}
                     </span>

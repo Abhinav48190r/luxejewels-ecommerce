@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
+import { INDIAN_STATES, EMPTY_DETAILS, validateDetails, toAddressPayload, tenDigitPhone } from '../../utils/address';
 import { useCart } from '../../context/CartContext';
 import { useAuth } from '../../context/AuthContext';
 import { orderService } from '../../services/orderService';
@@ -17,6 +18,12 @@ import {
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 
+// guest checkout draft (this tab only): { details, paymentMethod, pendingPay }
+const DRAFT_KEY = 'luxe-checkout-draft';
+const readDraft = () => { try { return JSON.parse(sessionStorage.getItem(DRAFT_KEY) || 'null'); } catch { return null; } };
+const writeDraft = (v) => { try { sessionStorage.setItem(DRAFT_KEY, JSON.stringify(v)); } catch { /* storage blocked */ } };
+const clearDraft = () => { try { sessionStorage.removeItem(DRAFT_KEY); } catch { /* storage blocked */ } };
+
 const CheckoutPage = () => {
   const { cart, loading, clearCart } = useCart();
   const { user, isAuthenticated } = useAuth();
@@ -29,14 +36,17 @@ const CheckoutPage = () => {
   const [couponDiscount, setCouponDiscount] = useState(0);
   const [couponTotals, setCouponTotals] = useState(null); // server totals with the coupon applied
   const [isPlacingOrder, setIsPlacingOrder] = useState(false);
-  const [loadingAddresses, setLoadingAddresses] = useState(true);
+  const [loadingAddresses, setLoadingAddresses] = useState(isAuthenticated);
   const [addressError, setAddressError] = useState('');
   const { payment } = useStoreSettings();
   const placedRef = useRef(false); // an order exists now: don't bounce to the (now empty) cart
 
-  useEffect(() => {
-    if (!isAuthenticated) navigate('/login', { state: { from: '/checkout' } });
-  }, [isAuthenticated, navigate]);
+  // Guests fill contact + delivery details here and sign in only to pay.
+  // The draft is kept for this tab so nothing is lost on the trip to the login page.
+  const [details, setDetails] = useState(() => readDraft()?.details || EMPTY_DETAILS);
+  const [detailErrors, setDetailErrors] = useState({});
+  useEffect(() => { if (!isAuthenticated) writeDraft({ ...readDraft(), details, paymentMethod }); }, [details, paymentMethod, isAuthenticated]);
+  useEffect(() => { if (!isAuthenticated) setLoadingAddresses(false); }, [isAuthenticated]);
 
   // cart changed after a coupon was applied: re-check it on the server so totals stay exact
   const cartFinal = cart?.totals?.finalTotal;
@@ -70,8 +80,24 @@ const CheckoutPage = () => {
       setAddressError('');
       const data = await authService.getAddresses();
       if (data.success) {
-        setAddresses(data.data);
-        setSelectedAddress(data.data.find((a) => a.isDefault) || data.data[0] || null);
+        let list = data.data;
+        let chosen = list.find((a) => a.isDefault) || list[0] || null;
+        // just signed in from checkout: save the details typed as a guest and use them
+        const draft = readDraft();
+        if (draft?.details && Object.keys(validateDetails(draft.details, { needEmail: false })).length === 0) {
+          const d = draft.details;
+          const same = list.find((a) => a.addressLine1.trim().toLowerCase() === d.addressLine1.trim().toLowerCase() && String(a.postalCode) === String(d.postalCode).trim() && tenDigitPhone(a.phone) === tenDigitPhone(d.phone));
+          if (same) chosen = same;
+          else {
+            const created = await authService.createAddress(toAddressPayload(d, list.length === 0));
+            if (created.success) { list = [created.data, ...list]; chosen = created.data; }
+          }
+          if (draft.paymentMethod) setPaymentMethod(draft.paymentMethod);
+          clearDraft();
+          if (draft.pendingPay) toast.success('Signed in — your details are saved. Review and pay below.', { duration: 5000 });
+        }
+        setAddresses(list);
+        setSelectedAddress(chosen);
       }
     } catch (error) {
       setAddressError(error.response?.data?.message || 'We could not load your addresses.');
@@ -93,8 +119,24 @@ const CheckoutPage = () => {
     }
   };
 
+  // Guest: check the details, keep them, and go sign in — checkout continues right after
+  const continueAsGuest = () => {
+    const errs = validateDetails(details);
+    setDetailErrors(errs);
+    if (Object.keys(errs).length) {
+      document.getElementById(`co-${Object.keys(errs)[0]}`)?.focus();
+      toast.error('Please complete your delivery details');
+      return;
+    }
+    writeDraft({ details, paymentMethod, pendingPay: true });
+    navigate('/login', {
+      state: { from: '/checkout', reason: 'checkout', prefill: { name: details.fullName.trim(), email: details.email.trim(), phone: tenDigitPhone(details.phone) } },
+    });
+  };
+
   const handlePlaceOrder = async () => {
     if (isPlacingOrder) return;
+    if (!isAuthenticated) { continueAsGuest(); return; }
     if (!selectedAddress) {
       toast.error('Please add and select a shipping address');
       return;
@@ -192,7 +234,8 @@ const CheckoutPage = () => {
 
         <div className="flex flex-col lg:flex-row gap-12">
           <div className="flex-1 space-y-8">
-            {/* STEP 1: Shipping */}
+            {/* STEP 1: Shipping — saved addresses, or the guest's details */}
+            {isAuthenticated ? (
             <StepSection number="01" title="Shipping Address" icon={MapPin}>
               <div className="flex items-center justify-between mb-5 flex-wrap gap-3">
                 <p className="text-sm text-obsidian-400">
@@ -296,6 +339,15 @@ const CheckoutPage = () => {
                 </div>
               )}
             </StepSection>
+            ) : (
+              <StepSection number="01" title="Your details" icon={MapPin}>
+                <p className="text-sm text-obsidian-400 mb-5">
+                  Already have an account? <Link to="/login" state={{ from: '/checkout' }} className="text-obsidian-50 underline underline-offset-4">Sign in</Link> — or fill this in, you'll sign in just before paying.
+                </p>
+                <GuestDetailsForm details={details} errors={detailErrors} disabled={isPlacingOrder}
+                  onChange={(k, v) => { setDetails((d) => ({ ...d, [k]: v })); if (detailErrors[k]) setDetailErrors((x) => ({ ...x, [k]: undefined })); }} />
+              </StepSection>
+            )}
 
             {/* STEP 2: Payment */}
             <StepSection number="02" title="Payment Method" icon={CreditCard}>
@@ -321,15 +373,22 @@ const CheckoutPage = () => {
             </StepSection>
 
             {/* STEP 3: Coupon */}
-            <StepSection number="03" title="Coupon Code" icon={Check}>
-              <CouponInput
-                subtotal={cartTotals.grandTotal ?? baseSubtotal}
-                onCouponApplied={(disc, code, totals) => {
-                  setCouponDiscount(disc || 0);
-                  setCouponCode(code || '');
-                  setCouponTotals(totals || null);
-                }}
-              />
+            <StepSection number="03" title="Coupon or gift card" icon={Check}>
+              {isAuthenticated ? (
+                <CouponInput
+                  subtotal={cartTotals.grandTotal ?? baseSubtotal}
+                  onCouponApplied={(disc, code, totals) => {
+                    setCouponDiscount(disc || 0);
+                    setCouponCode(code || '');
+                    setCouponTotals(totals || null);
+                  }}
+                />
+              ) : (
+                <div className="glass-card p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                  <p className="text-sm text-obsidian-300">Have a coupon or gift card? Sign in to apply it — your bag and details stay as they are.</p>
+                  <Link to="/login" state={{ from: '/checkout' }} className="btn-glass shrink-0 !py-2.5">Sign in to apply</Link>
+                </div>
+              )}
             </StepSection>
           </div>
 
@@ -337,7 +396,7 @@ const CheckoutPage = () => {
           <div className="lg:w-96">
             <div className="lg:sticky lg:top-28">
               <div className="glass-panel p-8 relative overflow-hidden">
-                <div className="absolute top-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-gold-400/50 to-transparent" />
+                <div className="absolute top-0 left-0 right-0 h-px hidden" />
 
                 <h2 className="font-serif text-2xl text-obsidian-50 mb-6">
                   Your{' '}
@@ -462,6 +521,11 @@ const CheckoutPage = () => {
                       <Loader2 size={18} className="animate-spin" />
                       Processing...
                     </>
+                  ) : !isAuthenticated ? (
+                    <>
+                      <Lock size={18} />
+                      Continue — sign in to pay
+                    </>
                   ) : paymentMethod === 'COD' ? (
                     <>
                       <CheckCircle size={18} />
@@ -475,13 +539,19 @@ const CheckoutPage = () => {
                   )}
                 </button>
 
-                {!selectedAddress && addresses.length > 0 && (
+                {!isAuthenticated && (
+                  <p className="text-xs text-obsidian-400 text-center mt-4">
+                    One quick sign-in (or a new account with these details), then you pay. Your bag is kept.
+                  </p>
+                )}
+
+                {isAuthenticated && !selectedAddress && addresses.length > 0 && (
                   <p className="text-xs text-gold-500 text-center mt-4 font-medium">
                     Please select a shipping address
                   </p>
                 )}
 
-                {addresses.length === 0 && (
+                {isAuthenticated && addresses.length === 0 && (
                   <p className="text-xs text-ruby-400 text-center mt-4 font-medium">
                     Add a shipping address to continue
                   </p>
@@ -573,5 +643,48 @@ const SummaryRow = ({ label, value, valueClass = 'text-obsidian-100' }) => (
     <span className={`font-medium tabular-nums ${valueClass}`}>{value}</span>
   </div>
 );
+
+// Guest contact + delivery details (validated with the same rules as saved addresses)
+const GuestField = ({ id, label, error, hint, className = '', children }) => (
+  <div className={className}>
+    <label htmlFor={id} className="block text-[11px] font-semibold uppercase tracking-[0.16em] text-obsidian-300 mb-2">{label}</label>
+    {children}
+    {error ? <p id={`${id}-err`} className="text-xs text-ruby-600 mt-1.5 break-words" role="alert">{error}</p>
+      : hint ? <p className="text-xs text-obsidian-400 mt-1.5">{hint}</p> : null}
+  </div>
+);
+
+const GuestDetailsForm = ({ details: d, errors: e, onChange, disabled }) => {
+  const india = String(d.country || '').trim().toLowerCase() === 'india';
+  const bind = (k) => ({
+    id: `co-${k}`,
+    value: d[k] ?? '',
+    disabled,
+    onChange: (ev) => onChange(k, ev.target.value),
+    className: 'input-glass',
+    ...(e[k] ? { 'aria-invalid': true, 'aria-describedby': `co-${k}-err` } : {}),
+  });
+  return (
+    <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-5 gap-y-5">
+      <GuestField id="co-fullName" label="Full name *" error={e.fullName} className="sm:col-span-2"><input {...bind('fullName')} autoComplete="name" /></GuestField>
+      <GuestField id="co-email" label="Email *" error={e.email} hint="For your order confirmation"><input {...bind('email')} type="email" autoComplete="email" inputMode="email" /></GuestField>
+      <GuestField id="co-phone" label="Mobile *" error={e.phone} hint="For delivery updates"><input {...bind('phone')} type="tel" autoComplete="tel" inputMode="tel" placeholder="98765 43210" /></GuestField>
+      <GuestField id="co-addressLine1" label="Address *" error={e.addressLine1} className="sm:col-span-2"><input {...bind('addressLine1')} autoComplete="address-line1" placeholder="House / flat number, street" /></GuestField>
+      <GuestField id="co-addressLine2" label="Landmark / area" className="sm:col-span-2"><input {...bind('addressLine2')} autoComplete="address-line2" placeholder="Optional" /></GuestField>
+      <GuestField id="co-postalCode" label={india ? 'PIN code *' : 'Postal code *'} error={e.postalCode}>
+        <input {...bind('postalCode')} autoComplete="postal-code" inputMode={india ? 'numeric' : 'text'} maxLength={india ? 6 : 12} />
+      </GuestField>
+      <GuestField id="co-city" label="City *" error={e.city}><input {...bind('city')} autoComplete="address-level2" /></GuestField>
+      <GuestField id="co-state" label="State *" error={e.state} className="sm:col-span-2">
+        {india ? (
+          <select {...bind('state')} autoComplete="address-level1" className="input-glass cursor-pointer">
+            <option value="">Choose a state</option>
+            {INDIAN_STATES.map((st) => <option key={st} value={st}>{st}</option>)}
+          </select>
+        ) : <input {...bind('state')} autoComplete="address-level1" />}
+      </GuestField>
+    </div>
+  );
+};
 
 export default CheckoutPage;

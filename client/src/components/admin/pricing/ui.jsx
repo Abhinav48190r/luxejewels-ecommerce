@@ -126,7 +126,7 @@ export const Sel = ({ value, onChange, options, className = '', ...rest }) => (
 
 export const Check = ({ checked, onChange, label }) => (
   <label className="inline-flex items-center gap-2 text-sm text-obsidian-200 cursor-pointer min-h-[40px]">
-    <input type="checkbox" className="w-4 h-4 accent-[#d4af37]" checked={!!checked} onChange={(e) => onChange(e.target.checked)} />
+    <input type="checkbox" className="w-4 h-4 accent-gold-600" checked={!!checked} onChange={(e) => onChange(e.target.checked)} />
     {label}
   </label>
 );

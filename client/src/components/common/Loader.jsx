@@ -32,7 +32,7 @@ const Loader = ({ size = 'md', text, fullScreen = false }) => {
 
   if (fullScreen) {
     return (
-      <div className="fixed inset-0 bg-obsidian-950/95 backdrop-blur-xl flex items-center justify-center z-50">
+      <div className="fixed inset-0 bg-obsidian-950/95 flex items-center justify-center z-50">
         {spinner}
       </div>
     );

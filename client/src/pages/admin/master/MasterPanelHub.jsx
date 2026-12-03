@@ -65,7 +65,7 @@ const MasterPanelHub = () => {
 
         {/* Quick summary */}
         <div className="glass-card px-6 py-4 flex items-center gap-4">
-          <div className="w-11 h-11 rounded-xl bg-gradient-to-br from-gold-500/20 to-gold-700/10 border border-gold-400/30 flex items-center justify-center">
+          <div className="w-11 h-11 rounded-xl bg-gold-500/10 border border-gold-400/30 flex items-center justify-center">
             <LayoutGridIcon />
           </div>
           <div>
@@ -91,10 +91,10 @@ const MasterPanelHub = () => {
               to={`/admin/master/${key}`}
               className="group glass-card p-6 relative overflow-hidden"
             >
-              <div className="absolute top-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-gold-400/30 to-transparent" />
+              <div className="absolute top-0 left-0 right-0 h-px hidden" />
 
               <div className="flex items-start justify-between mb-5">
-                <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-gold-500/20 to-gold-700/10 border border-gold-400/30 flex items-center justify-center group-hover:scale-110 transition-transform duration-300">
+                <div className="w-12 h-12 rounded-xl bg-gold-500/10 border border-gold-400/30 flex items-center justify-center group-hover:scale-110 transition-transform duration-300">
                   <Icon size={20} className="text-gold-400" strokeWidth={1.5} />
                 </div>
                 <div className="flex flex-col items-end gap-2">

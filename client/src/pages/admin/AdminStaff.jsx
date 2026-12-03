@@ -131,7 +131,7 @@ const AdminStaff = () => {
         <div className="glass-panel p-16 text-center">
           <div className="relative mb-6 inline-block">
             <div className="absolute inset-0 rounded-full bg-gold-400/20 blur-2xl" />
-            <div className="relative w-20 h-20 rounded-full bg-gradient-to-br from-gold-500/15 to-gold-700/5 border border-gold-400/25 flex items-center justify-center shadow-gold-glow">
+            <div className="relative w-20 h-20 rounded-full bg-gold-500/10 border border-gold-400/25 flex items-center justify-center shadow-gold-glow">
               <Shield size={32} className="text-gold-400" strokeWidth={1.5} />
             </div>
           </div>
@@ -156,8 +156,8 @@ const AdminStaff = () => {
                 )}
 
                 <div className="flex items-center gap-4 mb-6">
-                  <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-gold-300 to-gold-600 flex items-center justify-center flex-shrink-0 shadow-gold-glow">
-                    <span className="font-serif text-2xl text-[#0A0A0A] font-bold">
+                  <div className="w-14 h-14 rounded-2xl bg-obsidian-50 flex items-center justify-center flex-shrink-0 shadow-gold-glow">
+                    <span className="font-serif text-2xl text-obsidian-950 font-bold">
                       {member.name?.charAt(0).toUpperCase()}
                     </span>
                   </div>

@@ -114,7 +114,7 @@ const ImageUpload = ({
           {uploading ? (
             <Loader2 size={32} className="text-gold-400 animate-spin" />
           ) : (
-            <div className="w-14 h-14 rounded-full bg-gradient-to-br from-gold-500/20 to-gold-700/10 border border-gold-400/30 flex items-center justify-center">
+            <div className="w-14 h-14 rounded-full bg-gold-500/10 border border-gold-400/30 flex items-center justify-center">
               <Upload size={22} className="text-gold-400" strokeWidth={1.75} />
             </div>
           )}

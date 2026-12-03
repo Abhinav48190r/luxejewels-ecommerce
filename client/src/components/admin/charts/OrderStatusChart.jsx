@@ -1,3 +1,4 @@
+import { useChartTheme } from "./chartTheme";
 import { ADMIN_ORDER_STATUS } from "../../../utils/format";
 import {
   ResponsiveContainer,
@@ -8,18 +9,11 @@ import {
 } from "recharts";
 import { CustomTooltip } from "./ChartCard";
 
-export const STATUS_COLORS = {
-  PENDING: "#D4AF37",
-  CONFIRMED: "#10B981",
-  PROCESSING: "#F59E0B",
-  PACKED: "#8B5CF6",
-  SHIPPED: "#3B82F6",
-  DELIVERED: "#059669",
-  CANCELLED: "#EF4444",
-  REFUNDED: "#6B7280",
-};
+// legacy export kept for callers; colours now come from useChartTheme().status
+export const STATUS_COLORS = {};
 
 const OrderStatusChart = ({ data: raw = [], height = 240 }) => {
+  const ct = useChartTheme();
   const data = raw.map((d) => ({ ...d, label: ADMIN_ORDER_STATUS[d.status] || d.status }));
   const total = data.reduce((s, d) => s + d.count, 0);
 
@@ -41,7 +35,7 @@ const OrderStatusChart = ({ data: raw = [], height = 240 }) => {
             {data.map((entry) => (
               <Cell
                 key={entry.status}
-                fill={STATUS_COLORS[entry.status] || "#6B7280"}
+                fill={ct.status[entry.status] || ct.muted}
               />
             ))}
           </Pie>

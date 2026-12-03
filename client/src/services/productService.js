@@ -33,6 +33,12 @@ export const productService = {
     return response.data;
   },
 
+  // filter options + counts for the Shop sidebar
+  getFacets: async () => {
+    const response = await api.get("/products/facets");
+    return response.data;
+  },
+
   getCategories: async () => {
     const response = await api.get("/categories");
     return response.data;

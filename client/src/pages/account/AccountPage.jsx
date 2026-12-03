@@ -108,8 +108,8 @@ const AccountPage = () => {
               {/* User card */}
               <div className="glass-panel p-6">
                 <div className="flex items-center gap-4">
-                  <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-gold-300 to-gold-600 flex items-center justify-center flex-shrink-0 shadow-gold-glow">
-                    <span className="font-serif text-2xl text-[#0A0A0A] font-bold">
+                  <div className="w-14 h-14 rounded-2xl bg-obsidian-50 flex items-center justify-center flex-shrink-0 shadow-gold-glow">
+                    <span className="font-serif text-2xl text-obsidian-950 font-bold">
                       {profile?.name?.charAt(0).toUpperCase()}
                     </span>
                   </div>
@@ -134,7 +134,7 @@ const AccountPage = () => {
                       to={item.path}
                       className={`flex items-center gap-3 px-6 py-4 text-sm transition-all duration-300 border-l-2 ${
                         active
-                          ? 'bg-gold-400/10 text-gold-600 border-gold-400 shadow-[inset_0_0_20px_rgba(212,175,55,0.08)]'
+                          ? 'bg-gold-400/10 text-gold-600 border-gold-400'
                           : 'text-obsidian-300 border-transparent hover:bg-obsidian-700/30 hover:text-obsidian-100 hover:border-gold-400/30'
                       }`}
                     >
@@ -177,7 +177,7 @@ const AccountPage = () => {
 
             {/* Profile details */}
             <div className="glass-panel p-8 lg:p-10 relative overflow-hidden">
-              <div className="absolute top-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-gold-400/50 to-transparent" />
+              <div className="absolute top-0 left-0 right-0 h-px hidden" />
 
               <div className="flex items-start justify-between mb-8 flex-wrap gap-4">
                 <div>

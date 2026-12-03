@@ -1,7 +1,10 @@
 /* ============================================
-   LUXEJEWELS — DUAL THEME (DARK + LIGHT)
-   Dark: obsidian + liquid gold
-   Light: warm ivory/oat + deep gold
+   LUXEJEWELS — MINIMALISM & SWISS STYLE (LIGHT + DARK)
+   Black/white stone neutrals, one deep-gold accent, Inter only,
+   flat surfaces, 1px rules, small radii, no glow or blur.
+   Token names are unchanged (obsidian-*, gold-*, glass-* classes) so
+   components keep working; only their values changed.
+   Generated with the ui-ux-pro-max skill (style: minimalism-and-swiss-style).
 ============================================ */
 
 @import "tailwindcss";
@@ -10,30 +13,59 @@
    THEME PALETTE — DEFAULT = DARK
 ============================================ */
 @theme {
-  /* ---------- OBSIDIAN (Dark defaults) ---------- */
-  --color-obsidian-50: #F5F5F5;
-  --color-obsidian-100: #E5E5E5;
-  --color-obsidian-200: #CCCCCC;
-  --color-obsidian-300: #A6A6A6;
-  --color-obsidian-400: #8C8C8C;
-  --color-obsidian-500: #7C7C7C;
-  --color-obsidian-600: #2A2A2A;
-  --color-obsidian-700: #1F1F1F;
-  --color-obsidian-800: #141414;
-  --color-obsidian-900: #0A0A0A;
-  --color-obsidian-950: #050505;
+  /* ---------- NEUTRALS — "obsidian" (dark-theme values) ----------
+     50 = strongest text … 500 = quietest text (all ≥ 4.5:1 on 900),
+     600/700 = rules & borders, 800 = raised surface, 900 = page, 950 = deepest */
+  --color-obsidian-50: #FAFAF9;
+  --color-obsidian-100: #E7E5E4;
+  --color-obsidian-200: #D6D3D1;
+  --color-obsidian-300: #BDB8B3;
+  --color-obsidian-400: #A8A29E;
+  --color-obsidian-500: #8F8983;
+  --color-obsidian-600: #44403C;
+  --color-obsidian-700: #292524;
+  --color-obsidian-800: #1C1917;
+  --color-obsidian-900: #0C0A09;
+  --color-obsidian-950: #000000;
 
-  /* ---------- GOLD ---------- */
-  --color-gold-50: #FDF9E7;
-  --color-gold-100: #FAF0C8;
-  --color-gold-200: #F5E094;
-  --color-gold-300: #E8C766;
-  --color-gold-400: #D4AF37;
-  --color-gold-500: #B8941F;
-  --color-gold-600: #9A7B15;
-  --color-gold-700: #7A6010;
-  --color-gold-800: #5C480C;
-  --color-gold-900: #3D2F08;
+  /* ---------- ACCENT — "gold" (deep gold; dark-theme values) ---------- */
+  --color-gold-50: #FEFCE8;
+  --color-gold-100: #FEF3C7;
+  --color-gold-200: #FDE68A;
+  --color-gold-300: #E0B44A;
+  --color-gold-400: #D4A12A;
+  --color-gold-500: #CA8A04;
+  --color-gold-600: #CA8A04;
+  --color-gold-700: #A16207;
+  --color-gold-800: #854D0E;
+  --color-gold-900: #422006;
+
+  /* ---------- SEMANTIC ROLES (new; switch with the theme) ---------- */
+  --color-page: var(--color-obsidian-900);
+  --color-surface: var(--color-obsidian-800);
+  --color-surface-hover: var(--color-obsidian-700);
+  --color-text: var(--color-obsidian-50);
+  --color-text-muted: var(--color-obsidian-400);
+  --color-border: #292524;          /* decorative rules */
+  --color-border-strong: #78716C;   /* input / control outlines (≥ 3:1) */
+  --color-accent: #D4A12A;          /* CTA background, links, focus */
+  --color-accent-hover: #E0B44A;
+  --color-on-accent: #0C0A09;
+  --color-focus: #D4A12A;
+
+  /* ---------- RADII — Swiss: near-square (rounded-full stays for pills/avatars) ---------- */
+  --radius-sm: 2px;
+  --radius-md: 3px;
+  --radius-lg: 4px;
+  --radius-xl: 4px;
+  --radius-2xl: 6px;
+  --radius-3xl: 8px;
+  --radius-control: 4px;
+
+  /* ---------- MOTION ---------- */
+  --duration-fast: 150ms;
+  --duration-base: 200ms;
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
 
   /* ---------- CHAMPAGNE ---------- */
   --color-champagne-50: #FDFBF5;
@@ -107,38 +139,59 @@
   --color-sage-500: #5C7F5C;
   --color-sage-600: #4A6A4A;
 
-  /* ---------- TYPOGRAPHY ---------- */
-  --font-serif: 'Playfair Display', 'Cormorant Garamond', Georgia, serif;
-  --font-sans: 'Inter', system-ui, -apple-system, sans-serif;
-  --font-mono: 'JetBrains Mono', 'Courier New', monospace;
+  /* ---------- TYPOGRAPHY — Inter only (font-serif is the display role, now Inter) ---------- */
+  --font-serif: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-sans: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, 'Courier New', monospace;
 
-  /* ---------- SHADOWS ---------- */
-  --shadow-glass: 0 8px 32px 0 rgba(0, 0, 0, 0.37);
-  --shadow-gold-glow: 0 0 20px rgba(212, 175, 55, 0.3), 0 0 40px rgba(212, 175, 55, 0.15);
-  --shadow-gold-glow-strong: 0 0 30px rgba(212, 175, 55, 0.5), 0 0 60px rgba(212, 175, 55, 0.25);
+  /* ---------- SHADOWS — Swiss uses rules, not glow; kept as names, flattened ---------- */
+  --shadow-glass: none;
+  --shadow-gold-glow: none;
+  --shadow-gold-glow-strong: none;
+  --shadow-float: 0 12px 32px -12px rgba(12, 10, 9, 0.28);
 
   /* ---------- ANIMATIONS ---------- */
-  --animate-fade-up: fadeUp 0.8s cubic-bezier(0.16, 1, 0.3, 1) both;
-  --animate-fade-in: fadeIn 0.6s ease-out both;
+  --animate-fade-up: fadeUp 0.35s cubic-bezier(0.2, 0, 0, 1) both;
+  --animate-fade-in: fadeIn 0.25s ease-out both;
   --animate-float: float 6s ease-in-out infinite;
   --animate-shimmer: shimmer 1.6s linear infinite;
 }
 
 /* ============================================
-   LIGHT MODE — WARM IVORY PALETTE
+   LIGHT THEME (default) — white page, stone neutrals, #A16207 accent
 ============================================ */
 :root[data-theme="light"] {
-  --color-obsidian-50:  #1A1410 !important;
-  --color-obsidian-100: #2E2419 !important;
-  --color-obsidian-200: #4A3D2E !important;
-  --color-obsidian-300: #5C4D3C !important;
-  --color-obsidian-400: #6B5C49 !important;
-  --color-obsidian-500: #726250 !important;
-  --color-obsidian-600: #C9BFA8 !important;
-  --color-obsidian-700: #D9CEB6 !important;
-  --color-obsidian-800: #E5DCC9 !important;
-  --color-obsidian-900: #EDE5D3 !important;
-  --color-obsidian-950: #F5EFE1 !important;
+  --color-obsidian-50:  #0C0A09 !important;
+  --color-obsidian-100: #1C1917 !important;
+  --color-obsidian-200: #292524 !important;
+  --color-obsidian-300: #44403C !important;
+  --color-obsidian-400: #57534E !important;
+  --color-obsidian-500: #6B635D !important;
+  --color-obsidian-600: #A8A29E !important;
+  --color-obsidian-700: #D6D3D1 !important;
+  --color-obsidian-800: #F5F5F4 !important;
+  --color-obsidian-900: #FAFAF9 !important;
+  --color-obsidian-950: #FFFFFF !important;
+
+  --color-gold-300: #A16207 !important;
+  --color-gold-400: #A16207 !important;
+  --color-gold-500: #A16207 !important;
+  --color-gold-600: #854D0E !important; /* active-pill text on accent tints stays ≥ 4.5:1 */
+  --color-gold-700: #854D0E !important;
+
+  --color-page: #FAFAF9;
+  --color-surface: #FFFFFF;
+  --color-surface-hover: #F5F5F4;
+  --color-text: #0C0A09;
+  --color-text-muted: #57534E;
+  --color-border: #E7E5E4;
+  --color-border-strong: #8F8983;
+  --color-accent: #A16207;
+  --color-accent-hover: #854D0E;
+  --color-on-accent: #FFFFFF;
+  --color-focus: #A16207;
+
+  --shadow-float: 0 12px 32px -12px rgba(12, 10, 9, 0.18);
 
   color-scheme: light;
 }
@@ -173,7 +226,7 @@
 }
 /* image placeholder sweep (used by OptimizedImage) */
 .bg-shimmer {
-  background-image: linear-gradient(90deg, transparent 0%, rgba(212, 175, 55, 0.10) 50%, transparent 100%);
+  background-image: linear-gradient(90deg, transparent 0%, var(--color-surface-hover) 50%, transparent 100%);
   background-size: 200% 100%;
 }
 
@@ -181,9 +234,9 @@
    ACCESSIBILITY — visible keyboard focus, reduced motion
 ============================================ */
 :where(a, button, input, select, textarea, summary, [role="button"], [role="tab"], [role="radio"], [tabindex]):focus-visible {
-  outline: 2px solid var(--color-gold-400);
-  outline-offset: 3px;
-  border-radius: 6px;
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+  border-radius: var(--radius-control);
 }
 :where(input, select, textarea).input-glass:focus-visible { outline-offset: 1px; }
 @media (prefers-reduced-motion: reduce) {
@@ -204,302 +257,164 @@
     -moz-osx-font-smoothing: grayscale;
   }
 
-  html {
-    scroll-behavior: smooth;
-    transition: background-color 400ms ease, color 400ms ease;
-  }
+  html { scroll-behavior: smooth; }
 
   body {
-    background-color: var(--color-obsidian-900);
+    background-color: var(--color-page);
     color: var(--color-obsidian-100);
     font-family: var(--font-sans);
-    font-feature-settings: 'kern' 1, 'liga' 1, 'tnum' 1;
-    letter-spacing: -0.01em;
-    transition: background-color 400ms ease, color 400ms ease;
+    font-feature-settings: 'kern' 1, 'liga' 1, 'tnum' 1, 'cv11' 1;
+    letter-spacing: -0.006em;
+    line-height: 1.55;
+    transition: background-color var(--duration-base) ease, color var(--duration-base) ease;
   }
 
+  /* Swiss hierarchy: tight, heavy grotesk headings */
   h1, h2, h3, h4, h5, h6 {
     font-family: var(--font-serif);
     color: var(--color-obsidian-50);
-    letter-spacing: -0.02em;
-    line-height: 1.1;
+    letter-spacing: -0.03em;
+    line-height: 1.08;
+    font-weight: 700;
   }
 
-  a, button { transition: all 0.3s ease; }
+  a, button {
+    transition-property: color, background-color, border-color, opacity, transform;
+    transition-duration: var(--duration-base);
+    transition-timing-function: var(--ease-standard);
+  }
+  button, [role="button"], a[href], summary, label[for], select { cursor: pointer; }
 
   ::selection {
-    background: rgba(212, 175, 55, 0.3);
-    color: #FDF9E7;
-  }
-  :root[data-theme="light"] ::selection {
-    background: rgba(212, 175, 55, 0.35);
-    color: #1A1410;
+    background: var(--color-accent);
+    color: var(--color-on-accent);
   }
 
   ::-webkit-scrollbar { width: 8px; height: 8px; }
-  ::-webkit-scrollbar-track { background: #141414; }
-  ::-webkit-scrollbar-thumb {
-    background: linear-gradient(180deg, #B8941F, #7A6010);
-    border-radius: 4px;
-  }
-  ::-webkit-scrollbar-thumb:hover {
-    background: linear-gradient(180deg, #D4AF37, #9A7B15);
-  }
-  :root[data-theme="light"] ::-webkit-scrollbar-track { background: #E5DCC9; }
+  ::-webkit-scrollbar-track { background: var(--color-page); }
+  ::-webkit-scrollbar-thumb { background: var(--color-obsidian-600); border-radius: 0; }
+  ::-webkit-scrollbar-thumb:hover { background: var(--color-obsidian-500); }
 
   input:-webkit-autofill,
   input:-webkit-autofill:focus {
-    -webkit-text-fill-color: var(--color-obsidian-50);
-    -webkit-box-shadow: 0 0 0 1000px var(--color-obsidian-800) inset;
+    -webkit-text-fill-color: var(--color-text);
+    -webkit-box-shadow: 0 0 0 1000px var(--color-surface) inset;
     transition: background-color 5000s ease-in-out 0s;
   }
 }
 
 /* ============================================
-   COMPONENTS
+   COMPONENTS — same class names, Swiss values
 ============================================ */
 @layer components {
   .container-lux {
-    @apply mx-auto w-full max-w-[1440px] px-5 sm:px-8 lg:px-16;
+    @apply mx-auto w-full max-w-[1280px] px-4 sm:px-8 lg:px-12;
   }
 
-  /* ---------- LIQUID GOLD BUTTON ---------- */
+  /* ---------- PRIMARY BUTTON (was liquid gold) ---------- */
   .btn-liquid-gold {
     @apply relative inline-flex items-center justify-center gap-2
-           px-8 py-3.5 rounded-full font-semibold
-           transition-all duration-500 overflow-hidden cursor-pointer;
-    color: #1A1410;
-    background: linear-gradient(135deg, #F5D76E 0%, #D4AF37 50%, #B8860B 100%);
-    background-size: 200% 200%;
-    box-shadow: 0 0 20px rgba(212, 175, 55, 0.4), 0 0 40px rgba(212, 175, 55, 0.15);
+           px-6 py-3 min-h-[44px] font-semibold text-sm tracking-[0.01em] cursor-pointer;
+    border-radius: var(--radius-control);
+    color: var(--color-on-accent);
+    background: var(--color-accent);
+    border: 1px solid var(--color-accent);
   }
-  .btn-liquid-gold:hover {
-    background-position: 100% 50%;
-    box-shadow: 0 0 30px rgba(212, 175, 55, 0.6), 0 0 60px rgba(212, 175, 55, 0.3);
-    transform: translateY(-2px);
-  }
-  .btn-liquid-gold:disabled {
-    opacity: 0.4;
-    cursor: not-allowed;
-    transform: none;
-  }
+  .btn-liquid-gold:hover { background: var(--color-accent-hover); border-color: var(--color-accent-hover); }
+  .btn-liquid-gold:active { transform: translateY(1px); }
+  .btn-liquid-gold:disabled { opacity: 0.45; cursor: not-allowed; transform: none; }
 
-  /* ---------- GLASS BUTTON ---------- */
+  /* ---------- SECONDARY BUTTON (was glass) ---------- */
   .btn-glass {
     @apply relative inline-flex items-center justify-center gap-2
-           px-8 py-3.5 rounded-full font-medium
-           transition-all duration-500 cursor-pointer;
-    color: var(--color-obsidian-50);
-    background: rgba(255, 255, 255, 0.05);
-    backdrop-filter: blur(20px);
-    -webkit-backdrop-filter: blur(20px);
-    border: 1px solid rgba(255, 255, 255, 0.1);
+           px-6 py-3 min-h-[44px] font-medium text-sm cursor-pointer;
+    border-radius: var(--radius-control);
+    color: var(--color-text);
+    background: transparent;
+    border: 1px solid var(--color-border-strong);
   }
-  .btn-glass:hover {
-    background: rgba(255, 255, 255, 0.1);
-    border-color: rgba(212, 175, 55, 0.4);
-    box-shadow: 0 0 20px rgba(212, 175, 55, 0.15);
-  }
-  :root[data-theme="light"] .btn-glass {
-    background: rgba(245, 239, 225, 0.6) !important;
-    border: 1px solid rgba(26, 20, 16, 0.12) !important;
-  }
-  :root[data-theme="light"] .btn-glass:hover {
-    background: rgba(245, 239, 225, 0.95) !important;
-    border-color: rgba(212, 175, 55, 0.5) !important;
-    box-shadow: 0 0 20px rgba(212, 175, 55, 0.2) !important;
-  }
+  .btn-glass:hover { background: var(--color-surface-hover); border-color: var(--color-text); }
+  .btn-glass:disabled { opacity: 0.45; cursor: not-allowed; }
 
-  /* ---------- GLASS CARD ---------- */
+  /* ---------- CARD (was glass card) ---------- */
   .glass-card {
-    @apply relative overflow-hidden rounded-2xl;
-    background: rgba(255, 255, 255, 0.04);
-    backdrop-filter: blur(20px);
-    -webkit-backdrop-filter: blur(20px);
-    border: 1px solid rgba(255, 255, 255, 0.08);
-    box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37);
-    transition: all 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+    @apply relative overflow-hidden;
+    border-radius: var(--radius-lg);
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    transition: border-color var(--duration-base) var(--ease-standard);
   }
-  .glass-card:hover {
-    background: rgba(255, 255, 255, 0.06);
-    border-color: rgba(212, 175, 55, 0.3);
-    box-shadow: 0 0 30px rgba(212, 175, 55, 0.15), 0 8px 32px 0 rgba(0, 0, 0, 0.5);
-    transform: translateY(-4px);
-  }
-  :root[data-theme="light"] .glass-card {
-    background: rgba(250, 246, 236, 0.7) !important;
-    border: 1px solid rgba(26, 20, 16, 0.1) !important;
-    box-shadow: 0 8px 32px 0 rgba(26, 20, 16, 0.06) !important;
-  }
-  :root[data-theme="light"] .glass-card:hover {
-    background: rgba(250, 246, 236, 0.95) !important;
-    border-color: rgba(212, 175, 55, 0.45) !important;
-    box-shadow: 0 0 30px rgba(212, 175, 55, 0.15), 0 8px 32px 0 rgba(26, 20, 16, 0.1) !important;
-  }
+  .glass-card:hover { border-color: var(--color-obsidian-600); }
+  .glass-card-gold { border-color: var(--color-accent) !important; }
 
-  .glass-card-gold {
-    border-color: rgba(212, 175, 55, 0.3) !important;
-    box-shadow: 0 0 30px rgba(212, 175, 55, 0.15), 0 8px 32px 0 rgba(0, 0, 0, 0.37) !important;
-  }
-  :root[data-theme="light"] .glass-card-gold {
-    border-color: rgba(212, 175, 55, 0.55) !important;
-    box-shadow: 0 0 30px rgba(212, 175, 55, 0.2), 0 8px 32px 0 rgba(26, 20, 16, 0.1) !important;
-  }
-
-  /* ---------- GLASS PANEL ---------- */
+  /* ---------- PANEL (was glass panel) ---------- */
   .glass-panel {
-    @apply relative overflow-hidden rounded-2xl;
-    background: rgba(10, 10, 10, 0.7);
-    backdrop-filter: blur(24px);
-    -webkit-backdrop-filter: blur(24px);
-    border: 1px solid rgba(255, 255, 255, 0.06);
-  }
-  :root[data-theme="light"] .glass-panel {
-    background: rgba(250, 246, 236, 0.88) !important;
-    border: 1px solid rgba(26, 20, 16, 0.1) !important;
-    box-shadow: 0 8px 32px 0 rgba(26, 20, 16, 0.06) !important;
+    @apply relative overflow-hidden;
+    border-radius: var(--radius-lg);
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
   }
 
-  /* ---------- STICKY GLASS NAVBAR ---------- */
+  /* ---------- NAVBAR (solid, hairline rule) ---------- */
   .glass-navbar {
-    background: rgba(10, 10, 10, 0.72);
-    backdrop-filter: blur(24px) saturate(180%);
-    -webkit-backdrop-filter: blur(24px) saturate(180%);
-    border-bottom: 1px solid rgba(212, 175, 55, 0.18);
-    box-shadow:
-      0 10px 40px -10px rgba(0, 0, 0, 0.6),
-      0 0 30px -5px rgba(212, 175, 55, 0.15);
-  }
-  :root[data-theme="light"] .glass-navbar {
-    background: rgba(250, 246, 236, 0.85) !important;
-    border-bottom: 1px solid rgba(212, 175, 55, 0.3) !important;
-    box-shadow:
-      0 10px 40px -10px rgba(26, 20, 16, 0.1),
-      0 0 30px -5px rgba(212, 175, 55, 0.2) !important;
-  }
-
-  .glass-navbar::after {
-    content: '';
-    position: absolute;
-    bottom: -1px;
-    left: 0;
-    right: 0;
-    height: 1px;
-    background: linear-gradient(
-      90deg,
-      transparent 0%,
-      rgba(212, 175, 55, 0.6) 50%,
-      transparent 100%
-    );
-    pointer-events: none;
+    background: var(--color-surface);
+    border-bottom: 1px solid var(--color-border);
   }
 
   /* ---------- TYPOGRAPHY ---------- */
   .eyebrow {
-    @apply text-[10px] font-semibold uppercase tracking-[0.3em];
-    color: #D4AF37;
+    @apply text-[11px] font-semibold uppercase tracking-[0.18em];
+    color: var(--color-text-muted);
   }
-  :root[data-theme="light"] .eyebrow {
-    color: #9A7B15 !important;
-  }
-
+  /* accent words in headings / prices: solid, upright (no gradient, no italic) */
   .text-gradient-gold {
-    background: linear-gradient(135deg, #F5D76E 0%, #D4AF37 50%, #B8860B 100%);
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-    background-clip: text;
-  }
-  :root[data-theme="light"] .text-gradient-gold {
-    background: linear-gradient(135deg, #C9A227 0%, #9A7B15 50%, #6B4E0A 100%) !important;
-    -webkit-background-clip: text !important;
-    -webkit-text-fill-color: transparent !important;
-    background-clip: text !important;
+    color: var(--color-text);
+    font-style: normal;
   }
 
-  /* ---------- BADGES ---------- */
-  .badge-jade {
-    @apply inline-flex items-center gap-1.5 px-3 py-1 rounded-full
-           text-[10px] font-semibold uppercase tracking-[0.15em];
-    background: rgba(16, 185, 129, 0.15);
-    border: 1px solid rgba(16, 185, 129, 0.3);
-    color: #6EE7B7;
+  /* ---------- BADGES: flat tags ---------- */
+  .badge-jade, .badge-gold, .badge-ruby {
+    @apply inline-flex items-center gap-1.5 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.12em];
+    border-radius: var(--radius-sm);
+    border: 1px solid currentColor;
+    background: transparent;
   }
-  :root[data-theme="light"] .badge-jade {
-    background: rgba(16, 185, 129, 0.12) !important;
-    border-color: rgba(5, 150, 105, 0.4) !important;
-    color: #047857 !important;
-  }
-
-  .badge-gold {
-    @apply inline-flex items-center gap-1.5 px-3 py-1 rounded-full
-           text-[10px] font-semibold uppercase tracking-[0.15em];
-    background: rgba(212, 175, 55, 0.15);
-    border: 1px solid rgba(212, 175, 55, 0.3);
-    color: #F5D76E;
-  }
-  :root[data-theme="light"] .badge-gold {
-    background: rgba(212, 175, 55, 0.14) !important;
-    border-color: rgba(154, 123, 21, 0.45) !important;
-    color: #6B4E0A !important;
-  }
-
-  .badge-ruby {
-    @apply inline-flex items-center gap-1.5 px-3 py-1 rounded-full
-           text-[10px] font-semibold uppercase tracking-[0.15em];
-    background: rgba(239, 68, 68, 0.15);
-    border: 1px solid rgba(239, 68, 68, 0.3);
-    color: #FCA5A5;
-  }
-  :root[data-theme="light"] .badge-ruby {
-    background: rgba(239, 68, 68, 0.12) !important;
-    border-color: rgba(185, 28, 28, 0.45) !important;
-    color: #B91C1C !important;
-  }
+  .badge-jade { color: var(--color-jade-400); }
+  .badge-gold { color: var(--color-gold-400); }
+  .badge-ruby { color: var(--color-ruby-400); }
+  :root[data-theme="light"] .badge-jade { color: var(--color-jade-700) !important; }
+  :root[data-theme="light"] .badge-ruby { color: var(--color-ruby-700) !important; }
 
   /* ---------- DIVIDER ---------- */
-  .divider-glow {
-    height: 1px;
-    background: linear-gradient(90deg, transparent, rgba(212, 175, 55, 0.5), transparent);
-    border: none;
-  }
+  .divider-glow { height: 1px; background: var(--color-border); border: none; }
 
-  /* ---------- GLOW ORB ---------- */
-  .glow-orb {
-    position: absolute;
-    border-radius: 9999px;
-    pointer-events: none;
-    filter: blur(80px);
-    opacity: 0.4;
+  /* ---------- decorative orbs are not part of the Swiss look ---------- */
+  .glow-orb { display: none !important; }
+
+  /* ---------- CONTROLS ON PHOTOS (zoom, prev/next, close) — always light-on-dark ---------- */
+  .media-btn {
+    color: #FFFFFF;
+    background: rgba(12, 10, 9, 0.6);
+    border: 1px solid rgba(255, 255, 255, 0.24);
   }
-  :root[data-theme="light"] .glow-orb {
-    opacity: 0.15 !important;
-  }
+  .media-btn:hover { background: rgba(12, 10, 9, 0.8); border-color: rgba(255, 255, 255, 0.6); }
 
   /* ---------- INPUT ---------- */
   .input-glass {
-    @apply w-full px-4 py-3 rounded-xl transition-all duration-300;
-    color: var(--color-obsidian-50);
-    background: rgba(255, 255, 255, 0.04);
-    backdrop-filter: blur(20px);
-    -webkit-backdrop-filter: blur(20px);
-    border: 1px solid rgba(255, 255, 255, 0.08);
+    @apply w-full px-3.5 py-3 min-h-[44px] text-[15px];
+    border-radius: var(--radius-control);
+    color: var(--color-text);
+    background: var(--color-surface);
+    border: 1px solid var(--color-border-strong);
+    transition: border-color var(--duration-fast) ease, box-shadow var(--duration-fast) ease;
   }
-  .input-glass::placeholder { color: var(--color-obsidian-400); }
+  .input-glass::placeholder { color: var(--color-obsidian-500); }
   .input-glass:focus {
     outline: none;
-    border-color: rgba(212, 175, 55, 0.5);
-    box-shadow: 0 0 20px rgba(212, 175, 55, 0.15);
-    background: rgba(255, 255, 255, 0.06);
+    border-color: var(--color-text);
+    box-shadow: 0 0 0 1px var(--color-text);
   }
-  :root[data-theme="light"] .input-glass {
-    background: rgba(250, 246, 236, 0.85) !important;
-    border: 1px solid rgba(26, 20, 16, 0.15) !important;
-  }
-  :root[data-theme="light"] .input-glass:focus {
-    background: #FAF6EC !important;
-    border-color: rgba(212, 175, 55, 0.65) !important;
-    box-shadow: 0 0 20px rgba(212, 175, 55, 0.2) !important;
-  }
+  .input-glass[aria-invalid="true"] { border-color: var(--color-ruby-600); }
 }
 
 /* ============================================
@@ -508,13 +423,13 @@
 @layer utilities {
   .text-balance { text-wrap: balance; }
   .text-pretty { text-wrap: pretty; }
-  .animate-float { animation: float 6s ease-in-out infinite; }
-  .animate-liquid { animation: liquidShimmer 4s ease-in-out infinite; }
-  .bg-liquid-gold {
-    background: linear-gradient(135deg, #F5D76E 0%, #D4AF37 50%, #B8860B 100%);
-    background-size: 200% 200%;
-  }
+  .animate-float { animation: none; } /* Swiss: no idle motion */
+  .animate-liquid { animation: none; }
+  .bg-liquid-gold { background: var(--color-accent); color: var(--color-on-accent); }
   .force-tabular { font-variant-numeric: tabular-nums; }
+  /* scrolls, but without a visible scrollbar (tab strips, filter sidebar) */
+  .no-scrollbar { scrollbar-width: none; -ms-overflow-style: none; }
+  .no-scrollbar::-webkit-scrollbar { display: none; }
 }
 
 /* ============================================
@@ -556,33 +471,36 @@
 :root[data-theme="light"] .text-gold-500:not(.on-dark *),
 :root[data-theme="light"] .hover\:text-gold-500:hover:not(.on-dark *),
 :root[data-theme="light"] .text-gold-600:not(.on-dark *),
-:root[data-theme="light"] .hover\:text-gold-600:hover:not(.on-dark *) { color: #7A6010 !important; }
+:root[data-theme="light"] .hover\:text-gold-600:hover:not(.on-dark *) { color: var(--color-accent) !important; }
 :root[data-theme="light"] .text-jade-300:not(.on-dark *),
 :root[data-theme="light"] .hover\:text-jade-300:hover:not(.on-dark *),
 :root[data-theme="light"] .text-jade-400:not(.on-dark *),
 :root[data-theme="light"] .hover\:text-jade-400:hover:not(.on-dark *),
 :root[data-theme="light"] .text-jade-500:not(.on-dark *),
-:root[data-theme="light"] .hover\:text-jade-500:hover:not(.on-dark *) { color: #047857 !important; }
+:root[data-theme="light"] .hover\:text-jade-500:hover:not(.on-dark *) { color: var(--color-jade-700) !important; }
 :root[data-theme="light"] .text-ruby-300:not(.on-dark *),
 :root[data-theme="light"] .hover\:text-ruby-300:hover:not(.on-dark *),
 :root[data-theme="light"] .text-ruby-400:not(.on-dark *),
 :root[data-theme="light"] .hover\:text-ruby-400:hover:not(.on-dark *),
 :root[data-theme="light"] .text-ruby-500:not(.on-dark *),
-:root[data-theme="light"] .hover\:text-ruby-500:hover:not(.on-dark *) { color: #B91C1C !important; }
+:root[data-theme="light"] .hover\:text-ruby-500:hover:not(.on-dark *) { color: var(--color-ruby-700) !important; }
 :root[data-theme="light"] .text-amber-300:not(.on-dark *),
 :root[data-theme="light"] .hover\:text-amber-300:hover:not(.on-dark *),
 :root[data-theme="light"] .text-amber-400:not(.on-dark *),
 :root[data-theme="light"] .hover\:text-amber-400:hover:not(.on-dark *),
 :root[data-theme="light"] .text-amber-500:not(.on-dark *),
-:root[data-theme="light"] .hover\:text-amber-500:hover:not(.on-dark *) { color: #92400E !important; }
+:root[data-theme="light"] .hover\:text-amber-500:hover:not(.on-dark *) { color: var(--color-amber-800) !important; }
 :root[data-theme="light"] .text-sky-400:not(.on-dark *),
 :root[data-theme="light"] .hover\:text-sky-400:hover:not(.on-dark *),
 :root[data-theme="light"] .text-sky-500:not(.on-dark *),
-:root[data-theme="light"] .hover\:text-sky-500:hover:not(.on-dark *) { color: #0369A1 !important; }
+:root[data-theme="light"] .hover\:text-sky-500:hover:not(.on-dark *) { color: var(--color-sky-700) !important; }
+
+/* active pills put gold-600 text on a gold tint — use the deeper accent there */
+:root[data-theme="light"] .text-gold-600:not(.on-dark *) { color: var(--color-accent-hover) !important; }
 
 /* ============================================
-   TAWK.TO CHAT WIDGET — GOLD + SMALL + NO LABEL
-   - Gold gradient bubble
+   TAWK.TO CHAT WIDGET — ACCENT + SMALL + NO LABEL
+   - Flat accent bubble
    - 48px size (down from default 60px)
    - Hides the "We Are Here!" label
    - Full panel colors are set in the Tawk.to dashboard
@@ -617,21 +535,16 @@ button[class*="tawk"] {
   min-height: 48px !important;
   max-width: 48px !important;
   max-height: 48px !important;
-  background: linear-gradient(135deg, #F5D76E 0%, #D4AF37 50%, #B8860B 100%) !important;
-  box-shadow:
-    0 0 20px rgba(212, 175, 55, 0.5),
-    0 0 40px rgba(212, 175, 55, 0.25) !important;
-  transition: all 0.35s ease !important;
+  background: var(--color-accent) !important;
+  box-shadow: var(--shadow-float) !important;
+  transition: background-color var(--duration-base) ease !important;
   border-radius: 9999px !important;
   padding: 0 !important;
 }
 
 #tawk-bubble-button:hover,
 .tawk-bubble-button:hover {
-  transform: scale(1.08) !important;
-  box-shadow:
-    0 0 30px rgba(212, 175, 55, 0.75),
-    0 0 60px rgba(212, 175, 55, 0.4) !important;
+  background: var(--color-accent-hover) !important;
 }
 
 /* ---------- 3. ICON INSIDE THE BUBBLE ---------- */
@@ -649,9 +562,9 @@ button[class*="tawk"] {
 #tawk-bubble-button .tawk-badge,
 .tawk-badge,
 [id*="tawk"] [class*="badge"] {
-  background-color: #0A0A0A !important;
-  color: #D4AF37 !important;
-  border: 1px solid #D4AF37 !important;
+  background-color: var(--color-text) !important;
+  color: var(--color-page) !important;
+  border: 1px solid var(--color-page) !important;
   font-weight: 700 !important;
 }
 
@@ -673,21 +586,7 @@ button[class*="tawk"] {
   overflow: hidden !important;
 }
 
-/* ---------- 6. LIGHT MODE GOLD ---------- */
-:root[data-theme="light"] #tawk-bubble-button,
-:root[data-theme="light"] .tawk-bubble-button {
-  background: linear-gradient(135deg, #C9A227 0%, #9A7B15 50%, #6B4E0A 100%) !important;
-  box-shadow:
-    0 0 20px rgba(154, 123, 21, 0.4),
-    0 0 40px rgba(154, 123, 21, 0.2) !important;
-}
-
-:root[data-theme="light"] #tawk-bubble-button .tawk-badge,
-:root[data-theme="light"] .tawk-badge {
-  background-color: #1A1410 !important;
-  color: #F5D76E !important;
-  border-color: #F5D76E !important;
-}
+/* (light mode needs no extra rules — the accent tokens switch with the theme) */
 /* ---------- Print (order receipt / order detail) ---------- */
 @media print {
   @page { margin: 14mm; }

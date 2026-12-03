@@ -13,6 +13,15 @@ class CartController {
     }
   }
 
+  async guestQuote(req, res, next) {
+    try {
+      const cart = await cartService.quoteGuestBag(req.body?.items || []);
+      res.json({ success: true, message: "Guest bag priced", data: cart });
+    } catch (error) {
+      next(error);
+    }
+  }
+
   async addToCart(req, res, next) {
     try {
       const { productId, variantId, quantity, kitId } = req.body;

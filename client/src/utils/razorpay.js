@@ -56,7 +56,7 @@ export async function payForOrder({ orderId, user, address }) {
           email: user?.email || '',
           contact: address?.phone || '',
         },
-        theme: { color: '#D4AF37' },
+        theme: { color: '#A16207' }, // brand accent (Razorpay needs a literal colour)
         notes: { orderId, orderNumber: p.orderNumber },
         handler: async (r) => {
           try { done(await verify(r)); } catch (e) { done({ status: 'failed', message: e.response?.data?.message || 'We could not verify the payment' }); }

@@ -75,7 +75,7 @@ export default function SetConfigurator({ options, sel, onChange, result }) {
                     {line?.included && <span className="text-sm tabular-nums text-obsidian-300">{inr(line.value)}{line.weight ? <span className="text-xs text-obsidian-500"> · {line.weight} g</span> : null}</span>}
                     {c.optional && (
                       <label className="inline-flex items-center gap-2 text-sm text-obsidian-200 cursor-pointer">
-                        <input type="checkbox" className="w-4 h-4 accent-[#d4af37]" checked={!!cs.on} onChange={(e) => setComp(c.id, { on: e.target.checked })} />
+                        <input type="checkbox" className="w-4 h-4 accent-gold-600" checked={!!cs.on} onChange={(e) => setComp(c.id, { on: e.target.checked })} />
                         Include
                       </label>
                     )}

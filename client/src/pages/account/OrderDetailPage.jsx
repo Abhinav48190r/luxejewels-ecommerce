@@ -200,7 +200,7 @@ const OrderDetailPage = () => {
         {/* Timeline */}
         {!isCancelled && (
           <div className="glass-panel p-8 lg:p-10 mb-8 relative overflow-hidden">
-            <div className="absolute top-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-gold-400/50 to-transparent" />
+            <div className="absolute top-0 left-0 right-0 h-px hidden" />
 
             <div className="flex items-center justify-between mb-8 flex-wrap gap-3">
               <h2 className="font-serif text-xl text-obsidian-50">
@@ -222,7 +222,7 @@ const OrderDetailPage = () => {
             <div className="relative">
               <div className="absolute top-6 left-6 right-6 h-px bg-obsidian-700/40 hidden md:block">
                 <div
-                  className="h-full bg-gradient-to-r from-gold-600 to-gold-400 transition-all duration-700 shadow-gold-glow"
+                  className="h-full bg-gold-500 transition-all duration-700 shadow-gold-glow"
                   style={{
                     width: `${(currentStep / (steps.length - 1)) * 100}%`,
                   }}
@@ -242,7 +242,7 @@ const OrderDetailPage = () => {
                       <div
                         className={`w-12 h-12 rounded-full flex items-center justify-center relative z-10 transition-all duration-500 ${
                           isDone
-                            ? 'bg-gradient-to-br from-gold-300 to-gold-600 text-[#0A0A0A] shadow-gold-glow'
+                            ? 'bg-obsidian-50 text-obsidian-950 shadow-gold-glow'
                             : 'bg-obsidian-700/30 border-2 border-obsidian-700/50 text-obsidian-500'
                         } ${isCurrent ? 'ring-4 ring-gold-400/20 scale-110' : ''}`}
                       >
@@ -489,7 +489,7 @@ const OrderDetailPage = () => {
                 </div>
                 <div className="p-6">
                   <div className="relative pl-6">
-                    <div className="absolute top-2 left-[7px] bottom-2 w-px bg-gradient-to-b from-gold-400/50 to-transparent" />
+                    <div className="absolute top-2 left-[7px] bottom-2 w-px bg-gold-500/40" />
                     <div className="space-y-6">
                       {order.statusHistory.map((history, i) => (
                         <div key={history.id} className="relative">

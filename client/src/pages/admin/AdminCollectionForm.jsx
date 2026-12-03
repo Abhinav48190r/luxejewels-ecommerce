@@ -128,7 +128,7 @@ const AdminCollectionForm = () => {
           </p>
         </div>
 
-        <div className="hidden md:flex items-center justify-center w-20 h-20 rounded-2xl bg-gradient-to-br from-gold-500/20 to-gold-700/10 border border-gold-400/30 shadow-gold-glow">
+        <div className="hidden md:flex items-center justify-center w-20 h-20 rounded-2xl bg-gold-500/10 border border-gold-400/30 shadow-gold-glow">
           <FolderOpen size={32} className="text-gold-400" strokeWidth={1.5} />
         </div>
       </div>
@@ -136,7 +136,7 @@ const AdminCollectionForm = () => {
       <form onSubmit={handleSubmit} className="space-y-6">
         {/* Basic Info */}
         <div className="glass-panel p-6 lg:p-8 relative overflow-hidden">
-          <div className="absolute top-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-gold-400/50 to-transparent" />
+          <div className="absolute top-0 left-0 right-0 h-px hidden" />
 
           <h2 className="font-serif text-xl text-obsidian-50 mb-6">
             Basic <span className="text-gradient-gold italic font-normal">Information</span>
@@ -175,7 +175,7 @@ const AdminCollectionForm = () => {
 
         {/* Cover Image */}
         <div className="glass-panel p-6 lg:p-8 relative overflow-hidden">
-          <div className="absolute top-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-gold-400/50 to-transparent" />
+          <div className="absolute top-0 left-0 right-0 h-px hidden" />
 
           <h2 className="font-serif text-xl text-obsidian-50 mb-6">
             Cover <span className="text-gradient-gold italic font-normal">Image</span>
@@ -198,7 +198,7 @@ const AdminCollectionForm = () => {
 
         {/* Status */}
         <div className="glass-panel p-6 lg:p-8 relative overflow-hidden">
-          <div className="absolute top-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-gold-400/50 to-transparent" />
+          <div className="absolute top-0 left-0 right-0 h-px hidden" />
 
           <h2 className="font-serif text-xl text-obsidian-50 mb-6">Status</h2>
 

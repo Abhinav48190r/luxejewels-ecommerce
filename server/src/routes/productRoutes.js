@@ -53,6 +53,7 @@ router.patch(
 // PUBLIC ROUTES
 // ============================================
 router.get("/", validate(productQuerySchema), activeOnly, productController.getAllProducts);
+router.get("/facets", productController.getFacets);
 router.get("/featured", productController.getFeaturedProducts);
 router.get("/new-arrivals", productController.getNewArrivals);
 router.get("/best-sellers", productController.getBestSellers);

@@ -62,7 +62,7 @@ const AdminLoginPage = () => {
           </span>
         </div>
 
-        <div className="p-8 sm:p-10 rounded-3xl bg-white/[0.03] border border-white/10 backdrop-blur">
+        <div className="p-8 sm:p-10 rounded-3xl bg-white/[0.03] border border-white/10">
           {/* Header */}
           <div className="mb-8 text-center">
             <div className="mx-auto mb-4 w-12 h-12 rounded-2xl bg-gold-500/10 border border-gold-500/30 flex items-center justify-center">

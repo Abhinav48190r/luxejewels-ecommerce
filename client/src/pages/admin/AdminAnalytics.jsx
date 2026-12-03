@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { adminService } from '../../services/adminService';
+import { useChartTheme } from '../../components/admin/charts/chartTheme';
 import { inr, ADMIN_ORDER_STATUS } from '../../utils/format';
 import Loader from '../../components/common/Loader';
 import ErrorState from '../../components/common/ErrorState';
@@ -8,15 +9,14 @@ import SalesChart from '../../components/admin/charts/SalesChart';
 import TopProductsChart from '../../components/admin/charts/TopProductsChart';
 import CategoryPerformanceChart from '../../components/admin/charts/CategoryPerformanceChart';
 import CustomerGrowthChart from '../../components/admin/charts/CustomerGrowthChart';
-import OrderStatusChart, {
-  STATUS_COLORS,
-} from '../../components/admin/charts/OrderStatusChart';
+import OrderStatusChart from '../../components/admin/charts/OrderStatusChart';
 import {
   IndianRupee, ShoppingCart, Users, TrendingUp, BarChart3, Calendar,
   ArrowUpRight, ArrowDownRight, Package, Layers, UserPlus,
 } from 'lucide-react';
 
 const AdminAnalytics = () => {
+  const ct = useChartTheme();
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [range, setRange] = useState('30d');
@@ -141,7 +141,7 @@ const AdminAnalytics = () => {
         {statCards.map((stat) => (
           <div key={stat.label} className="glass-card p-6">
             <div className="flex items-start justify-between mb-5">
-              <div className="w-11 h-11 rounded-xl bg-gradient-to-br from-gold-500/20 to-gold-700/10 border border-gold-400/30 flex items-center justify-center">
+              <div className="w-11 h-11 rounded-xl bg-gold-500/10 border border-gold-400/30 flex items-center justify-center">
                 <stat.icon size={18} className="text-gold-400" strokeWidth={1.5} />
               </div>
               {stat.change !== 0 && (
@@ -253,7 +253,7 @@ const AdminAnalytics = () => {
                     <span
                       className="w-2.5 h-2.5 rounded-full flex-shrink-0"
                       style={{
-                        backgroundColor: STATUS_COLORS[s.status] || '#6B7280',
+                        backgroundColor: ct.status[s.status] || ct.muted,
                       }}
                     />
                     <span className="text-[10px] uppercase tracking-[0.2em] text-obsidian-400 truncate">
