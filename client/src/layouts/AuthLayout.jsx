@@ -13,7 +13,7 @@ const AuthLayout = () => {
       <div className="glow-orb w-[500px] h-[500px] bg-gold-600/8 bottom-0 -right-40" aria-hidden="true" />
 
       {/* Left — Editorial Branding (ALWAYS DARK in both themes) */}
-      <div className="hidden lg:flex lg:w-1/2 relative overflow-hidden border-r border-white/5 bg-black">
+      <div className="on-dark hidden lg:flex lg:w-1/2 relative overflow-hidden border-r border-white/5 bg-black">
         <img
           src="https://images.unsplash.com/photo-1611591437281-460bfbe1220a?w=1200&q=90"
           alt="Fine Jewelry"

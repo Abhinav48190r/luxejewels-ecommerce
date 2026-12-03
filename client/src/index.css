@@ -14,9 +14,9 @@
   --color-obsidian-50: #F5F5F5;
   --color-obsidian-100: #E5E5E5;
   --color-obsidian-200: #CCCCCC;
-  --color-obsidian-300: #999999;
-  --color-obsidian-400: #666666;
-  --color-obsidian-500: #404040;
+  --color-obsidian-300: #A6A6A6;
+  --color-obsidian-400: #8C8C8C;
+  --color-obsidian-500: #7C7C7C;
   --color-obsidian-600: #2A2A2A;
   --color-obsidian-700: #1F1F1F;
   --color-obsidian-800: #141414;
@@ -121,6 +121,7 @@
   --animate-fade-up: fadeUp 0.8s cubic-bezier(0.16, 1, 0.3, 1) both;
   --animate-fade-in: fadeIn 0.6s ease-out both;
   --animate-float: float 6s ease-in-out infinite;
+  --animate-shimmer: shimmer 1.6s linear infinite;
 }
 
 /* ============================================
@@ -130,9 +131,9 @@
   --color-obsidian-50:  #1A1410 !important;
   --color-obsidian-100: #2E2419 !important;
   --color-obsidian-200: #4A3D2E !important;
-  --color-obsidian-300: #6B5B48 !important;
-  --color-obsidian-400: #8B7D6B !important;
-  --color-obsidian-500: #A89A87 !important;
+  --color-obsidian-300: #5C4D3C !important;
+  --color-obsidian-400: #6B5C49 !important;
+  --color-obsidian-500: #726250 !important;
   --color-obsidian-600: #C9BFA8 !important;
   --color-obsidian-700: #D9CEB6 !important;
   --color-obsidian-800: #E5DCC9 !important;
@@ -160,6 +161,33 @@
 @keyframes liquidShimmer {
   0%, 100% { background-position: 0% 50%; }
   50% { background-position: 100% 50%; }
+}
+@keyframes shimmer {
+  from { background-position: 200% 0; }
+  to { background-position: -200% 0; }
+}
+/* image placeholder sweep (used by OptimizedImage) */
+.bg-shimmer {
+  background-image: linear-gradient(90deg, transparent 0%, rgba(212, 175, 55, 0.10) 50%, transparent 100%);
+  background-size: 200% 100%;
+}
+
+/* ============================================
+   ACCESSIBILITY — visible keyboard focus, reduced motion
+============================================ */
+:where(a, button, input, select, textarea, summary, [role="button"], [role="tab"], [role="radio"], [tabindex]):focus-visible {
+  outline: 2px solid var(--color-gold-400);
+  outline-offset: 3px;
+  border-radius: 6px;
+}
+:where(input, select, textarea).input-glass:focus-visible { outline-offset: 1px; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }
 
 /* ============================================
@@ -487,32 +515,33 @@
 /* ============================================
    LIGHT MODE — UTILITY SWAPS
 ============================================ */
-:root[data-theme="light"] [class*="border-white/"] {
+/* .on-dark wraps text over photos / always-dark panels: those keep their white utilities */
+:root[data-theme="light"] [class*="border-white/"]:not(.on-dark *) {
   border-color: rgba(26, 20, 16, 0.1) !important;
 }
-:root[data-theme="light"] .border-white\/5  { border-color: rgba(26, 20, 16, 0.08) !important; }
-:root[data-theme="light"] .border-white\/8  { border-color: rgba(26, 20, 16, 0.1) !important; }
-:root[data-theme="light"] .border-white\/10 { border-color: rgba(26, 20, 16, 0.12) !important; }
-:root[data-theme="light"] .border-white\/15 { border-color: rgba(26, 20, 16, 0.14) !important; }
-:root[data-theme="light"] .border-white\/20 { border-color: rgba(26, 20, 16, 0.18) !important; }
-:root[data-theme="light"] .border-white\/30 { border-color: rgba(26, 20, 16, 0.25) !important; }
+:root[data-theme="light"] .border-white\/5:not(.on-dark *)  { border-color: rgba(26, 20, 16, 0.08) !important; }
+:root[data-theme="light"] .border-white\/8:not(.on-dark *)  { border-color: rgba(26, 20, 16, 0.1) !important; }
+:root[data-theme="light"] .border-white\/10:not(.on-dark *) { border-color: rgba(26, 20, 16, 0.12) !important; }
+:root[data-theme="light"] .border-white\/15:not(.on-dark *) { border-color: rgba(26, 20, 16, 0.14) !important; }
+:root[data-theme="light"] .border-white\/20:not(.on-dark *) { border-color: rgba(26, 20, 16, 0.18) !important; }
+:root[data-theme="light"] .border-white\/30:not(.on-dark *) { border-color: rgba(26, 20, 16, 0.25) !important; }
 
-:root[data-theme="light"] [class*="divide-white/"] > :not([hidden]) ~ :not([hidden]) {
+:root[data-theme="light"] [class*="divide-white/"]:not(.on-dark *) > :not([hidden]) ~ :not([hidden]) {
   border-color: rgba(26, 20, 16, 0.1) !important;
 }
 
-:root[data-theme="light"] .bg-white\/5  { background-color: rgba(26, 20, 16, 0.04) !important; }
-:root[data-theme="light"] .bg-white\/8  { background-color: rgba(26, 20, 16, 0.05) !important; }
-:root[data-theme="light"] .bg-white\/10 { background-color: rgba(26, 20, 16, 0.06) !important; }
+:root[data-theme="light"] .bg-white\/5:not(.on-dark *)  { background-color: rgba(26, 20, 16, 0.04) !important; }
+:root[data-theme="light"] .bg-white\/8:not(.on-dark *)  { background-color: rgba(26, 20, 16, 0.05) !important; }
+:root[data-theme="light"] .bg-white\/10:not(.on-dark *) { background-color: rgba(26, 20, 16, 0.06) !important; }
 
-:root[data-theme="light"] .hover\:bg-white\/5:hover  { background-color: rgba(26, 20, 16, 0.06) !important; }
-:root[data-theme="light"] .hover\:bg-white\/8:hover  { background-color: rgba(26, 20, 16, 0.08) !important; }
-:root[data-theme="light"] .hover\:bg-white\/10:hover { background-color: rgba(26, 20, 16, 0.09) !important; }
-:root[data-theme="light"] .hover\:bg-white\/20:hover { background-color: rgba(26, 20, 16, 0.12) !important; }
+:root[data-theme="light"] .hover\:bg-white\/5:hover:not(.on-dark *)  { background-color: rgba(26, 20, 16, 0.06) !important; }
+:root[data-theme="light"] .hover\:bg-white\/8:hover:not(.on-dark *)  { background-color: rgba(26, 20, 16, 0.08) !important; }
+:root[data-theme="light"] .hover\:bg-white\/10:hover:not(.on-dark *) { background-color: rgba(26, 20, 16, 0.09) !important; }
+:root[data-theme="light"] .hover\:bg-white\/20:hover:not(.on-dark *) { background-color: rgba(26, 20, 16, 0.12) !important; }
 
-:root[data-theme="light"] .text-white\/70 { color: rgba(26, 20, 16, 0.7) !important; }
-:root[data-theme="light"] .text-white\/80 { color: rgba(26, 20, 16, 0.8) !important; }
-:root[data-theme="light"] .text-white\/90 { color: rgba(26, 20, 16, 0.9) !important; }
+:root[data-theme="light"] .text-white\/70:not(.on-dark *) { color: rgba(26, 20, 16, 0.7) !important; }
+:root[data-theme="light"] .text-white\/80:not(.on-dark *) { color: rgba(26, 20, 16, 0.8) !important; }
+:root[data-theme="light"] .text-white\/90:not(.on-dark *) { color: rgba(26, 20, 16, 0.9) !important; }
 
 /* ============================================
    TAWK.TO CHAT WIDGET — GOLD + SMALL + NO LABEL

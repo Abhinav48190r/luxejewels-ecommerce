@@ -153,7 +153,7 @@ const ReviewsSection = ({ productId }) => {
                     key={star}
                     type="button"
                     onClick={() => setFormData({ ...formData, rating: star })}
-                    className="focus:outline-none transition-transform hover:scale-110"
+                    className="rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-gold-400 transition-transform hover:scale-110"
                   >
                     <Star
                       size={28}

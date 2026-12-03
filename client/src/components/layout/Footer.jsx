@@ -96,7 +96,7 @@ const Footer = () => {
 
   return (
     <footer
-      className="relative mt-auto overflow-hidden bg-[#050505] text-[#E5E5E5]"
+      className="on-dark relative mt-auto overflow-hidden bg-[#050505] text-[#E5E5E5]"
       style={{ colorScheme: 'dark' }}
     >
       {/* Decorative glow orbs */}
@@ -123,7 +123,7 @@ const Footer = () => {
                   Be the first <br />
                   <span className="text-gradient-gold italic font-normal">to know.</span>
                 </h3>
-                <p className="text-[#999999] text-sm leading-relaxed">
+                <p className="text-[#A6A6A6] text-sm leading-relaxed">
                   Exclusive previews, private sales, and stories from our atelier.
                 </p>
               </div>
@@ -136,7 +136,7 @@ const Footer = () => {
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="your@email.com"
-                  className="flex-1 px-4 py-3 rounded-xl transition-all duration-300 text-[#F5F5F5] placeholder-[#666666] focus:outline-none"
+                  className="flex-1 px-4 py-3 rounded-xl transition-all duration-300 text-[#F5F5F5] placeholder-[#8C8C8C] focus:outline-none focus-visible:ring-2 focus-visible:ring-gold-400"
                   style={{
                     background: 'rgba(255, 255, 255, 0.06)',
                     border: '1px solid rgba(255, 255, 255, 0.1)',
@@ -166,7 +166,7 @@ const Footer = () => {
                 <span className="text-gradient-gold">Jewels</span>
               </span>
             </Link>
-            <p className="text-[#999999] text-sm leading-relaxed max-w-sm mb-8">
+            <p className="text-[#A6A6A6] text-sm leading-relaxed max-w-sm mb-8">
               Since 1995, we've crafted jewelry that celebrates life's most precious
               moments — each piece responsibly sourced, meticulously made, and designed to last forever.
             </p>
@@ -188,7 +188,7 @@ const Footer = () => {
                 >
                   <Icon
                     size={16}
-                    className="text-[#999999] group-hover:text-gold-300 transition-colors duration-300"
+                    className="text-[#A6A6A6] group-hover:text-gold-300 transition-colors duration-300"
                   />
                 </a>
               ))}
@@ -206,7 +206,7 @@ const Footer = () => {
                   <li key={link.label}>
                     <Link
                       to={link.to}
-                      className="text-sm text-[#999999] hover:text-gold-300 transition-colors duration-300 inline-block"
+                      className="text-sm text-[#A6A6A6] hover:text-gold-300 transition-colors duration-300 inline-block"
                     >
                       {link.label}
                     </Link>
@@ -220,10 +220,10 @@ const Footer = () => {
         {/* Bottom Bar */}
         <div className="mt-16 pt-8 border-t border-white/5">
           <div className="flex flex-col md:flex-row items-center justify-between gap-4">
-            <p className="text-xs text-[#666666]">
+            <p className="text-xs text-[#8C8C8C]">
               © {year} LuxeJewels. All rights reserved.
             </p>
-            <div className="flex gap-7 text-xs text-[#666666]">
+            <div className="flex gap-7 text-xs text-[#8C8C8C]">
               <Link to="/privacy" className="hover:text-gold-300 transition-colors">Privacy</Link>
               <Link to="/terms" className="hover:text-gold-300 transition-colors">Terms</Link>
               <Link to="/shipping" className="hover:text-gold-300 transition-colors">Shipping</Link>

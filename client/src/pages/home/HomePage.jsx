@@ -5,7 +5,7 @@ import { bannerService } from '../../services/bannerService';
 import { kitService } from '../../services/kitService';
 import ProductCard from '../../components/product/ProductCard';
 import KitCard from '../../components/kit/KitCard';
-import Loader from '../../components/common/Loader';
+import OptimizedImage from '../../components/common/OptimizedImage';
 import {
   ArrowRight, Sparkles, Award, ShieldCheck, Truck,
   Gem, Star, ChevronRight, ChevronLeft, Layers,
@@ -190,13 +190,6 @@ const HomePage = () => {
     };
   }, [loadData]);
 
-  if (loading) {
-    return (
-      <div className="flex justify-center items-center min-h-[70vh]">
-        <Loader size="lg" />
-      </div>
-    );
-  }
 
   // ============================================
   // HERO DATA
@@ -219,14 +212,16 @@ const HomePage = () => {
       {/* ============================================
           HERO
       ============================================ */}
-      <section className="relative min-h-[calc(100vh-116px)] flex items-center overflow-hidden">
-        <img
+      <section className="on-dark relative min-h-[calc(100vh-116px)] flex items-center overflow-hidden bg-black">
+        {/* text shows straight away; the photo fades in once we know which banner to use */}
+        {!loading && <img
+          key={heroImage}
           src={heroImage}
           alt="Luxury Jewelry"
           fetchpriority="high"
           decoding="async"
-          className="absolute inset-0 w-full h-full object-cover"
-        />
+          className="absolute inset-0 w-full h-full object-cover animate-fade-in"
+        />}
 
         <div className="absolute inset-0 bg-gradient-to-r from-black/50 via-black/20 to-black/10" />
         <div className="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-black/20" />
@@ -315,6 +310,28 @@ const HomePage = () => {
         </div>
       </section>
 
+      {loading ? (
+        <div className="container-lux py-20" aria-busy="true" aria-label="Loading">
+          <div className="h-6 w-48 rounded-full bg-obsidian-800 animate-pulse mx-auto mb-10" />
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-6">
+            {[0, 1, 2, 3].map((i) => (
+              <div key={i} className="glass-card overflow-hidden">
+                <div className="aspect-[4/5] bg-obsidian-800 animate-pulse" />
+                <div className="p-4 space-y-2">
+                  <div className="h-3 w-1/3 rounded bg-obsidian-800 animate-pulse" />
+                  <div className="h-4 w-3/4 rounded bg-obsidian-800 animate-pulse" />
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      ) : error ? (
+        <div className="container-lux py-20 text-center" role="alert">
+          <p className="text-obsidian-300 mb-6">We couldn't load our latest pieces.</p>
+          <button type="button" onClick={() => loadData(() => false)} className="btn-liquid-gold inline-flex">Try again</button>
+        </div>
+      ) : (
+      <>
       {/* ============================================
           TRUST BAR
       ============================================ */}
@@ -373,12 +390,12 @@ const HomePage = () => {
                 style={{ animationDelay: `${i * 60}ms` }}
               >
                 {category.image ? (
-                  <img
+                  <OptimizedImage
                     src={category.image}
                     alt={category.name}
-                    loading="lazy"
-                    decoding="async"
-                    className="w-full h-full object-cover opacity-90 group-hover:opacity-80 group-hover:scale-110 transition-all duration-700"
+                    width={500}
+                    sizes="(max-width: 768px) 50vw, 25vw"
+                    className="w-full h-full object-cover group-hover:scale-110"
                   />
                 ) : (
                   <div className="w-full h-full bg-gradient-to-br from-obsidian-800 to-obsidian-900 flex items-center justify-center">
@@ -480,15 +497,21 @@ const HomePage = () => {
       {/* ============================================
           DIAMOND COLLECTION BANNER
       ============================================ */}
-      <section className="relative py-32 md:py-48 overflow-hidden">
-        <img
-          src="/luxejewelsHome.png"
-          alt="Diamond Collection"
-          loading="lazy"
-          decoding="async"
-          className="absolute inset-0 w-full h-full object-cover opacity-90"
-        />
-        <div className="absolute inset-0 bg-gradient-to-r from-black/30 via-black/20 to-black/10" />
+      <section className="on-dark relative py-32 md:py-48 overflow-hidden">
+        <picture>
+          <source type="image/webp" srcSet="/luxejewelsHome-960.webp 960w, /luxejewelsHome.webp 1660w" sizes="100vw" />
+          <img
+            src="/luxejewelsHome.jpg"
+            alt=""
+            loading="lazy"
+            decoding="async"
+            width="1660"
+            height="948"
+            className="absolute inset-0 w-full h-full object-cover object-right"
+          />
+        </picture>
+        {/* the photo is light cream — a strong left-side shade keeps the white headline readable */}
+        <div className="absolute inset-0 bg-gradient-to-r from-black/80 via-black/55 to-black/10" />
         <div className="glow-orb w-[600px] h-[600px] bg-gold-500/20 top-1/2 -translate-y-1/2 left-1/4" />
 
         <div className="container-lux relative">
@@ -641,13 +664,18 @@ const HomePage = () => {
           <div className="grid lg:grid-cols-2 gap-12 lg:gap-20 items-center">
             <div className="relative">
               <div className="relative aspect-[4/5] glass-card !p-0 overflow-hidden rounded-3xl">
-                <img
-                  src="/story-banner.png"
-                  alt="Craftsmanship"
-                  loading="lazy"
-                  decoding="async"
-                  className="w-full h-full object-cover"
-                />
+                <picture>
+                  <source type="image/webp" srcSet="/story-banner-960.webp 960w, /story-banner.webp 1456w" sizes="(max-width: 1024px) 100vw, 50vw" />
+                  <img
+                    src="/story-banner.jpg"
+                    alt="A jeweller setting a stone by hand"
+                    loading="lazy"
+                    decoding="async"
+                    width="1456"
+                    height="1080"
+                    className="w-full h-full object-cover"
+                  />
+                </picture>
               </div>
 
               <div className="absolute -bottom-6 -right-6 glass-card-gold glass-card p-8 max-w-[200px] hidden md:block">
@@ -802,6 +830,8 @@ const HomePage = () => {
           </div>
         </div>
       </section>
+      </>
+      )}
     </div>
   );
 };

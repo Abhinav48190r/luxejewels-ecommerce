@@ -18,7 +18,7 @@ const KitCard = memo(({ kit }) => {
   const href = `/kits/${kit.slug}`;
 
   return (
-    <article className="group glass-card overflow-hidden relative flex flex-col">
+    <article className="group glass-card overflow-hidden relative flex flex-col has-[a:focus-visible]:ring-2 has-[a:focus-visible]:ring-gold-400">
       <Link to={href} className="relative block aspect-[4/5] overflow-hidden bg-obsidian-800" tabIndex={-1} aria-label={kit.name}>
         {kit.images?.[0]?.url ? (
           <OptimizedImage src={kit.images[0].url} alt={kit.images[0].altText || kit.name} width={500}

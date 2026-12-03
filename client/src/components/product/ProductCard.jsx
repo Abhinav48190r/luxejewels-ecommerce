@@ -29,7 +29,7 @@ const ProductCard = memo(({ product }) => {
   }, [isAuthenticated, inWishlist, addToWishlist, removeFromWishlist, product.id]);
 
   return (
-    <article className="group glass-card overflow-hidden relative flex flex-col">
+    <article className="group glass-card overflow-hidden relative flex flex-col has-[a:focus-visible]:ring-2 has-[a:focus-visible]:ring-gold-400">
       {/* IMAGE */}
       <Link to={href} className="relative block aspect-[4/5] overflow-hidden bg-obsidian-800" aria-label={product.name} tabIndex={-1}>
         <OptimizedImage

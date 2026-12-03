@@ -29,7 +29,7 @@ const Navbar = () => {
     setIsOpen(false);
     setIsSearchOpen(false);
     setUserMenuOpen(false);
-  }, [location.pathname]);
+  }, [location.pathname, location.search]);
 
   useEffect(() => {
     const handleScroll = () => setScrolled(window.scrollY > 20);
@@ -50,10 +50,31 @@ const Navbar = () => {
 
   const navItems = [
     { name: 'Shop', path: '/products' },
-    { name: 'Collections', path: '/collections' },
+    { name: 'Sets', path: '/kits' },
     { name: 'Rings', path: '/products?category=rings' },
-    { name: 'Necklaces', path: '/products?category=necklaces' }
+    { name: 'Earrings', path: '/products?category=earrings' },
+    { name: 'Necklaces', path: '/products?category=necklaces' },
+    { name: 'Collections', path: '/collections' }
   ];
+  // extra categories for the mobile menu
+  const moreCategories = [
+    { name: 'Bracelets', path: '/products?category=bracelets' },
+    { name: 'Bangles & Kadas', path: '/products?category=bangles-kadas' },
+    { name: 'Pendants', path: '/products?category=pendants' },
+    { name: 'Mangalsutra', path: '/products?category=mangalsutra' },
+    { name: 'Anklets', path: '/products?category=anklets' },
+    { name: 'Nose Pins', path: '/products?category=nose-pins' },
+  ];
+  const currentUrl = location.pathname + location.search;
+  const isActive = (path) => (path.includes('?') ? currentUrl === path : location.pathname === path && !location.search.includes('category='));
+
+  // Esc closes the mobile menu
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKey = (e) => { if (e.key === 'Escape') setIsOpen(false); };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [isOpen]);
 
   const handleLogout = () => {
     logout();
@@ -76,11 +97,11 @@ const Navbar = () => {
         <div className="bg-obsidian-950/80 backdrop-blur-xl border-b border-white/5">
           <div className="container-lux">
             <p className="text-center text-[10px] font-medium tracking-[0.3em] uppercase py-2.5 text-obsidian-300">
-              Complimentary Shipping Over
+              Free Shipping Over
               <span className="text-gradient-gold font-semibold mx-1.5">₹5,000</span>
-              <span className="mx-2 text-obsidian-600">·</span>
-              Use Code
-              <span className="text-gradient-gold font-semibold ml-1.5">LUXE10</span>
+              <span className="mx-2 text-obsidian-500" aria-hidden="true">·</span>
+              <span className="hidden sm:inline">Live prices at today's gold rate</span>
+              <span className="sm:hidden">Live gold-rate pricing</span>
             </p>
           </div>
         </div>
@@ -90,17 +111,21 @@ const Navbar = () => {
         <div className="flex items-center justify-between py-4 lg:py-5">
 
           {/* Left: Nav links */}
-          <div className="hidden lg:flex items-center gap-8 flex-1">
-            {navItems.map((item) => (
-              <Link
-                key={item.name}
-                to={item.path}
-                className="group relative text-[11px] font-semibold uppercase tracking-[0.24em] text-obsidian-100 hover:text-gold-400 transition-colors"
-              >
-                {item.name}
-                <span className="absolute -bottom-1 left-0 w-0 h-px bg-gradient-to-r from-gold-400 to-gold-600 group-hover:w-full transition-all duration-500" />
-              </Link>
-            ))}
+          <div className="hidden lg:flex items-center gap-5 xl:gap-8 flex-1">
+            {navItems.map((item) => {
+              const active = isActive(item.path);
+              return (
+                <Link
+                  key={item.name}
+                  to={item.path}
+                  aria-current={active ? 'page' : undefined}
+                  className={`group relative text-[11px] font-semibold uppercase tracking-[0.2em] xl:tracking-[0.24em] transition-colors ${active ? 'text-gold-500' : 'text-obsidian-100 hover:text-gold-400'}`}
+                >
+                  {item.name}
+                  <span className={`absolute -bottom-1 left-0 h-px bg-gradient-to-r from-gold-400 to-gold-600 transition-all duration-500 ${active ? 'w-full' : 'w-0 group-hover:w-full'}`} />
+                </Link>
+              );
+            })}
           </div>
 
           {/* Center: Logo */}
@@ -142,6 +167,9 @@ const Navbar = () => {
               <div className="relative" ref={userMenuRef}>
                 <button
                   onClick={() => setUserMenuOpen(!userMenuOpen)}
+                  aria-label="Account menu"
+                  aria-expanded={userMenuOpen}
+                  aria-haspopup="menu"
                   className="flex items-center gap-1 p-2.5 text-obsidian-200 hover:text-gold-400 transition-colors"
                 >
                   <User size={18} strokeWidth={1.5} />
@@ -249,7 +277,9 @@ const Navbar = () => {
             <button
               onClick={() => setIsOpen(!isOpen)}
               className="lg:hidden p-2.5 text-obsidian-200"
-              aria-label="Menu"
+              aria-label={isOpen ? 'Close menu' : 'Open menu'}
+              aria-expanded={isOpen}
+              aria-controls="mobile-menu"
             >
               {isOpen ? <X size={20} /> : <Menu size={20} />}
             </button>
@@ -265,17 +295,65 @@ const Navbar = () => {
 
         {/* Mobile Nav */}
         {isOpen && (
-          <div className="lg:hidden py-6 border-t border-white/5 animate-fade-in">
-            <div className="space-y-1">
-              {navItems.map((item) => (
-                <Link
-                  key={item.name}
-                  to={item.path}
-                  className="block py-3 text-sm font-medium uppercase tracking-[0.2em] text-obsidian-200 hover:text-gold-400 transition-colors"
-                >
-                  {item.name}
+          <div id="mobile-menu" className="lg:hidden pb-6 border-t border-white/5 animate-fade-in max-h-[calc(100vh-120px)] overflow-y-auto overscroll-contain">
+            {/* quick search */}
+            <div className="pt-5">
+              <SearchSuggest onClose={() => setIsOpen(false)} autoFocus={false} />
+            </div>
+
+            <div className="mt-5 space-y-0.5">
+              {navItems.map((item) => {
+                const active = isActive(item.path);
+                return (
+                  <Link
+                    key={item.name}
+                    to={item.path}
+                    aria-current={active ? 'page' : undefined}
+                    className={`flex items-center justify-between py-3 text-sm font-semibold uppercase tracking-[0.18em] transition-colors ${active ? 'text-gold-500' : 'text-obsidian-100 hover:text-gold-400'}`}
+                  >
+                    {item.name}
+                    <ChevronDown size={14} className="-rotate-90 text-obsidian-500" aria-hidden="true" />
+                  </Link>
+                );
+              })}
+            </div>
+
+            <p className="mt-5 mb-2 text-[10px] uppercase tracking-[0.24em] text-gold-500 font-semibold">More categories</p>
+            <div className="flex flex-wrap gap-2">
+              {moreCategories.map((c) => (
+                <Link key={c.path} to={c.path}
+                  className={`px-3.5 py-2 rounded-full border text-xs transition-colors ${currentUrl === c.path ? 'border-gold-400 text-gold-500 bg-gold-400/10' : 'border-obsidian-700/50 text-obsidian-200 hover:border-gold-400/60'}`}>
+                  {c.name}
                 </Link>
               ))}
+            </div>
+
+            <div className="mt-6 pt-5 border-t border-white/5 grid grid-cols-2 gap-2">
+              {isAuthenticated ? (
+                <>
+                  {[
+                    { to: '/account', icon: User, label: 'My Account' },
+                    { to: '/account/orders', icon: Package, label: 'Orders' },
+                    { to: '/wishlist', icon: Heart, label: 'Wishlist' },
+                    { to: '/account/addresses', icon: MapPin, label: 'Addresses' },
+                  ].map(({ to, icon: Icon, label }) => (
+                    <Link key={to} to={to} className="flex items-center gap-2.5 px-3 py-3 rounded-xl border border-obsidian-700/40 text-sm text-obsidian-100 hover:border-gold-400/60">
+                      <Icon size={15} strokeWidth={1.5} className="text-gold-400" /> {label}
+                    </Link>
+                  ))}
+                  {user?.role === 'ADMIN' && (
+                    <Link to="/admin" className="col-span-2 px-3 py-3 rounded-xl border border-gold-400/40 text-sm text-gold-500 text-center">Admin Panel</Link>
+                  )}
+                  <button type="button" onClick={handleLogout} className="col-span-2 flex items-center justify-center gap-2 px-3 py-3 rounded-xl text-sm text-ruby-400 hover:bg-ruby-500/10">
+                    <LogOut size={15} strokeWidth={1.5} /> Sign Out
+                  </button>
+                </>
+              ) : (
+                <>
+                  <Link to="/login" state={{ from: currentUrl }} className="btn-liquid-gold justify-center !py-3">Sign In</Link>
+                  <Link to="/register" className="btn-glass justify-center !py-3">Create Account</Link>
+                </>
+              )}
             </div>
           </div>
         )}

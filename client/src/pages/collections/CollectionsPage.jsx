@@ -6,6 +6,7 @@ import ErrorState from '../../components/common/ErrorState';
 import EmptyState from '../../components/common/EmptyState';
 import Breadcrumb from '../../components/common/Breadcrumb';
 import { FolderOpen, ArrowRight, Package, Sparkles } from 'lucide-react';
+import OptimizedImage from '../../components/common/OptimizedImage';
 
 const CollectionsPage = () => {
   const [collections, setCollections] = useState([]);
@@ -94,14 +95,12 @@ const CollectionsPage = () => {
                 {/* Image */}
                 <div className="relative aspect-[4/3] overflow-hidden bg-obsidian-800">
                   {collection.image ? (
-                    <img
+                    <OptimizedImage
                       src={collection.image}
                       alt={collection.name}
-                      className="w-full h-full object-cover opacity-80 group-hover:opacity-60 group-hover:scale-110 transition-all duration-700"
-                      loading="lazy"
-                      onError={(e) => {
-                        e.target.style.display = 'none';
-                      }}
+                      width={600}
+                      sizes="(max-width: 768px) 100vw, 33vw"
+                      className="w-full h-full object-cover group-hover:scale-110"
                     />
                   ) : (
                     <div className="w-full h-full flex items-center justify-center">

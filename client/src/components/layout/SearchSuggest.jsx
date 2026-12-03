@@ -15,7 +15,7 @@ function Highlight({ text, q }) {
   return <>{text.slice(0, i)}<mark className="bg-transparent text-gold-400 font-semibold">{text.slice(i, i + q.length)}</mark>{text.slice(i + q.length)}</>;
 }
 
-export default function SearchSuggest({ onClose }) {
+export default function SearchSuggest({ onClose, autoFocus = true }) {
   const navigate = useNavigate();
   const [q, setQ] = useState('');
   const [products, setProducts] = useState([]);
@@ -91,7 +91,7 @@ export default function SearchSuggest({ onClose }) {
           onChange={(e) => setQ(e.target.value)}
           onKeyDown={onKey}
           placeholder="Search for rings, necklaces, earrings..."
-          autoFocus
+          autoFocus={autoFocus}
           autoComplete="off"
           role="combobox"
           aria-expanded={term.length > 0}
