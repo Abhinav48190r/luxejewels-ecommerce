@@ -62,10 +62,13 @@ export const AuthProvider = ({ children }) => {
   // ============================================
   // LOGIN
   // ============================================
-  const login = async (data) => {
+  const login = (data) => performLogin(authService.login, data);
+  const adminLogin = (data) => performLogin(authService.adminLogin, data);
+
+  const performLogin = async (loginFn, data) => {
     try {
       setError(null);
-      const response = await authService.login(data);
+      const response = await loginFn(data);
 
       if (response.success) {
         const { user, token } = response.data;
@@ -112,6 +115,7 @@ export const AuthProvider = ({ children }) => {
         error,
         register,
         login,
+        adminLogin,
         logout,
         updateUser,
         isAuthenticated,

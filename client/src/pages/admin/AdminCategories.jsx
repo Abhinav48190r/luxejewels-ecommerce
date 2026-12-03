@@ -1,25 +1,20 @@
 import { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { adminService } from '../../services/adminService';
 import { uploadService } from '../../services/uploadService';
 import Loader from '../../components/common/Loader';
-import Modal from '../../components/common/Modal';
-import ImageUpload from '../../components/common/ImageUpload';
 import { Plus, Edit, Trash2, Package, Search, Tag } from 'lucide-react';
 import toast from 'react-hot-toast';
 
 const AdminCategories = () => {
+  const navigate = useNavigate();
   const [categories, setCategories] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [showModal, setShowModal] = useState(false);
-  const [editingCategory, setEditingCategory] = useState(null);
-  const [saving, setSaving] = useState(false);
   const [search, setSearch] = useState('');
 
-  const [formData, setFormData] = useState({
-    name: '', description: '', image: '', publicId: '', isActive: true
-  });
-
-  useEffect(() => { loadCategories(); }, []);
+  useEffect(() => {
+    loadCategories();
+  }, []);
 
   const loadCategories = async () => {
     try {
@@ -33,25 +28,6 @@ const AdminCategories = () => {
     }
   };
 
-  const resetForm = () => {
-    setFormData({ name: '', description: '', image: '', publicId: '', isActive: true });
-    setEditingCategory(null);
-  };
-
-  const handleAdd = () => { resetForm(); setShowModal(true); };
-
-  const handleEdit = (category) => {
-    setEditingCategory(category);
-    setFormData({
-      name: category.name || '',
-      description: category.description || '',
-      image: category.image || '',
-      publicId: category.publicId || '',
-      isActive: category.isActive !== false
-    });
-    setShowModal(true);
-  };
-
   const handleDelete = async (id) => {
     if (!window.confirm('Delete this category? Products will not be deleted.')) return;
     try {
@@ -62,43 +38,6 @@ const AdminCategories = () => {
       }
     } catch (error) {
       toast.error('Failed to delete');
-    }
-  };
-
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    setSaving(true);
-    try {
-      if (!formData.name.trim()) {
-        toast.error('Name is required');
-        setSaving(false);
-        return;
-      }
-
-      const payload = {
-        name: formData.name.trim(),
-        description: formData.description.trim() || null,
-        image: formData.image || null,
-        publicId: formData.publicId || null,
-        isActive: formData.isActive
-      };
-
-      const response = editingCategory
-        ? await adminService.updateCategory(editingCategory.id, payload)
-        : await adminService.createCategory(payload);
-
-      if (response.success) {
-        toast.success(editingCategory ? 'Updated' : 'Created');
-        setShowModal(false);
-        resetForm();
-        loadCategories();
-      } else {
-        toast.error(response.message || 'Operation failed');
-      }
-    } catch (error) {
-      toast.error(error.response?.data?.message || 'Operation failed');
-    } finally {
-      setSaving(false);
     }
   };
 
@@ -119,49 +58,57 @@ const AdminCategories = () => {
       {/* Header */}
       <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-6 mb-10">
         <div>
-          <p className="text-[11px] font-semibold uppercase tracking-[0.28em] text-gold-500 mb-3">
-            Catalog
-          </p>
-          <h1 className="font-serif text-4xl lg:text-5xl font-bold text-ink-900">
-            Categories
+          <p className="eyebrow mb-3">Catalog</p>
+          <h1 className="font-serif text-4xl lg:text-5xl font-bold text-obsidian-50">
+            Cate<span className="text-gradient-gold italic font-normal">gories</span>
           </h1>
-          <p className="text-taupe-500 mt-2">
+          <p className="text-obsidian-400 mt-2 tabular-nums">
             {categories.length} {categories.length === 1 ? 'category' : 'categories'}
           </p>
         </div>
-        <button onClick={handleAdd} className="btn btn-primary self-start md:self-auto">
+        <button
+          onClick={() => navigate('/admin/categories/new')}
+          className="btn-liquid-gold self-start md:self-auto"
+        >
           <Plus size={16} />
           Add Category
         </button>
       </div>
 
       {/* Search */}
-      <div className="bg-white p-5 mb-6">
+      <div className="glass-panel p-5 mb-6">
         <div className="relative">
-          <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-taupe-400" size={16} />
+          <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-obsidian-500" size={16} />
           <input
             type="text"
             placeholder="Search categories..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="w-full pl-11 pr-4 py-3 bg-ivory-100 border border-taupe-200 text-sm
-                       focus:outline-none focus:border-gold-500 transition-colors"
+            className="input-glass pl-11"
           />
         </div>
       </div>
 
       {/* Grid */}
       {filtered.length === 0 ? (
-        <div className="bg-white p-16 text-center">
-          <Tag size={48} className="text-taupe-300 mx-auto mb-6" strokeWidth={1.5} />
-          <h2 className="font-serif text-2xl text-ink-900 mb-3">
+        <div className="glass-panel p-16 text-center">
+          <div className="relative mb-6 inline-block">
+            <div className="absolute inset-0 rounded-full bg-gold-400/20 blur-2xl" />
+            <div className="relative w-20 h-20 rounded-full bg-gradient-to-br from-gold-500/15 to-gold-700/5 border border-gold-400/25 flex items-center justify-center shadow-gold-glow">
+              <Tag size={32} className="text-gold-400" strokeWidth={1.5} />
+            </div>
+          </div>
+          <h2 className="font-serif text-2xl text-obsidian-50 mb-3">
             {search ? 'No matching categories' : 'No categories yet'}
           </h2>
-          <p className="text-taupe-500 mb-8">
+          <p className="text-obsidian-400 mb-8">
             {search ? 'Try a different search.' : 'Create your first category to organize products.'}
           </p>
           {!search && (
-            <button onClick={handleAdd} className="btn btn-primary inline-flex">
+            <button
+              onClick={() => navigate('/admin/categories/new')}
+              className="btn-liquid-gold inline-flex"
+            >
               <Plus size={16} />
               Add Category
             </button>
@@ -170,9 +117,8 @@ const AdminCategories = () => {
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
           {filtered.map((category) => (
-            <div key={category.id} className="group bg-white overflow-hidden transition-all hover:shadow-lux">
-              {/* Image */}
-              <div className="relative aspect-[4/3] bg-ivory-200 overflow-hidden">
+            <div key={category.id} className="group glass-card overflow-hidden !p-0">
+              <div className="relative aspect-[4/3] bg-obsidian-800 overflow-hidden">
                 {category.image ? (
                   <img
                     src={uploadService.getOptimizedUrl(category.image, 600)}
@@ -181,44 +127,41 @@ const AdminCategories = () => {
                     onError={(e) => { e.target.style.display = 'none'; }}
                   />
                 ) : (
-                  <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-ivory-200 to-ivory-300">
-                    <Tag size={32} className="text-taupe-400" strokeWidth={1.5} />
+                  <div className="w-full h-full flex items-center justify-center">
+                    <Tag size={32} className="text-gold-400/30" strokeWidth={1.5} />
                   </div>
                 )}
-
+                <div className="absolute inset-0 border-2 border-transparent group-hover:border-gold-400/30 transition-all duration-500" />
                 {!category.isActive && (
-                  <span className="absolute top-3 right-3 bg-ink-900/90 text-ivory-100 text-[9px] uppercase tracking-[0.2em] font-semibold px-2.5 py-1">
-                    Inactive
-                  </span>
+                  <span className="absolute top-3 right-3 badge-ruby">Inactive</span>
                 )}
               </div>
 
-              {/* Content */}
               <div className="p-5">
-                <h3 className="font-serif text-lg text-ink-900 mb-1 truncate">
+                <h3 className="font-serif text-lg text-obsidian-50 mb-1 truncate">
                   {category.name}
                 </h3>
-                <p className="text-xs text-taupe-500 line-clamp-2 mb-4 h-8">
+                <p className="text-xs text-obsidian-400 line-clamp-2 mb-4 h-8">
                   {category.description || 'No description'}
                 </p>
 
-                <div className="flex items-center justify-between pt-4 border-t border-taupe-100">
-                  <div className="flex items-center gap-1.5 text-xs text-taupe-500">
+                <div className="flex items-center justify-between pt-4 border-t border-obsidian-700/30">
+                  <div className="flex items-center gap-1.5 text-[10px] uppercase tracking-[0.15em] text-obsidian-400 font-semibold">
                     <Package size={12} />
-                    {category._count?.products || 0} products
+                    <span className="tabular-nums">{category._count?.products || 0}</span> products
                   </div>
 
                   <div className="flex gap-1">
                     <button
-                      onClick={() => handleEdit(category)}
-                      className="p-2 text-taupe-500 hover:text-gold-600 hover:bg-gold-50 transition-colors"
+                      onClick={() => navigate(`/admin/categories/${category.id}/edit`)}
+                      className="p-2 rounded-lg text-obsidian-400 hover:text-gold-300 hover:bg-gold-400/10 transition-colors"
                       title="Edit"
                     >
                       <Edit size={13} />
                     </button>
                     <button
                       onClick={() => handleDelete(category.id)}
-                      className="p-2 text-taupe-500 hover:text-blush-500 hover:bg-blush-100/40 transition-colors"
+                      className="p-2 rounded-lg text-obsidian-400 hover:text-ruby-400 hover:bg-ruby-500/10 transition-colors"
                       title="Delete"
                     >
                       <Trash2 size={13} />
@@ -230,75 +173,6 @@ const AdminCategories = () => {
           ))}
         </div>
       )}
-
-      {/* Modal */}
-      <Modal
-        isOpen={showModal}
-        onClose={() => { setShowModal(false); resetForm(); }}
-        title={editingCategory ? 'Edit Category' : 'Add Category'}
-      >
-        <form onSubmit={handleSubmit} className="space-y-6">
-          <div>
-            <label className="label-lux">Category Name *</label>
-            <input
-              type="text"
-              value={formData.name}
-              onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-              className="input-lux"
-              required
-            />
-          </div>
-
-          <div>
-            <label className="label-lux">Description</label>
-            <textarea
-              value={formData.description}
-              onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-              rows={3}
-              className="input-lux resize-none"
-            />
-          </div>
-
-          <ImageUpload
-            folder="categories"
-            label="Category Image"
-            currentImage={formData.image}
-            onUpload={(img) => setFormData({
-              ...formData,
-              image: img.url || '',
-              publicId: img.publicId || ''
-            })}
-          />
-
-          <label className="flex items-center gap-3 cursor-pointer">
-            <span className={`w-4 h-4 border flex items-center justify-center transition-colors ${
-              formData.isActive ? 'border-gold-500 bg-gold-500' : 'border-taupe-300'
-            }`}>
-              {formData.isActive && (
-                <svg width="10" height="10" viewBox="0 0 10 10" fill="none">
-                  <path d="M1 5l3 3 5-6" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-                </svg>
-              )}
-            </span>
-            <input
-              type="checkbox"
-              checked={formData.isActive}
-              onChange={(e) => setFormData({ ...formData, isActive: e.target.checked })}
-              className="hidden"
-            />
-            <span className="text-sm text-taupe-600">Active on storefront</span>
-          </label>
-
-          <div className="flex justify-end gap-3 pt-6 border-t border-taupe-200">
-            <button type="button" onClick={() => { setShowModal(false); resetForm(); }} className="btn btn-outline">
-              Cancel
-            </button>
-            <button type="submit" disabled={saving} className="btn btn-primary">
-              {saving ? 'Saving...' : editingCategory ? 'Update' : 'Create'}
-            </button>
-          </div>
-        </form>
-      </Modal>
     </div>
   );
 };

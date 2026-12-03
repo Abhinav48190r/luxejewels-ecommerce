@@ -2,8 +2,6 @@ import { PrismaClient } from "@prisma/client";
 const prisma = new PrismaClient();
 
 async function main() {
-  console.log("Starting...");
-
   const users = await prisma.user.findMany({ where: { role: "CUSTOMER" } });
   console.log("Customers:", users.length);
 
@@ -12,15 +10,18 @@ async function main() {
   });
 
   if (!product || !product.variants[0]) {
-    console.log("No product/variant found");
+    console.log("❌ No product/variant found");
     return;
   }
 
   await prisma.inventory.updateMany({ data: { stockQuantity: 500 } });
-  console.log("Inventory set to 500");
+  console.log("✅ Inventory set to 500");
 
   for (const user of users) {
-    const addrCount = await prisma.address.count({ where: { userId: user.id } });
+    // Address
+    const addrCount = await prisma.address.count({
+      where: { userId: user.id },
+    });
     if (addrCount === 0) {
       await prisma.address.create({
         data: {
@@ -35,10 +36,13 @@ async function main() {
           isDefault: true,
         },
       });
-      console.log("  Address added for", user.email);
+      console.log("  ✅ Address added for", user.email);
     }
 
-    const cartCount = await prisma.cartItem.count({ where: { userId: user.id } });
+    // Cart
+    const cartCount = await prisma.cartItem.count({
+      where: { userId: user.id },
+    });
     if (cartCount === 0) {
       await prisma.cartItem.create({
         data: {
@@ -48,19 +52,18 @@ async function main() {
           quantity: 1,
         },
       });
-      console.log("  Cart added for", user.email);
+      console.log("  ✅ Cart item added for", user.email);
     } else {
-      console.log("  Cart already exists for", user.email);
+      console.log("  ℹ️  Already has cart for", user.email);
     }
   }
 
-  console.log("");
-  console.log("DONE! All customers ready.");
+  console.log("\n🎉 Done! All customers ready for checkout.");
 }
 
 main()
   .catch((e) => {
-    console.error("ERROR:", e);
+    console.error(e);
     process.exit(1);
   })
   .finally(() => prisma.$disconnect());

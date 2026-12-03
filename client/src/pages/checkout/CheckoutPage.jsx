@@ -1,13 +1,18 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { useCart } from '../../context/CartContext';
 import { useAuth } from '../../context/AuthContext';
-import { paymentService } from '../../services/paymentService';
+import { orderService } from '../../services/orderService';
+import { authService } from '../../services/authService';
+import { payForOrder } from '../../utils/razorpay';
+import { inr } from '../../utils/format';
 import CouponInput from '../../components/checkout/CouponInput';
+import { couponService } from '../../services/couponService';
 import Loader from '../../components/common/Loader';
 import Breadcrumb from '../../components/common/Breadcrumb';
+import { uploadService } from '../../services/uploadService';
 import {
-  CreditCard, MapPin, Loader2, Check, Plus, Lock, CheckCircle2
+  CreditCard, MapPin, Loader2, CheckCircle, Plus, Lock, Check,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 
@@ -21,84 +26,69 @@ const CheckoutPage = () => {
   const [paymentMethod, setPaymentMethod] = useState('RAZORPAY');
   const [couponCode, setCouponCode] = useState('');
   const [couponDiscount, setCouponDiscount] = useState(0);
+  const [couponTotals, setCouponTotals] = useState(null); // server totals with the coupon applied
   const [isPlacingOrder, setIsPlacingOrder] = useState(false);
   const [loadingAddresses, setLoadingAddresses] = useState(true);
+  const [addressError, setAddressError] = useState('');
+  const placedRef = useRef(false); // an order exists now: don't bounce to the (now empty) cart
 
   useEffect(() => {
-    if (!isAuthenticated) {
-      navigate('/login');
-      return;
-    }
-    loadAddresses();
+    if (!isAuthenticated) navigate('/login', { state: { from: '/checkout' } });
   }, [isAuthenticated, navigate]);
 
+  // cart changed after a coupon was applied: re-check it on the server so totals stay exact
+  const cartFinal = cart?.totals?.finalTotal;
   useEffect(() => {
-    if (!loading && !loadingAddresses && cart.items.length === 0) {
+    if (!couponCode) return;
+    couponService.validateCoupon(couponCode)
+      .then((r) => { if (r.success) { setCouponDiscount(r.data.discount || 0); setCouponTotals(r.data.totals || null); } })
+      .catch(() => { setCouponCode(''); setCouponDiscount(0); setCouponTotals(null); });
+  }, [cartFinal]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => {
+    if (!loading && !loadingAddresses && cart.items.length === 0 && !placedRef.current) {
       navigate('/cart');
     }
   }, [loading, loadingAddresses, cart.items.length, navigate]);
 
+  useEffect(() => {
+    if (isAuthenticated) loadAddresses();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isAuthenticated]);
+
   const loadAddresses = async () => {
     try {
       setLoadingAddresses(true);
-      const response = await fetch(
-        `${import.meta.env.VITE_API_URL || 'http://localhost:5000/api'}/auth/addresses`,
-        { headers: { Authorization: `Bearer ${localStorage.getItem('token')}` } }
-      );
-      const data = await response.json();
+      setAddressError('');
+      const data = await authService.getAddresses();
       if (data.success) {
         setAddresses(data.data);
-        const def = data.data.find(a => a.isDefault);
-        if (def) setSelectedAddress(def);
-        else if (data.data[0]) setSelectedAddress(data.data[0]);
+        setSelectedAddress(data.data.find((a) => a.isDefault) || data.data[0] || null);
       }
     } catch (error) {
-      console.error('Failed to load addresses:', error);
+      setAddressError(error.response?.data?.message || 'We could not load your addresses.');
     } finally {
       setLoadingAddresses(false);
     }
   };
 
-  const loadRazorpayScript = () => new Promise((resolve) => {
-    if (window.Razorpay) return resolve(true);
-    const s = document.createElement('script');
-    s.src = 'https://checkout.razorpay.com/v1/checkout.js';
-    s.onload = () => resolve(true);
-    s.onerror = () => resolve(false);
-    document.body.appendChild(s);
-  });
-
   const createOrder = async () => {
-    const payload = {
-      shippingAddressId: selectedAddress.id,
-      paymentMethod
-    };
+    const payload = { shippingAddressId: selectedAddress.id, paymentMethod };
     if (couponCode) payload.couponCode = couponCode;
-
-    const response = await fetch(
-      `${import.meta.env.VITE_API_URL || 'http://localhost:5000/api'}/orders`,
-      {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${localStorage.getItem('token')}`
-        },
-        body: JSON.stringify(payload)
-      }
-    );
-    const data = await response.json();
-    if (!data.success) {
-      if (data.errors && data.errors[0]) {
-        throw new Error(`${data.errors[0].field}: ${data.errors[0].message}`);
-      }
-      throw new Error(data.message || 'Failed to create order');
+    try {
+      const data = await orderService.createOrder(payload);
+      if (!data.success) throw new Error(data.message || 'Failed to create order');
+      return data.data;
+    } catch (err) {
+      const d = err.response?.data;
+      throw new Error(d?.errors?.[0]?.message || d?.message || err.message || 'Failed to create order');
     }
-    return data.data;
   };
 
   const handlePlaceOrder = async () => {
+    if (isPlacingOrder) return;
     if (!selectedAddress) {
-      toast.error('Please select a shipping address');
+      toast.error('Please add and select a shipping address');
       return;
     }
     if (cart.items.length === 0) {
@@ -107,221 +97,187 @@ const CheckoutPage = () => {
     }
 
     setIsPlacingOrder(true);
+    let order;
     try {
-      toast.loading('Creating order...', { id: 'po' });
-      const order = await createOrder();
-      toast.success('Order created', { id: 'po' });
-
-      if (paymentMethod === 'COD') {
-        await clearCart();
-        toast.success('Order placed');
-        navigate(`/order-success/${order.id}`);
-        return;
-      }
-
-      const scriptLoaded = await loadRazorpayScript();
-      if (!scriptLoaded) {
-        toast.error('Failed to load payment gateway');
-        setIsPlacingOrder(false);
-        return;
-      }
-
-      toast.loading('Initializing payment...', { id: 'pay' });
-      const paymentResponse = await paymentService.createPayment(order.id);
-      toast.dismiss('pay');
-
-      if (!paymentResponse.success) {
-        throw new Error(paymentResponse.message || 'Payment init failed');
-      }
-
-      const paymentData = paymentResponse.data;
-
-      if (paymentData.isSimulated) {
-        toast.loading('Processing payment...', { id: 'sim' });
-        const verify = await paymentService.verifyPayment({
-          orderId: order.id,
-          razorpay_order_id: paymentData.razorpayOrderId,
-          razorpay_payment_id: `pay_sim_${Date.now()}`,
-          razorpay_signature: 'simulated'
-        });
-        toast.dismiss('sim');
-
-        if (verify.success) {
-          await clearCart();
-          toast.success('Payment successful');
-          navigate(`/order-success/${order.id}`);
-        } else {
-          toast.error('Verification failed');
-        }
-        setIsPlacingOrder(false);
-        return;
-      }
-
-      const options = {
-        key: paymentData.key,
-        amount: paymentData.amount,
-        currency: paymentData.currency,
-        name: 'LuxeJewels',
-        description: `Order ${paymentData.orderNumber}`,
-        order_id: paymentData.razorpayOrderId,
-        prefill: {
-          name: selectedAddress?.fullName || user?.name || '',
-          email: user?.email || '',
-          contact: selectedAddress?.phone || ''
-        },
-        theme: { color: '#B8860B' },
-        handler: async (response) => {
-          try {
-            toast.loading('Verifying...', { id: 'v' });
-            const verify = await paymentService.verifyPayment({
-              orderId: order.id,
-              razorpay_order_id: response.razorpay_order_id,
-              razorpay_payment_id: response.razorpay_payment_id,
-              razorpay_signature: response.razorpay_signature
-            });
-            toast.dismiss('v');
-
-            if (verify.success) {
-              await clearCart();
-              toast.success('Payment successful');
-              navigate(`/order-success/${order.id}`);
-            } else {
-              toast.error('Verification failed');
-              setIsPlacingOrder(false);
-            }
-          } catch (e) {
-            toast.dismiss('v');
-            toast.error('Payment verification failed');
-            setIsPlacingOrder(false);
-          }
-        },
-        modal: {
-          ondismiss: () => {
-            toast.error('Payment cancelled');
-            setIsPlacingOrder(false);
-          }
-        }
-      };
-
-      const rzp = new window.Razorpay(options);
-      rzp.on('payment.failed', (res) => {
-        toast.error(res.error?.description || 'Payment failed');
-        setIsPlacingOrder(false);
-      });
-      rzp.open();
+      order = await createOrder();
     } catch (error) {
-      toast.dismiss('po');
-      toast.dismiss('pay');
-      toast.error(error.message || 'Failed to place order');
+      toast.error(error.message);
       setIsPlacingOrder(false);
+      return;
     }
+    // The order now exists and the server has emptied the bag. From here on we never
+    // create another order — an unfinished payment is completed from the order page.
+    placedRef.current = true;
+
+    if (paymentMethod === 'COD') {
+      navigate(`/order-success/${order.id}`, { replace: true });
+      clearCart();
+      return;
+    }
+
+    const result = await payForOrder({ orderId: order.id, user, address: selectedAddress });
+    if (result.status === 'paid') {
+      toast.success('Payment successful!');
+      navigate(`/order-success/${order.id}`, { replace: true });
+    } else {
+      toast(result.status === 'dismissed'
+        ? 'Payment not completed. Your order is saved — you can pay for it here.'
+        : `${result.message || 'Payment failed'}. Your order is saved — you can try again here.`, { icon: 'ℹ️', duration: 6000 });
+      navigate(`/account/orders/${order.id}`, { replace: true });
+    }
+    clearCart();
   };
 
   if (loading || loadingAddresses) {
     return (
-      <div className="flex justify-center items-center min-h-[70vh]">
-        <Loader size="lg" />
+      <div className="flex justify-center items-center min-h-[60vh]">
+        <Loader size="lg" text="Loading checkout" />
       </div>
     );
   }
 
   if (cart.items.length === 0) {
     return (
-      <div className="flex justify-center items-center min-h-[70vh]">
-        <Loader size="lg" />
+      <div className="flex justify-center items-center min-h-[60vh]">
+        <Loader size="lg" text="Redirecting" />
       </div>
     );
   }
 
-  // Pricing
-  const baseSubtotal = cart.subtotal;
-  const makingCharges = baseSubtotal * 0.10;
-  const subtotalWithMaking = baseSubtotal + makingCharges;
-  const tax = (subtotalWithMaking - couponDiscount) * 0.03;
-  const shipping = baseSubtotal >= 5000 ? 0 : 100;
-  const total = subtotalWithMaking - couponDiscount + tax + shipping;
+  // ============================================
+  // TOTALS — cart.totals now has quantity multiplied
+  // ============================================
+  // All totals come from the server (same engine that prices the order);
+  // with a coupon, the server's coupon totals are shown.
+  const cartTotals = cart.totals || {};
+  const T = couponTotals || cartTotals;
+  const baseSubtotal = T.subtotal ?? cart.subtotal ?? 0;
+  const couponDisc = couponTotals ? couponDiscount || 0 : 0;
+  const itemDiscount = Math.max(0, (T.discount ?? 0) - couponDisc);
+  const tax = T.gst ?? 0;
+  const shipping = T.shippingFee ?? 0;
+  const total = T.finalTotal ?? 0;
+
 
   return (
-    <div className="bg-ivory-100 min-h-screen">
-      <div className="container-lux py-8 lg:py-12">
-        <Breadcrumb items={[{ label: 'Home', link: '/' }, { label: 'Checkout' }]} />
+    <div className="min-h-screen relative">
+      <div
+        className="glow-orb w-[500px] h-[500px] bg-gold-500/8 -top-40 -right-40"
+        aria-hidden="true"
+      />
 
-        <div className="mt-6 mb-10">
-          <h1 className="font-serif text-4xl md:text-5xl font-bold text-ink-900">
-            Checkout
+      <div className="container-lux py-8 lg:py-12 relative">
+        <Breadcrumb
+          items={[{ label: 'Home', link: '/' }, { label: 'Checkout' }]}
+        />
+
+        <div className="mt-6 mb-12">
+          <h1 className="font-serif text-5xl md:text-6xl font-bold text-obsidian-50">
+            Check
+            <span className="text-gradient-gold italic font-normal">out</span>
           </h1>
-          <p className="text-taupe-500 mt-2">Complete your order in a few steps</p>
+          <p className="text-obsidian-400 mt-3">
+            Complete your order in a few steps
+          </p>
         </div>
 
         <div className="flex flex-col lg:flex-row gap-12">
-          {/* ==========================================
-              LEFT — FORMS
-          ========================================== */}
           <div className="flex-1 space-y-8">
             {/* STEP 1: Shipping */}
-            <Section number="01" title="Shipping Address" icon={MapPin}>
-              <div className="flex items-center justify-between mb-4">
-                <p className="text-sm text-taupe-500">Where should we deliver?</p>
+            <StepSection number="01" title="Shipping Address" icon={MapPin}>
+              <div className="flex items-center justify-between mb-5 flex-wrap gap-3">
+                <p className="text-sm text-obsidian-400">
+                  Where should we deliver?
+                </p>
                 <Link
-                  to="/account/addresses"
-                  className="text-[11px] uppercase tracking-[0.15em] text-gold-600 hover:text-gold-700 font-semibold flex items-center gap-1"
+                  to="/account/addresses?return=/checkout&new=1"
+                  className="text-[10px] uppercase tracking-[0.24em] text-gold-500 hover:text-gold-400 font-semibold flex items-center gap-1.5 transition-colors"
                 >
                   <Plus size={12} /> Add New
                 </Link>
               </div>
 
-              {addresses.length === 0 ? (
-                <div className="text-center py-8 border border-dashed border-taupe-300">
-                  <MapPin size={32} className="text-taupe-300 mx-auto mb-3" strokeWidth={1.5} />
-                  <p className="text-sm text-taupe-500 mb-4">No addresses yet</p>
+              {addressError ? (
+                <div className="text-center py-8 rounded-2xl border border-ruby-500/30" role="alert">
+                  <p className="text-sm text-ruby-400 mb-4">{addressError}</p>
+                  <button type="button" onClick={loadAddresses} className="btn-glass inline-flex">Try again</button>
+                </div>
+              ) : addresses.length === 0 ? (
+                <div className="text-center py-10 rounded-2xl border border-dashed border-obsidian-700/40">
+                  <MapPin
+                    size={32}
+                    className="text-obsidian-500 mx-auto mb-3"
+                    strokeWidth={1.5}
+                  />
+                  <p className="text-sm text-obsidian-400 mb-2">
+                    No addresses yet
+                  </p>
+                  <p className="text-xs text-obsidian-500 mb-5">
+                    Add a shipping address to continue
+                  </p>
                   <Link
-                    to="/account/addresses"
-                    className="btn btn-outline inline-flex text-xs px-6 py-3"
+                    to="/account/addresses?return=/checkout&new=1"
+                    className="btn-liquid-gold inline-flex"
                   >
+                    <Plus size={14} />
                     Add Address
                   </Link>
                 </div>
               ) : (
                 <div className="space-y-3">
-                  {addresses.map((addr) => {
-                    const isSelected = selectedAddress?.id === addr.id;
+                  {addresses.map((address) => {
+                    const isSelected = selectedAddress?.id === address.id;
                     return (
                       <label
-                        key={addr.id}
-                        className={`block cursor-pointer border p-5 transition-all ${
+                        key={address.id}
+                        className={`block cursor-pointer rounded-2xl p-5 transition-all duration-300 focus-within:ring-2 focus-within:ring-gold-400/70 ${
                           isSelected
-                            ? 'border-gold-500 bg-gold-50/40'
-                            : 'border-taupe-200 hover:border-taupe-400'
+                            ? 'border border-gold-400/50 bg-gold-400/5 shadow-gold-glow'
+                            : 'border border-obsidian-700/30 bg-obsidian-700/10 hover:border-obsidian-600/50'
                         } ${isPlacingOrder ? 'opacity-60 pointer-events-none' : ''}`}
                       >
                         <div className="flex items-start gap-4">
-                          <span className={`w-4 h-4 border mt-0.5 flex items-center justify-center flex-shrink-0 transition-colors ${
-                            isSelected ? 'border-gold-500 bg-gold-500' : 'border-taupe-300'
-                          }`}>
-                            {isSelected && <Check size={12} className="text-white" />}
+                          <span
+                            className={`w-5 h-5 rounded-full border-2 mt-0.5 flex items-center justify-center flex-shrink-0 transition-all ${
+                              isSelected
+                                ? 'border-gold-400 bg-gold-400/20'
+                                : 'border-obsidian-600'
+                            }`}
+                          >
+                            {isSelected && (
+                              <Check
+                                size={11}
+                                className="text-gold-400"
+                                strokeWidth={3}
+                              />
+                            )}
                           </span>
                           <input
                             type="radio"
+                            name="address"
                             checked={isSelected}
-                            onChange={() => setSelectedAddress(addr)}
-                            className="hidden"
+                            onChange={() => setSelectedAddress(address)}
+                            disabled={isPlacingOrder}
+                            className="sr-only"
                           />
-                          <div className="flex-1">
-                            <div className="flex items-center gap-2">
-                              <p className="font-medium text-ink-900">{addr.fullName}</p>
-                              {addr.isDefault && (
-                                <span className="text-[10px] bg-gold-100 text-gold-700 px-2 py-0.5 uppercase tracking-wider font-semibold">
-                                  Default
-                                </span>
+                          <div className="flex-1 min-w-0">
+                            <div className="flex items-center gap-2 flex-wrap">
+                              <p className="font-medium text-obsidian-50">
+                                {address.fullName}
+                              </p>
+                              {address.isDefault && (
+                                <span className="badge-gold">Default</span>
                               )}
                             </div>
-                            <p className="text-sm text-taupe-500 mt-1.5 leading-relaxed">
-                              {addr.addressLine1}
-                              {addr.addressLine2 && `, ${addr.addressLine2}`}
+                            <p className="text-sm text-obsidian-400 mt-2 leading-relaxed">
+                              {address.addressLine1}
+                              {address.addressLine2 &&
+                                `, ${address.addressLine2}`}
                               <br />
-                              {addr.city}, {addr.state} {addr.postalCode}
+                              {address.city}, {address.state}{' '}
+                              {address.postalCode}
                               <br />
-                              {addr.country} · {addr.phone}
+                              {address.country} · {address.phone}
                             </p>
                           </div>
                         </div>
@@ -330,10 +286,10 @@ const CheckoutPage = () => {
                   })}
                 </div>
               )}
-            </Section>
+            </StepSection>
 
             {/* STEP 2: Payment */}
-            <Section number="02" title="Payment Method" icon={CreditCard}>
+            <StepSection number="02" title="Payment Method" icon={CreditCard}>
               <div className="space-y-3">
                 <PaymentOption
                   value="RAZORPAY"
@@ -342,126 +298,191 @@ const CheckoutPage = () => {
                   title="Pay Online"
                   subtitle="Credit Card · Debit Card · UPI · Net Banking · Wallets"
                   tag="Recommended"
+                  disabled={isPlacingOrder}
                 />
                 <PaymentOption
                   value="COD"
                   selected={paymentMethod}
                   onSelect={setPaymentMethod}
                   title="Cash on Delivery"
-                  subtitle="Pay in cash when your order arrives"
+                  subtitle="Pay when you receive your order"
+                  disabled={isPlacingOrder}
                 />
               </div>
-            </Section>
+            </StepSection>
 
             {/* STEP 3: Coupon */}
-            <Section number="03" title="Coupon Code" icon={Check}>
-              <CouponInput subtotal={cart.subtotal} onCouponApplied={setCouponDiscount} />
-            </Section>
+            <StepSection number="03" title="Coupon Code" icon={Check}>
+              <CouponInput
+                subtotal={cartTotals.grandTotal ?? baseSubtotal}
+                onCouponApplied={(disc, code, totals) => {
+                  setCouponDiscount(disc || 0);
+                  setCouponCode(code || '');
+                  setCouponTotals(totals || null);
+                }}
+              />
+            </StepSection>
           </div>
 
-          {/* ==========================================
-              RIGHT — ORDER SUMMARY
-          ========================================== */}
+          {/* RIGHT: Order Summary */}
           <div className="lg:w-96">
             <div className="lg:sticky lg:top-28">
-              <div className="bg-ivory-200 p-8">
-                <h2 className="font-serif text-2xl text-ink-900 mb-6">
-                  Your Order
+              <div className="glass-panel p-8 relative overflow-hidden">
+                <div className="absolute top-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-gold-400/50 to-transparent" />
+
+                <h2 className="font-serif text-2xl text-obsidian-50 mb-6">
+                  Your{' '}
+                  <span className="text-gradient-gold italic font-normal">
+                    Order
+                  </span>
                 </h2>
 
-                {/* Items */}
-                <div className="space-y-4 pb-6 mb-6 border-b border-taupe-300 max-h-72 overflow-y-auto pr-1">
-                  {cart.items.map((item) => (
-                    <div key={item.id} className="flex gap-3">
-                      <div className="w-14 h-16 bg-white overflow-hidden flex-shrink-0">
-                        <img
-                          src={item.product.image}
-                          alt={item.product.name}
-                          className="w-full h-full object-cover"
-                        />
+                {/* Cart items */}
+                <div className="space-y-4 pb-6 mb-6 border-b border-obsidian-700/30 max-h-72 overflow-y-auto pr-1">
+                  {cart.items.map((item) => {
+                    const isKit = item.type === 'KIT';
+                    const image = isKit ? item.kit?.image : item.product?.image;
+                    const name = isKit ? item.kit?.name : item.product?.name;
+                    return (
+                      <div key={item.id} className="flex gap-3">
+                        <div className="w-14 h-16 rounded-lg overflow-hidden flex-shrink-0 border border-obsidian-700/30 bg-obsidian-800">
+                          {image ? (
+                            <img
+                              src={uploadService.getOptimizedUrl(image, 200)}
+                              alt=""
+                              loading="lazy"
+                              className="w-full h-full object-cover"
+                            />
+                          ) : null}
+                        </div>
+                        <div className="flex-1 min-w-0">
+                          <p className="text-sm font-medium text-obsidian-100 truncate">
+                            {name}
+                          </p>
+                          {item.configLabel && (
+                            <p className="text-[11px] text-obsidian-400 mt-0.5 line-clamp-2">{item.configLabel}</p>
+                          )}
+                          <div className="flex justify-between gap-2 mt-1 text-xs tabular-nums">
+                            <span className="text-obsidian-400">Qty {item.quantity}</span>
+                            <span className="text-gold-500 font-medium">{inr(item.total)}</span>
+                          </div>
+                        </div>
                       </div>
-                      <div className="flex-1 min-w-0">
-                        <p className="text-sm font-medium text-ink-900 truncate">
-                          {item.product.name}
-                        </p>
-                        <p className="text-xs text-taupe-500 mt-1">
-                          Qty {item.quantity} · ₹{item.price.toLocaleString('en-IN')}
-                        </p>
-                      </div>
-                    </div>
-                  ))}
+                    );
+                  })}
                 </div>
 
-                {/* Totals */}
-                <div className="space-y-2.5 text-sm">
-                  <SummaryRow label="Subtotal" value={`₹${baseSubtotal.toLocaleString('en-IN')}`} />
+                {/* Summary lines */}
+                <div className="space-y-3 text-sm">
                   <SummaryRow
-                    label="Making Charges (10%)"
-                    value={`₹${Math.round(makingCharges).toLocaleString('en-IN')}`}
+                    label="Metal value"
+                    value={inr(cartTotals.metal || 0)}
                   />
-                  {couponDiscount > 0 && (
+                  <SummaryRow
+                    label="Making charges"
+                    value={inr(cartTotals.making || 0)}
+                  />
+                  {cartTotals.stones > 0 && (
                     <SummaryRow
-                      label="Discount"
-                      value={`−₹${Math.round(couponDiscount).toLocaleString('en-IN')}`}
-                      valueClass="text-sage-600"
+                      label="Stones"
+                      value={inr(cartTotals.stones)}
                     />
                   )}
-                  <SummaryRow
-                    label="GST (3%)"
-                    value={`₹${Math.round(tax).toLocaleString('en-IN')}`}
-                  />
+                  {cartTotals.hallmarking > 0 && (
+                    <SummaryRow
+                      label="Other charges"
+                      value={inr(cartTotals.hallmarking)}
+                    />
+                  )}
+
+                  <div className="flex justify-between pt-3 border-t border-obsidian-700/30">
+                    <span className="text-obsidian-300 font-medium">
+                      Subtotal
+                    </span>
+                    <span className="text-obsidian-50 font-medium tabular-nums">
+                      {inr(baseSubtotal)}
+                    </span>
+                  </div>
+
+                  {itemDiscount > 0 && (
+                    <SummaryRow
+                      label="Discount"
+                      value={'− ' + inr(itemDiscount)}
+                      valueClass="text-jade-500"
+                    />
+                  )}
+
+                  {couponDisc > 0 && (
+                    <SummaryRow
+                      label={`Coupon${couponCode ? ` (${couponCode})` : ''}`}
+                      value={'− ' + inr(couponDisc)}
+                      valueClass="text-jade-500"
+                    />
+                  )}
+
+                  <SummaryRow label="GST" value={inr(tax)} />
+
                   <SummaryRow
                     label="Shipping"
-                    value={shipping === 0 ? 'Complimentary' : `₹${shipping}`}
-                    valueClass={shipping === 0 ? 'text-sage-600' : 'text-ink-900'}
+                    value={shipping === 0 ? 'Free' : inr(shipping)}
+                    valueClass={
+                      shipping === 0 ? 'text-jade-500' : 'text-obsidian-100'
+                    }
                   />
                 </div>
 
-                <div className="mt-6 pt-6 border-t border-taupe-300">
-                  <div className="flex justify-between items-baseline">
-                    <span className="text-[11px] uppercase tracking-[0.2em] font-semibold text-taupe-500">
-                      Total
-                    </span>
-                    <span className="font-serif text-3xl font-bold text-ink-900">
-                      ₹{Math.round(total).toLocaleString('en-IN')}
-                    </span>
-                  </div>
+                <div className="my-6 divider-glow" />
+
+                <div className="flex justify-between items-baseline">
+                  <span className="text-[10px] uppercase tracking-[0.24em] font-semibold text-gold-500">
+                    Total
+                  </span>
+                  <span className="font-serif text-3xl font-bold text-gradient-gold tabular-nums">
+                    {inr(total)}
+                  </span>
                 </div>
 
                 <button
                   type="button"
                   onClick={handlePlaceOrder}
-                  disabled={isPlacingOrder || !selectedAddress}
-                  className="w-full btn btn-gold justify-center mt-8 disabled:opacity-40"
+                  disabled={isPlacingOrder}
+                  className="w-full btn-liquid-gold justify-center mt-8 !py-4"
                 >
                   {isPlacingOrder ? (
                     <>
-                      <Loader2 size={16} className="animate-spin" />
+                      <Loader2 size={18} className="animate-spin" />
                       Processing...
                     </>
                   ) : paymentMethod === 'COD' ? (
-                    'Place Order'
+                    <>
+                      <CheckCircle size={18} />
+                      Place Order (COD)
+                    </>
                   ) : (
-                    `Pay ₹${Math.round(total).toLocaleString('en-IN')}`
+                    <>
+                      <CreditCard size={18} />
+                      Pay {inr(total)}
+                    </>
                   )}
                 </button>
 
-                <div className="flex items-center gap-2 justify-center mt-5 text-xs text-taupe-500">
-                  <Lock size={12} />
-                  Secure checkout · 256-bit SSL encrypted
-                </div>
+                {!selectedAddress && addresses.length > 0 && (
+                  <p className="text-xs text-gold-500 text-center mt-4 font-medium">
+                    Please select a shipping address
+                  </p>
+                )}
 
-                <div className="mt-6 pt-6 border-t border-taupe-300 space-y-2">
-                  {[
-                    'Certified authentic jewelry',
-                    'Complimentary gift packaging',
-                    '30-day easy returns'
-                  ].map((text) => (
-                    <div key={text} className="flex items-center gap-2 text-xs text-taupe-500">
-                      <CheckCircle2 size={13} className="text-sage-500" />
-                      {text}
-                    </div>
-                  ))}
+                {addresses.length === 0 && (
+                  <p className="text-xs text-ruby-400 text-center mt-4 font-medium">
+                    Add a shipping address to continue
+                  </p>
+                )}
+
+                <div className="flex items-center gap-2 justify-center mt-5 text-xs text-obsidian-500">
+                  <Lock size={12} />
+                  {paymentMethod === 'COD'
+                    ? 'You will pay when the order arrives'
+                    : 'Secure payment powered by Razorpay'}
                 </div>
               </div>
             </div>
@@ -475,58 +496,72 @@ const CheckoutPage = () => {
 // ============================================
 // HELPERS
 // ============================================
-const Section = ({ number, title, children }) => (
+const StepSection = ({ number, title, icon: Icon, children }) => (
   <div>
-    <div className="flex items-baseline gap-4 mb-6">
-      <span className="font-serif text-2xl text-gold-400">{number}</span>
-      <h2 className="font-serif text-2xl text-ink-900">{title}</h2>
+    <div className="flex items-center gap-4 mb-5">
+      <span className="font-serif text-3xl text-gradient-gold font-bold">
+        {number}
+      </span>
+      <div className="flex items-center gap-2.5">
+        {Icon && <Icon size={18} className="text-gold-400" strokeWidth={1.75} />}
+        <h2 className="font-serif text-2xl text-obsidian-50">{title}</h2>
+      </div>
     </div>
     {children}
   </div>
 );
 
-const PaymentOption = ({ value, selected, onSelect, title, subtitle, tag }) => {
+const PaymentOption = ({
+  value,
+  selected,
+  onSelect,
+  title,
+  subtitle,
+  tag,
+  disabled,
+}) => {
   const isSelected = selected === value;
   return (
     <label
-      className={`block cursor-pointer border p-5 transition-all ${
+      className={`block cursor-pointer rounded-2xl p-5 transition-all duration-300 focus-within:ring-2 focus-within:ring-gold-400/70 ${
         isSelected
-          ? 'border-gold-500 bg-gold-50/40'
-          : 'border-taupe-200 hover:border-taupe-400'
-      }`}
+          ? 'border border-gold-400/50 bg-gold-400/5 shadow-gold-glow'
+          : 'border border-obsidian-700/30 bg-obsidian-700/10 hover:border-obsidian-600/50'
+      } ${disabled ? 'opacity-60 pointer-events-none' : ''}`}
     >
       <div className="flex items-start gap-4">
-        <span className={`w-4 h-4 border mt-0.5 flex items-center justify-center flex-shrink-0 transition-colors ${
-          isSelected ? 'border-gold-500 bg-gold-500' : 'border-taupe-300'
-        }`}>
-          {isSelected && <Check size={12} className="text-white" />}
+        <span
+          className={`w-5 h-5 rounded-full border-2 mt-0.5 flex items-center justify-center flex-shrink-0 transition-all ${
+            isSelected ? 'border-gold-400 bg-gold-400/20' : 'border-obsidian-600'
+          }`}
+        >
+          {isSelected && (
+            <Check size={11} className="text-gold-400" strokeWidth={3} />
+          )}
         </span>
         <input
           type="radio"
+          name="payment-method"
           checked={isSelected}
           onChange={() => onSelect(value)}
-          className="hidden"
+          className="sr-only"
         />
         <div className="flex-1">
-          <div className="flex items-center justify-between">
-            <p className="font-medium text-ink-900">{title}</p>
-            {tag && (
-              <span className="text-[10px] bg-gold-100 text-gold-700 px-2 py-0.5 uppercase tracking-wider font-semibold">
-                {tag}
-              </span>
-            )}
+          <div className="flex items-center justify-between flex-wrap gap-2">
+            <p className="font-medium text-obsidian-50">{title}</p>
+            {tag && <span className="badge-gold">{tag}</span>}
           </div>
-          <p className="text-xs text-taupe-500 mt-1">{subtitle}</p>
+          <p className="text-xs text-obsidian-400 mt-1.5">{subtitle}</p>
         </div>
       </div>
     </label>
   );
 };
 
-const SummaryRow = ({ label, value, valueClass = 'text-ink-900' }) => (
+const SummaryRow = ({ label, value, valueClass = 'text-obsidian-100' }) => (
   <div className="flex justify-between">
-    <span className="text-taupe-500">{label}</span>
-    <span className={`font-medium ${valueClass}`}>{value}</span>
+    <span className="text-obsidian-400">{label}</span>
+    <span className={`font-medium tabular-nums ${valueClass}`}>{value}</span>
   </div>
 );
 

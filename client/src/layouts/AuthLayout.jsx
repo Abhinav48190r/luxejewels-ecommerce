@@ -1,38 +1,48 @@
 import { Outlet, Link } from 'react-router-dom';
-import { Gem, ArrowLeft } from 'lucide-react';
+import { Gem, ArrowLeft, Sun, Moon } from 'lucide-react';
+import { useTheme } from '../context/ThemeContext';
 
 const AuthLayout = () => {
+  const { theme, toggleTheme } = useTheme();
+  const isDark = theme === 'dark';
+
   return (
-    <div className="min-h-screen bg-ivory-100 flex">
-      {/* Left — Editorial Branding */}
-      <div className="hidden lg:flex lg:w-1/2 bg-ink-900 relative overflow-hidden">
+    <div className="min-h-screen bg-obsidian-900 flex relative overflow-hidden">
+      {/* Ambient glow orbs */}
+      <div className="glow-orb w-[600px] h-[600px] bg-gold-500/10 top-0 -left-40" aria-hidden="true" />
+      <div className="glow-orb w-[500px] h-[500px] bg-gold-600/8 bottom-0 -right-40" aria-hidden="true" />
+
+      {/* Left — Editorial Branding (ALWAYS DARK in both themes) */}
+      <div className="hidden lg:flex lg:w-1/2 relative overflow-hidden border-r border-white/5 bg-black">
         <img
           src="https://images.unsplash.com/photo-1611591437281-460bfbe1220a?w=1200&q=90"
           alt="Fine Jewelry"
-          className="absolute inset-0 w-full h-full object-cover opacity-40"
+          className="absolute inset-0 w-full h-full object-cover opacity-35"
         />
-        <div className="absolute inset-0 bg-gradient-to-br from-ink-900/70 via-ink-900/50 to-ink-900/90" />
+        {/* Always-dark overlay */}
+        <div className="absolute inset-0 bg-gradient-to-br from-black/90 via-black/70 to-black/95" />
 
         <div className="relative flex flex-col justify-between p-12 lg:p-16 w-full">
           {/* Logo */}
-          <Link to="/" className="flex items-center gap-2 group">
+          <Link to="/" className="inline-flex items-center gap-2 group">
             <Gem size={24} className="text-gold-400 group-hover:rotate-12 transition-transform duration-500" />
-            <span className="text-2xl font-serif font-bold text-ivory-100">
-              Luxe<span className="text-gold-400">Jewels</span>
+            <span className="text-2xl font-serif font-bold">
+              <span className="text-white">Luxe</span>
+              <span className="text-gold-300">Jewels</span>
             </span>
           </Link>
 
           {/* Editorial copy */}
           <div className="max-w-md">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.28em] text-gold-400 mb-6">
+            <p className="text-[10px] font-semibold uppercase tracking-[0.3em] text-gold-300 mb-6">
               The Art of Fine Jewelry
             </p>
-            <h1 className="font-serif text-5xl xl:text-6xl text-ivory-100 leading-[1.1] mb-8">
+            <h1 className="font-serif text-5xl xl:text-6xl text-white leading-[1.05] mb-8">
               Where moments
               <br />
-              become <span className="italic font-normal text-gold-300">memories.</span>
+              become <span className="text-gold-300 italic font-normal">memories.</span>
             </h1>
-            <p className="text-ivory-200/70 leading-relaxed">
+            <p className="text-white/70 leading-relaxed">
               Join thousands of clients who've entrusted us with their most precious moments — engagements,
               anniversaries, and everyday celebrations.
             </p>
@@ -46,8 +56,8 @@ const AuthLayout = () => {
               { n: '100%', l: 'Certified' }
             ].map((s) => (
               <div key={s.l}>
-                <p className="font-serif text-3xl text-gold-400">{s.n}</p>
-                <p className="text-[10px] uppercase tracking-[0.24em] text-ivory-200/60 mt-1">
+                <p className="font-serif text-3xl text-gold-300">{s.n}</p>
+                <p className="text-[10px] uppercase tracking-[0.24em] text-white/55 mt-1">
                   {s.l}
                 </p>
               </div>
@@ -56,27 +66,56 @@ const AuthLayout = () => {
         </div>
       </div>
 
-      {/* Right — Form */}
-      <div className="w-full lg:w-1/2 flex flex-col">
+      {/* Right — Form (theme-aware) */}
+      <div className="w-full lg:w-1/2 flex flex-col relative z-10">
         {/* Mobile header */}
-        <div className="lg:hidden px-6 py-5 border-b border-taupe-200 bg-ivory-100">
-          <Link to="/" className="flex items-center gap-2">
-            <Gem size={20} className="text-gold-500" />
-            <span className="text-xl font-serif font-bold text-ink-900">
-              Luxe<span className="text-gold-500">Jewels</span>
+        <div className="lg:hidden px-6 py-5 border-b border-obsidian-700/30 flex items-center justify-between">
+          <Link to="/" className="inline-flex items-center gap-2">
+            <Gem size={20} className="text-gold-400" />
+            <span className="text-xl font-serif font-bold">
+              <span className="text-obsidian-50">Luxe</span>
+              <span className="text-gradient-gold">Jewels</span>
             </span>
           </Link>
+
+          {/* Mobile theme toggle */}
+          <button
+            onClick={toggleTheme}
+            className="p-2 text-obsidian-300 hover:text-gold-500 transition-colors"
+            aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
+          >
+            {isDark ? <Sun size={18} strokeWidth={1.5} /> : <Moon size={18} strokeWidth={1.5} />}
+          </button>
         </div>
 
-        {/* Back link */}
-        <div className="hidden lg:block p-8">
+        {/* Desktop top bar — back link + theme toggle */}
+        <div className="hidden lg:flex items-center justify-between p-8">
           <Link
             to="/"
-            className="group inline-flex items-center gap-2 text-xs uppercase tracking-[0.2em] text-taupe-500 hover:text-ink-900 transition-colors"
+            className="group inline-flex items-center gap-2 text-[10px] uppercase tracking-[0.24em] text-obsidian-400 hover:text-gold-500 transition-colors"
           >
             <ArrowLeft size={14} className="group-hover:-translate-x-1 transition-transform" />
             Back to Store
           </Link>
+
+          {/* Desktop theme toggle */}
+          <button
+            onClick={toggleTheme}
+            className="inline-flex items-center gap-2 text-[10px] uppercase tracking-[0.24em] text-obsidian-400 hover:text-gold-500 transition-colors"
+            aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
+          >
+            {isDark ? (
+              <>
+                <Sun size={14} strokeWidth={1.75} />
+                Light Mode
+              </>
+            ) : (
+              <>
+                <Moon size={14} strokeWidth={1.75} />
+                Dark Mode
+              </>
+            )}
+          </button>
         </div>
 
         {/* Form area */}

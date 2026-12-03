@@ -1,4 +1,5 @@
 import couponService from "../services/couponService.js";
+import cartService from "../services/cartService.js";
 import { sendSuccess } from "../utils/response.js";
 
 class CouponController {
@@ -16,9 +17,17 @@ class CouponController {
 
   async validateCoupon(req, res, next) {
     try {
-      const { code, orderAmount } = req.body;
-      const result = await couponService.validateCoupon(code, orderAmount);
-      sendSuccess(res, "Coupon is valid", result);
+      // Coupons apply to making charges only, so the discount is worked out on the user's cart.
+      const { code } = req.body;
+      if (!code || !String(code).trim()) return res.status(400).json({ success: false, message: "Coupon code is required" });
+      const cart = await cartService.getCart(req.user.id, { couponCode: String(code) });
+      sendSuccess(res, "Coupon is valid", {
+        coupon: { code: cart.coupon.code, discountType: cart.coupon.type, discountValue: cart.coupon.value },
+        discount: cart.coupon.discount,
+        requested: cart.coupon.requested,
+        note: cart.coupon.note || (cart.coupon.discount > 0 ? "Applied to making charges" : "This order has no making charges to discount"),
+        totals: cart.totals,
+      });
     } catch (error) {
       next(error);
     }

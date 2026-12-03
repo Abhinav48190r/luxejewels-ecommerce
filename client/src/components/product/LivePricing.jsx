@@ -1,0 +1,125 @@
+// Live, server-priced choices for products and sets made with the new pricing engine.
+// The browser only sends choices; every number shown comes from POST /pricing/quote.
+import { useEffect, useRef, useState } from 'react';
+import { Sparkles } from 'lucide-react';
+import pricingEngineService from '../../services/pricingEngineService';
+
+const inr = (v) => '₹' + Math.round(Number(v) || 0).toLocaleString('en-IN');
+
+export function useLiveQuote({ productId, kitId, initialQuote }) {
+  const [sel, setSel] = useState(initialQuote?.selection || {});
+  const [quote, setQuote] = useState(initialQuote || null);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
+  const req = useRef(0);
+  const first = useRef(true);
+
+  // the page loads the product (and its first quote) after this hook is created
+  useEffect(() => {
+    if (!initialQuote) return;
+    first.current = true;
+    setQuote(initialQuote);
+    setSel(initialQuote.selection || {});
+  }, [initialQuote]);
+
+  useEffect(() => {
+    if (!productId && !kitId) return undefined;
+    if (first.current) { first.current = false; return undefined; } // initial quote came with the page
+    const my = ++req.current;
+    setLoading(true);
+    const t = setTimeout(async () => {
+      try {
+        const r = await pricingEngineService.quote({ productId, kitId, selection: sel });
+        if (my === req.current) { setQuote(r.data); setError(''); }
+      } catch (e) {
+        if (my === req.current) setError(e.response?.data?.message || 'Could not update the price');
+      } finally {
+        if (my === req.current) setLoading(false);
+      }
+    }, 250);
+    return () => clearTimeout(t);
+  }, [productId, kitId, sel]);
+
+  return { sel, setSel, quote, loading, error };
+}
+
+const Pill = ({ on, onClick, children }) => (
+  <button type="button" onClick={onClick} aria-pressed={on}
+    className={`min-h-[44px] px-5 rounded-xl border text-sm font-medium transition-all ${on ? 'border-gold-400 bg-gold-400/15 text-gold-600 shadow-gold-glow' : 'border-obsidian-700/40 text-obsidian-200 hover:border-gold-400/60 hover:bg-gold-400/5'}`}>
+    {children}
+  </button>
+);
+const Label = ({ children, right }) => (
+  <div className="flex items-center justify-between mb-3">
+    <h3 className="text-[10px] font-semibold uppercase tracking-[0.24em] text-gold-500">{children}</h3>
+    {right}
+  </div>
+);
+
+export function ProductOptionPicker({ options, sel, resolved, onChange, onSizeGuide }) {
+  const cur = resolved || sel || {};
+  const metal = options.metals.find((m) => m.value === cur.v) || options.metals[0];
+  return (
+    <div className="space-y-6">
+      {options.metals.length > 1 && (
+        <div><Label>Metal</Label><div className="flex flex-wrap gap-2">
+          {options.metals.map((m) => <Pill key={m.value} on={m.value === metal?.value} onClick={() => onChange({ ...cur, v: m.value, col: '' })}>{m.purity} {m.metal}</Pill>)}
+        </div></div>
+      )}
+      {metal && metal.colours.length > 0 && (
+        <div><Label>Colour{metal.colours.length === 1 ? `: ${metal.colours[0].name}` : ''}</Label>{metal.colours.length > 1 && <div className="flex flex-wrap gap-2">
+          {metal.colours.map((c) => <Pill key={c.name} on={c.name === cur.col} onClick={() => onChange({ ...cur, col: c.name })}><span className="inline-block w-3.5 h-3.5 rounded-full mr-2 align-middle border border-black/20" style={{ background: c.hex }} />{c.name}</Pill>)}
+        </div>}</div>
+      )}
+      {options.sizes.length > 0 && (
+        <div>
+          <Label right={onSizeGuide ? <button type="button" onClick={onSizeGuide} className="text-[10px] uppercase tracking-[0.2em] text-gold-500 hover:text-gold-400 font-semibold underline-offset-4 hover:underline">Size guide</button> : null}>{options.sizeLabel}</Label>
+          <div className="flex flex-wrap gap-2">
+            {options.sizes.map((s) => <Pill key={s} on={String(s) === String(cur.sz)} onClick={() => onChange({ ...cur, sz: s })}>{s}</Pill>)}
+          </div>
+        </div>
+      )}
+      {options.stones.length > 0 && (
+        <div><Label>Stone</Label><div className="flex flex-wrap gap-2">
+          {options.stones.map((s) => <Pill key={s.key} on={s.key === cur.opt} onClick={() => onChange({ ...cur, opt: s.key })}>{s.label}</Pill>)}
+        </div></div>
+      )}
+    </div>
+  );
+}
+
+export function LivePriceCard({ quote, loading, error, quantity = 1, from, note }) {
+  if (!quote) return null;
+  const unavailable = quote.missing || quote.error || quote.offered === false;
+  return (
+    <div className={`glass-card p-6 transition-opacity ${loading ? 'opacity-60' : ''}`} aria-live="polite">
+      {unavailable ? (
+        <p className="text-sm text-ruby-400">{quote.offered === false ? 'This combination is not available. Please choose another option.' : 'Price on request for this combination.'}</p>
+      ) : (
+        <>
+          <div className="flex items-baseline gap-4 flex-wrap">
+            <span className="font-serif text-4xl md:text-5xl font-bold text-gradient-gold tabular-nums">{inr(quote.total)}</span>
+            {from && from < quote.total && <span className="text-xs text-obsidian-500">from {inr(from)}</span>}
+          </div>
+          <p className="text-xs text-obsidian-500 mt-2">Inclusive of {quote.gstPct}% GST{note ? ` · ${note}` : ''}</p>
+          <div className="mt-6 pt-4 border-t border-obsidian-700/30 space-y-2 text-xs text-obsidian-400">
+            {(quote.customer || []).map((l) => (
+              <div key={l.label} className="flex justify-between"><span>{l.label === 'Other' ? 'Hallmarking & certificate' : l.label === 'Metal' ? `Metal${quote.weight ? ` (${quote.weight} g)` : ''}` : l.label}</span><span className="text-obsidian-100 tabular-nums">{inr(l.value)}</span></div>
+            ))}
+            <div className="flex justify-between"><span>GST ({quote.gstPct}%)</span><span className="text-obsidian-100 tabular-nums">{inr(quote.gst)}</span></div>
+            {quantity > 1 && (
+              <div className="flex justify-between pt-3 mt-3 border-t border-obsidian-700/30 font-serif text-base font-semibold">
+                <span className="text-obsidian-50">Total ({quantity} pieces)</span><span className="text-gradient-gold tabular-nums">{inr(quote.total * quantity)}</span>
+              </div>
+            )}
+          </div>
+          <div className="mt-4 pt-4 border-t border-obsidian-700/30 text-[10px] text-obsidian-500 flex items-center gap-2">
+            <Sparkles size={10} className="text-gold-500" />
+            Price follows today's {quote.ratePerGram ? `rate (₹${Math.round(quote.ratePerGram).toLocaleString('en-IN')}/g for this purity)` : 'metal rate'}
+          </div>
+        </>
+      )}
+      {error && <p className="text-xs text-ruby-400 mt-3">{error}</p>}
+    </div>
+  );
+}

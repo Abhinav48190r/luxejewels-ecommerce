@@ -1,0 +1,116 @@
+// Run: node --test tests/
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { defaultMaster } from "../src/pricing/defaults.js";
+import { createEngine, newProductSpec, newComponent, newSetSpec } from "../src/pricing/engine.js";
+
+const M = defaultMaster();
+M.metals[0].rate = 100000; // gold 24K ₹1,00,000 per 10 g → ₹10,000/g for 99.9%
+M.rates.premium = 0;
+M.settings.rounding = "1";
+const E = createEngine(M);
+
+function ring() {
+  const p = newProductSpec(M, "ring");
+  p.metals = { gold: { on: true, purities: ["18K", "14K"], colours: ["Yellow", "Rose"] } };
+  p.wt = { gold: { w: 3, pur: "18K", step: "" } };
+  p.sizes = ["5", "6", "7"]; p.baseSize = "6";
+  return p;
+}
+
+test("metal rate follows purity from one base rate", () => {
+  const r18 = E.pRate("gold", "18K");
+  assert.equal(Math.round(r18.sell), Math.round((10000 * 75) / 99.9));
+});
+
+test("plain 18K ring: metal + making slab + GST, no stones", () => {
+  const r = ring();
+  const q = E.priceProduct(r, { v: "gold:18K", col: "Yellow", sz: "6" });
+  const rate = (10000 * 75) / 99.9;
+  const metal = 3 * rate;
+  assert.equal(Math.round(q.lines.find((l) => l.k === "metal").value), Math.round(metal));
+  // slab: 3 g falls in "upto 5 g → ₹1400/g" = 4200 (> min 1500)
+  assert.equal(q.makingV, 4200);
+  const wast = (metal * 2) / 100;
+  const pre = metal + wast + 4200;
+  assert.equal(q.total, Math.round(pre * 1.03));
+  assert.equal(q.missing, false);
+});
+
+test("size changes weight (+0.25 g per chart step for 18K; 6 → 7 is 2 steps via 6.5)", () => {
+  const r = ring();
+  const a = E.priceProduct(r, { v: "gold:18K", col: "Yellow", sz: "6" });
+  const b = E.priceProduct(r, { v: "gold:18K", col: "Yellow", sz: "7" });
+  assert.equal(b.weight, 3.5);
+  assert.ok(b.total > a.total);
+});
+
+test("other purity converted by alloy density", () => {
+  const r = ring();
+  const q = E.priceProduct(r, { v: "gold:14K", col: "Yellow", sz: "6" });
+  assert.equal(q.weight, Math.round(((3 * 13.4) / 15.6) * 100) / 100);
+});
+
+test("discount only reduces making; margin floor protects the price", () => {
+  const r = ring();
+  // with an 8% floor the discount is trimmed to keep the margin
+  const floored = E.priceProduct(r, { v: "gold:18K", sz: "6" }, { discount: { type: "pct", value: 50 } });
+  assert.ok(floored.discount < 2100);
+  assert.ok(floored.marginPct >= floored.floorPct - 0.01);
+  assert.match(floored.discountNote, /minimum margin/);
+  // without a floor, 50% of the ₹4,200 making is given in full
+  const M2 = defaultMaster(); M2.metals[0].rate = 100000; M2.rates.premium = 0; M2.settings.marginFloor = 0;
+  const E2 = createEngine(M2);
+  const d = E2.priceProduct(r, { v: "gold:18K", sz: "6" }, { discount: { type: "pct", value: 50 } });
+  assert.equal(d.discount, 2100);
+  const huge = E2.priceProduct(r, { v: "gold:18K", sz: "6" }, { discount: { type: "flat", value: 999999 } });
+  assert.ok(huge.discount <= huge.makingV);
+});
+
+test("ring with customer-choice centre stone", () => {
+  const r = ring();
+  r.stones = { has: true, groups: [{ pos: "Centre stone", role: "centre", shape: "Round", mm: 5.2, pcs: 1, setting: "4-prong", price: "choice" }], offer: { lgd: { on: true, clarity: ["VS1"], colour: ["G"], parcel: [], grades: [] } }, natural: { on: false, list: [] } };
+  const opts = E.productOptions(r).stones;
+  assert.equal(opts[0].key, "lgd-VS1-G");
+  const q = E.priceProduct(r, { v: "gold:18K", sz: "6", opt: "lgd-VS1-G" });
+  assert.ok(q.stoneV > 0);
+  assert.equal(q.missing, false);
+});
+
+function hathphool() {
+  const s = newSetSpec();
+  s.metals = { gold: { on: true, purities: ["22K", "18K"], colours: ["Yellow"] } };
+  const med = Object.assign(newComponent(M, "medallion", "Medallion"), { id: "med", wt: { gold: { w: 4, pur: "22K" } }, optional: true, defaultOn: true });
+  const rg = Object.assign(newComponent(M, "ring", "Ring"), { id: "ring", wt: { gold: { w: 1.5, pur: "22K" } }, qty: { min: 1, max: 5, def: 1 }, sizes: ["5", "6", "7"], baseSize: "6" });
+  const ch = Object.assign(newComponent(M, "fingerchain", "Finger chain"), { id: "ch", wt: { gold: { w: 0.8, pur: "22K" } }, follows: "ring", sizes: ["3"], baseSize: "3" });
+  const br = Object.assign(newComponent(M, "bracelet", "Bracelet"), { id: "br", wt: { gold: { w: 5, pur: "22K" } }, sizes: ["6.5", "7", "7.5"], baseSize: "7" });
+  s.components = [med, rg, ch, br];
+  return s;
+}
+
+test("set: chains follow ring count, sizes per ring, optional medallion", () => {
+  const s = hathphool();
+  assert.deepEqual(E.validateSet(s), []);
+  const one = E.priceSet(s, { v: "gold:22K", comps: { ring: { count: 1 } } });
+  const three = E.priceSet(s, { v: "gold:22K", comps: { ring: { count: 3, sizes: ["5", "6", "7"] } } });
+  assert.equal(three.selection.comps.ch.count, 3);
+  assert.deepEqual(three.selection.comps.ring.sizes, ["5", "6", "7"]);
+  assert.ok(three.total > one.total);
+  const noMed = E.priceSet(s, { v: "gold:22K", comps: { ring: { count: 1 }, med: { on: false } } });
+  assert.ok(noMed.total < one.total);
+  assert.equal(noMed.components.find((c) => c.id === "med").included, false);
+});
+
+test("set: count is clamped to min/max", () => {
+  const s = hathphool();
+  const r = E.priceSet(s, { v: "gold:22K", comps: { ring: { count: 99 } } });
+  assert.equal(r.selection.comps.ring.count, 5);
+  const r0 = E.priceSet(s, { v: "gold:22K", comps: { ring: { count: -3 } } });
+  assert.equal(r0.selection.comps.ring.count, 1);
+});
+
+test("set: GST applied once on the whole set", () => {
+  const s = hathphool();
+  const r = E.priceSet(s, { v: "gold:22K" });
+  assert.equal(r.total, Math.round(r.taxable * 1.03));
+});

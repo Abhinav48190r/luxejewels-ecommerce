@@ -3,7 +3,7 @@ import { adminService } from '../../services/adminService';
 import Loader from '../../components/common/Loader';
 import Modal from '../../components/common/Modal';
 import {
-  Search, Truck, Package, CheckCircle, MapPin, RefreshCw, Save
+  Search, Truck, Package, CheckCircle, MapPin, RefreshCw, Save,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 
@@ -19,10 +19,12 @@ const AdminShipping = () => {
     trackingNumber: '',
     trackingCompany: '',
     estimatedDays: 5,
-    note: ''
+    note: '',
   });
 
-  useEffect(() => { loadOrders(); }, [filter]);
+  useEffect(() => {
+    loadOrders();
+  }, [filter]);
 
   const loadOrders = async () => {
     try {
@@ -48,7 +50,7 @@ const AdminShipping = () => {
       trackingNumber: order.trackingNumber || '',
       trackingCompany: order.trackingCompany || '',
       estimatedDays: 5,
-      note: ''
+      note: '',
     });
     setShowModal(true);
   };
@@ -62,7 +64,7 @@ const AdminShipping = () => {
       const response = await adminService.updateOrderStatus(selectedOrder.id, {
         status: 'SHIPPED',
         trackingNumber: form.trackingNumber,
-        trackingCompany: form.trackingCompany
+        trackingCompany: form.trackingCompany,
       });
       if (response.success) {
         toast.success('Order marked as shipped');
@@ -80,7 +82,7 @@ const AdminShipping = () => {
     if (!window.confirm('Mark this order as delivered?')) return;
     try {
       const response = await adminService.updateOrderStatus(order.id, {
-        status: 'DELIVERED'
+        status: 'DELIVERED',
       });
       if (response.success) {
         toast.success('Marked as delivered');
@@ -91,17 +93,18 @@ const AdminShipping = () => {
     }
   };
 
-  const filtered = orders.filter((o) =>
-    !search
-    || o.orderNumber.toLowerCase().includes(search.toLowerCase())
-    || o.user?.email?.toLowerCase().includes(search.toLowerCase())
+  const filtered = orders.filter(
+    (o) =>
+      !search ||
+      o.orderNumber.toLowerCase().includes(search.toLowerCase()) ||
+      o.user?.email?.toLowerCase().includes(search.toLowerCase())
   );
 
   const tabs = [
     { key: 'pending', label: 'To Ship', icon: Package },
     { key: 'packed', label: 'Packed', icon: Package },
     { key: 'shipped', label: 'In Transit', icon: Truck },
-    { key: 'delivered', label: 'Delivered', icon: CheckCircle }
+    { key: 'delivered', label: 'Delivered', icon: CheckCircle },
   ];
 
   return (
@@ -109,35 +112,34 @@ const AdminShipping = () => {
       {/* Header */}
       <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-6 mb-10">
         <div>
-          <p className="text-[11px] font-semibold uppercase tracking-[0.28em] text-gold-500 mb-3">
-            Fulfillment
-          </p>
-          <h1 className="font-serif text-4xl lg:text-5xl font-bold text-ink-900">
-            Shipping
+          <p className="eyebrow mb-3">Fulfillment</p>
+          <h1 className="font-serif text-4xl lg:text-5xl font-bold text-obsidian-50">
+            Ship<span className="text-gradient-gold italic font-normal">ping</span>
           </h1>
-          <p className="text-taupe-500 mt-2">
-            Track and manage order shipments
-          </p>
+          <p className="text-obsidian-400 mt-2">Track and manage order shipments</p>
         </div>
         <button
           onClick={loadOrders}
-          className="group inline-flex items-center gap-2 self-start md:self-auto px-5 py-3 border border-taupe-200 hover:bg-white transition-colors text-xs uppercase tracking-[0.15em] font-semibold"
+          className="group btn-glass self-start md:self-auto"
         >
-          <RefreshCw size={14} className="group-hover:rotate-180 transition-transform duration-500" />
+          <RefreshCw
+            size={14}
+            className="group-hover:rotate-180 transition-transform duration-500"
+          />
           Refresh
         </button>
       </div>
 
       {/* Tabs */}
-      <div className="flex gap-1 mb-6 overflow-x-auto no-scrollbar pb-1">
+      <div className="flex gap-2 mb-6 overflow-x-auto no-scrollbar pb-1">
         {tabs.map((tab) => (
           <button
             key={tab.key}
             onClick={() => setFilter(tab.key)}
-            className={`inline-flex items-center gap-2 px-5 py-2.5 text-[11px] uppercase tracking-[0.15em] font-semibold whitespace-nowrap transition-colors ${
+            className={`inline-flex items-center gap-2 px-5 py-2.5 text-[10px] uppercase tracking-[0.24em] font-semibold whitespace-nowrap rounded-full border transition-all duration-300 ${
               filter === tab.key
-                ? 'bg-ink-900 text-ivory-100'
-                : 'bg-white text-taupe-600 hover:text-ink-900'
+                ? 'bg-gold-400/10 text-gold-300 border-gold-400/40 shadow-gold-glow'
+                : 'bg-white/[0.02] text-obsidian-400 border-white/8 hover:text-obsidian-100 hover:border-white/20'
             }`}
           >
             <tab.icon size={13} />
@@ -147,68 +149,81 @@ const AdminShipping = () => {
       </div>
 
       {/* Search */}
-      <div className="bg-white p-5 mb-6">
+      <div className="glass-panel p-5 mb-6">
         <div className="relative">
-          <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-taupe-400" size={16} />
+          <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-obsidian-500" size={16} />
           <input
             type="text"
             placeholder="Search by order number or customer..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="w-full pl-11 pr-4 py-3 bg-ivory-100 border border-taupe-200 text-sm
-                       focus:outline-none focus:border-gold-500 transition-colors"
+            className="input-glass pl-11"
           />
         </div>
       </div>
 
       {/* Orders */}
       {loading ? (
-        <div className="flex justify-center items-center py-20 bg-white">
+        <div className="flex justify-center items-center py-20 glass-panel">
           <Loader size="lg" />
         </div>
       ) : filtered.length === 0 ? (
-        <div className="bg-white p-16 text-center">
-          <Truck size={48} className="text-taupe-300 mx-auto mb-6" strokeWidth={1.5} />
-          <h2 className="font-serif text-2xl text-ink-900 mb-3">No orders in this stage</h2>
-          <p className="text-taupe-500">Orders will appear here as they move through fulfillment.</p>
+        <div className="glass-panel p-16 text-center">
+          <div className="relative mb-6 inline-block">
+            <div className="absolute inset-0 rounded-full bg-gold-400/20 blur-2xl" />
+            <div className="relative w-20 h-20 rounded-full bg-gradient-to-br from-gold-500/15 to-gold-700/5 border border-gold-400/25 flex items-center justify-center shadow-gold-glow">
+              <Truck size={32} className="text-gold-400" strokeWidth={1.5} />
+            </div>
+          </div>
+          <h2 className="font-serif text-2xl text-obsidian-50 mb-3">
+            No orders in this stage
+          </h2>
+          <p className="text-obsidian-400">
+            Orders will appear here as they move through fulfillment.
+          </p>
         </div>
       ) : (
         <div className="space-y-4">
           {filtered.map((order) => {
-            const shipping = typeof order.shippingAddress === 'string'
-              ? JSON.parse(order.shippingAddress)
-              : order.shippingAddress;
+            const shipping =
+              typeof order.shippingAddress === 'string'
+                ? JSON.parse(order.shippingAddress)
+                : order.shippingAddress;
 
             return (
-              <div key={order.id} className="bg-white p-6 hover:shadow-lux-sm transition-shadow">
+              <div key={order.id} className="glass-card p-6">
                 <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-5">
                   {/* Info */}
                   <div className="flex items-start gap-4 flex-1">
-                    <div className="w-12 h-12 bg-ivory-200 flex items-center justify-center flex-shrink-0">
-                      <Truck size={18} className="text-taupe-500" strokeWidth={1.5} />
+                    <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-gold-500/20 to-gold-700/10 border border-gold-400/30 flex items-center justify-center flex-shrink-0">
+                      <Truck size={18} className="text-gold-400" strokeWidth={1.5} />
                     </div>
-                    <div>
-                      <div className="flex items-center gap-3 mb-1">
-                        <code className="font-mono text-sm text-ink-900">
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-3 mb-1 flex-wrap">
+                        <code className="font-mono text-sm text-obsidian-100">
                           {order.orderNumber}
                         </code>
-                        <span className={`text-[10px] uppercase tracking-[0.15em] font-semibold ${
-                          order.status === 'DELIVERED' ? 'text-sage-600' :
-                          order.status === 'SHIPPED' ? 'text-gold-600' :
-                          'text-taupe-500'
-                        }`}>
+                        <span
+                          className={
+                            order.status === 'DELIVERED'
+                              ? 'badge-jade'
+                              : order.status === 'SHIPPED'
+                              ? 'badge-gold'
+                              : 'badge-gold'
+                          }
+                        >
                           {order.status}
                         </span>
                       </div>
-                      <p className="text-sm text-taupe-600">{order.user?.name}</p>
+                      <p className="text-sm text-obsidian-300">{order.user?.name}</p>
                       {shipping && (
-                        <p className="text-xs text-taupe-500 flex items-center gap-1.5 mt-1.5">
+                        <p className="text-xs text-obsidian-500 flex items-center gap-1.5 mt-1.5">
                           <MapPin size={11} />
                           {shipping.city}, {shipping.state}
                         </p>
                       )}
                       {order.trackingNumber && (
-                        <p className="text-[10px] font-mono text-taupe-500 mt-2">
+                        <p className="text-[10px] font-mono text-gold-400/80 mt-2">
                           Tracking: {order.trackingNumber}
                         </p>
                       )}
@@ -216,17 +231,17 @@ const AdminShipping = () => {
                   </div>
 
                   {/* Actions */}
-                  <div className="flex gap-3">
+                  <div className="flex gap-3 flex-wrap">
                     <button
                       onClick={() => openShipModal(order)}
-                      className="btn btn-primary text-xs px-5 py-2.5"
+                      className="btn-liquid-gold !text-xs !px-5 !py-2.5"
                     >
                       {order.status === 'SHIPPED' ? 'Update Tracking' : 'Mark Shipped'}
                     </button>
                     {order.status === 'SHIPPED' && (
                       <button
                         onClick={() => handleMarkDelivered(order)}
-                        className="btn btn-outline text-xs px-5 py-2.5"
+                        className="btn-glass !text-xs !px-5 !py-2.5"
                       >
                         <CheckCircle size={13} />
                         Delivered
@@ -249,56 +264,64 @@ const AdminShipping = () => {
       >
         {selectedOrder && (
           <div className="space-y-6">
-            <div className="bg-ivory-100 p-5">
-              <p className="text-sm font-medium text-ink-900">
+            <div className="glass-card p-5">
+              <p className="text-sm font-medium text-obsidian-50">
                 Order {selectedOrder.orderNumber}
               </p>
-              <p className="text-xs text-taupe-500 mt-1">
+              <p className="text-xs text-obsidian-400 mt-1">
                 Customer: {selectedOrder.user?.name}
               </p>
             </div>
 
             <div>
-              <label className="label-lux">Tracking Number *</label>
+              <label className="block text-[10px] font-semibold uppercase tracking-[0.24em] text-gold-400/80 mb-2">
+                Tracking Number *
+              </label>
               <input
                 type="text"
                 value={form.trackingNumber}
                 onChange={(e) => setForm({ ...form, trackingNumber: e.target.value })}
                 placeholder="e.g., BLUEDART12345678"
-                className="input-lux font-mono"
+                className="input-glass font-mono"
               />
             </div>
 
             <div>
-              <label className="label-lux">Courier Company</label>
+              <label className="block text-[10px] font-semibold uppercase tracking-[0.24em] text-gold-400/80 mb-2">
+                Courier Company
+              </label>
               <input
                 type="text"
                 value={form.trackingCompany}
-                onChange={(e) => setForm({ ...form, trackingCompany: e.target.value })}
+                onChange={(e) =>
+                  setForm({ ...form, trackingCompany: e.target.value })
+                }
                 placeholder="e.g., BlueDart, DTDC, Delhivery"
-                className="input-lux"
+                className="input-glass"
               />
             </div>
 
             <div>
-              <label className="label-lux">Estimated Delivery (days)</label>
+              <label className="block text-[10px] font-semibold uppercase tracking-[0.24em] text-gold-400/80 mb-2">
+                Estimated Delivery (days)
+              </label>
               <input
                 type="number"
                 value={form.estimatedDays}
                 onChange={(e) => setForm({ ...form, estimatedDays: e.target.value })}
                 min="1"
-                className="input-lux"
+                className="input-glass tabular-nums"
               />
             </div>
 
-            <div className="flex justify-end gap-3 pt-6 border-t border-taupe-200">
-              <button onClick={() => setShowModal(false)} className="btn btn-outline">
+            <div className="flex justify-end gap-3 pt-6 border-t border-white/5">
+              <button onClick={() => setShowModal(false)} className="btn-glass">
                 Cancel
               </button>
               <button
                 onClick={handleShip}
                 disabled={saving}
-                className="btn btn-primary"
+                className="btn-liquid-gold"
               >
                 <Save size={14} />
                 {saving ? 'Saving...' : 'Mark as Shipped'}

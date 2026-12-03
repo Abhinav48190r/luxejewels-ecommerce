@@ -6,7 +6,6 @@ class OrderController {
   // CUSTOMER METHODS
   // ============================================
 
-  // Create a new order
   async createOrder(req, res, next) {
     try {
       const order = await orderService.createOrder(req.user.id, req.body);
@@ -16,7 +15,6 @@ class OrderController {
     }
   }
 
-  // Get logged-in user's orders
   async getMyOrders(req, res, next) {
     try {
       const page = parseInt(req.query.page) || 1;
@@ -37,10 +35,8 @@ class OrderController {
     }
   }
 
-  // Cancel own order
   async cancelMyOrder(req, res, next) {
     try {
-      // Verify order belongs to user
       const order = await orderService.getOrderById(req.user.id, req.params.id);
 
       if (!order) {
@@ -64,7 +60,6 @@ class OrderController {
     }
   }
 
-  // Get single order by ID
   async getOrderById(req, res, next) {
     try {
       const order = await orderService.getOrderById(req.user.id, req.params.id);
@@ -78,7 +73,6 @@ class OrderController {
   // ADMIN METHODS
   // ============================================
 
-  // Get all orders (admin)
   async getAllOrders(req, res, next) {
     try {
       const result = await orderService.getAllOrders(req.query);
@@ -93,7 +87,16 @@ class OrderController {
     }
   }
 
-  // Update order status (admin)
+  // 🆕 Get single order by ID — ADMIN (no user scope filter)
+  async getOrderByIdAdmin(req, res, next) {
+    try {
+      const order = await orderService.getOrderByIdAdmin(req.params.id);
+      sendSuccess(res, "Order retrieved successfully", order);
+    } catch (error) {
+      next(error);
+    }
+  }
+
   async updateOrderStatus(req, res, next) {
     try {
       const { status, paymentStatus } = req.body;
@@ -108,7 +111,6 @@ class OrderController {
     }
   }
 
-  // Cancel order (admin)
   async cancelOrder(req, res, next) {
     try {
       const order = await orderService.cancelOrder(req.params.id);

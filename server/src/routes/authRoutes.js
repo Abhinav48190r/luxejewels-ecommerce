@@ -18,6 +18,7 @@ const router = Router();
 // Public routes
 router.post("/register", validate(registerSchema), authController.register);
 router.post("/login", validate(loginSchema), authController.login);
+router.post("/admin/login", validate(loginSchema), authController.adminLogin);
 
 // Protected routes
 router.use(requireAuth);

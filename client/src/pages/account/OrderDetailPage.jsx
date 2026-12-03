@@ -6,9 +6,13 @@ import ErrorState from '../../components/common/ErrorState';
 import Breadcrumb from '../../components/common/Breadcrumb';
 import {
   ArrowLeft, Package, MapPin, CreditCard, Check, Truck,
-  Printer, XCircle, Clock
+  Printer, XCircle, Clock, ChevronDown, ChevronUp, Layers, Sparkles, Info,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
+import { useAuth } from '../../context/AuthContext';
+import { payForOrder } from '../../utils/razorpay';
+import { inr, ORDER_STATUS, PAYMENT_STATUS } from '../../utils/format';
+import { uploadService } from '../../services/uploadService';
 
 const OrderDetailPage = () => {
   const { id } = useParams();
@@ -17,6 +21,9 @@ const OrderDetailPage = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [cancelling, setCancelling] = useState(false);
+  const [expandedItems, setExpandedItems] = useState({});
+  const [paying, setPaying] = useState(false);
+  const { user } = useAuth();
 
   useEffect(() => {
     loadOrder();
@@ -53,6 +60,22 @@ const OrderDetailPage = () => {
     }
   };
 
+  const handlePayNow = async () => {
+    setPaying(true);
+    const shippingAddr = typeof order.shippingAddress === 'string' ? JSON.parse(order.shippingAddress) : order.shippingAddress;
+    const r = await payForOrder({ orderId: order.id, user, address: shippingAddr });
+    setPaying(false);
+    if (r.status === 'paid') {
+      toast.success('Payment successful!');
+      navigate(`/order-success/${order.id}`);
+    } else if (r.status === 'failed') {
+      toast.error(r.message || 'Payment failed');
+    }
+  };
+
+  const toggleItem = (itemId) =>
+    setExpandedItems((prev) => ({ ...prev, [itemId]: !prev[itemId] }));
+
   if (loading) {
     return (
       <div className="flex justify-center items-center min-h-[70vh]">
@@ -69,35 +92,48 @@ const OrderDetailPage = () => {
     );
   }
 
-  const shipping = typeof order.shippingAddress === 'string'
-    ? JSON.parse(order.shippingAddress)
-    : order.shippingAddress;
+  const shipping =
+    typeof order.shippingAddress === 'string'
+      ? JSON.parse(order.shippingAddress)
+      : order.shippingAddress;
 
   const steps = [
     { key: 'PENDING', label: 'Placed', icon: Clock },
     { key: 'CONFIRMED', label: 'Confirmed', icon: Check },
     { key: 'PROCESSING', label: 'Processing', icon: Package },
     { key: 'SHIPPED', label: 'Shipped', icon: Truck },
-    { key: 'DELIVERED', label: 'Delivered', icon: Check }
+    { key: 'DELIVERED', label: 'Delivered', icon: Check },
   ];
 
-  const stepIndex = {
-    PENDING: 0, CONFIRMED: 1, PROCESSING: 2, PACKED: 2,
-    SHIPPED: 3, DELIVERED: 4
-  }[order.status] ?? 0;
+  const stepIndex =
+    {
+      PENDING: 0,
+      CONFIRMED: 1,
+      PROCESSING: 2,
+      PACKED: 2,
+      SHIPPED: 3,
+      DELIVERED: 4,
+    }[order.status] ?? 0;
 
   const currentStep = stepIndex;
   const isCancelled = ['CANCELLED', 'REFUNDED'].includes(order.status);
   const canCancel = ['PENDING', 'CONFIRMED'].includes(order.status);
 
+  const awaitingPayment = order.status === 'PENDING' && order.paymentStatus !== 'PAID' && order.paymentMethod !== 'COD';
+
   return (
-    <div className="bg-ivory-100 min-h-screen">
-      <div className="container-lux py-8 lg:py-12">
+    <div className="min-h-screen relative">
+      <div
+        className="glow-orb w-[500px] h-[500px] bg-gold-500/8 -top-40 -left-40"
+        aria-hidden="true"
+      />
+
+      <div className="container-lux py-8 lg:py-12 relative">
         <Breadcrumb
           items={[
             { label: 'Home', link: '/' },
             { label: 'Orders', link: '/account/orders' },
-            { label: order.orderNumber }
+            { label: order.orderNumber },
           ]}
         />
 
@@ -106,20 +142,24 @@ const OrderDetailPage = () => {
           <div>
             <button
               onClick={() => navigate('/account/orders')}
-              className="group inline-flex items-center gap-2 text-[11px] uppercase tracking-[0.2em] font-semibold text-taupe-500 hover:text-ink-900 transition-colors mb-4"
+              className="group inline-flex items-center gap-2 text-[10px] uppercase tracking-[0.24em] font-semibold text-obsidian-400 hover:text-gold-500 transition-colors mb-4"
             >
-              <ArrowLeft size={12} className="group-hover:-translate-x-1 transition-transform" />
+              <ArrowLeft
+                size={12}
+                className="group-hover:-translate-x-1 transition-transform"
+              />
               Back to Orders
             </button>
-            <p className="text-[11px] font-semibold uppercase tracking-[0.28em] text-gold-500 mb-3">
-              Order Details
-            </p>
-            <h1 className="font-serif text-3xl md:text-4xl lg:text-5xl font-bold text-ink-900 font-mono">
+            <p className="eyebrow mb-3">Order Details</p>
+            <h1 className="font-serif text-3xl md:text-4xl lg:text-5xl font-bold text-obsidian-50 font-mono">
               {order.orderNumber}
             </h1>
-            <p className="text-taupe-500 mt-3">
-              Placed on {new Date(order.createdAt).toLocaleDateString('en-IN', {
-                day: 'numeric', month: 'long', year: 'numeric'
+            <p className="text-obsidian-400 mt-3">
+              Placed on{' '}
+              {new Date(order.createdAt).toLocaleDateString('en-IN', {
+                day: 'numeric',
+                month: 'long',
+                year: 'numeric',
               })}
             </p>
           </div>
@@ -127,7 +167,7 @@ const OrderDetailPage = () => {
           <div className="flex gap-3 self-start md:self-auto">
             <button
               onClick={() => window.print()}
-              className="btn btn-outline text-xs px-5 py-3"
+              className="btn-glass !py-3 !px-5 !text-xs"
             >
               <Printer size={14} />
               Print
@@ -136,7 +176,7 @@ const OrderDetailPage = () => {
               <button
                 onClick={handleCancel}
                 disabled={cancelling}
-                className="px-5 py-3 text-xs uppercase tracking-[0.15em] font-semibold text-blush-500 hover:bg-blush-100/40 transition-colors"
+                className="px-5 py-3 text-[10px] uppercase tracking-[0.2em] font-semibold text-ruby-400 hover:bg-ruby-500/10 rounded-full border border-ruby-400/30 hover:border-ruby-400/60 transition-all disabled:opacity-50"
               >
                 {cancelling ? 'Cancelling...' : 'Cancel Order'}
               </button>
@@ -144,46 +184,75 @@ const OrderDetailPage = () => {
           </div>
         </div>
 
-        {/* ==========================================
-            TIMELINE
-        ========================================== */}
+        {awaitingPayment && (
+          <div className="glass-card p-6 mb-8 border-l-2 !border-l-amber-400 flex flex-col sm:flex-row sm:items-center gap-4" role="status">
+            <CreditCard size={22} className="text-amber-500 flex-shrink-0" strokeWidth={1.75} />
+            <div className="flex-1">
+              <p className="font-serif text-lg text-obsidian-50 mb-1">Payment not completed</p>
+              <p className="text-sm text-obsidian-300">Your order is saved. Complete the payment of {inr(order.total)} and we'll start crafting it right away.</p>
+            </div>
+            <button type="button" onClick={handlePayNow} disabled={paying} className="btn-liquid-gold justify-center !py-3 disabled:opacity-60">
+              {paying ? 'Opening payment…' : `Pay ${inr(order.total)}`}
+            </button>
+          </div>
+        )}
+
+        {/* Timeline */}
         {!isCancelled && (
-          <div className="bg-white p-8 lg:p-10 mb-8">
-            <div className="flex items-center justify-between mb-8">
-              <h2 className="font-serif text-xl text-ink-900">Order Progress</h2>
+          <div className="glass-panel p-8 lg:p-10 mb-8 relative overflow-hidden">
+            <div className="absolute top-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-gold-400/50 to-transparent" />
+
+            <div className="flex items-center justify-between mb-8 flex-wrap gap-3">
+              <h2 className="font-serif text-xl text-obsidian-50">
+                Order{' '}
+                <span className="text-gradient-gold italic font-normal">
+                  Progress
+                </span>
+              </h2>
               {order.trackingNumber && (
-                <p className="text-xs text-taupe-500">
-                  Tracking: <span className="font-mono text-ink-800">{order.trackingNumber}</span>
+                <p className="text-xs text-obsidian-400">
+                  Tracking:{' '}
+                  <span className="font-mono text-obsidian-100">
+                    {order.trackingNumber}
+                  </span>
                 </p>
               )}
             </div>
 
             <div className="relative">
-              {/* Progress bar */}
-              <div className="absolute top-6 left-6 right-6 h-px bg-taupe-200">
+              <div className="absolute top-6 left-6 right-6 h-px bg-obsidian-700/40 hidden md:block">
                 <div
-                  className="h-full bg-gold-500 transition-all duration-700"
-                  style={{ width: `${(currentStep / (steps.length - 1)) * 100}%` }}
+                  className="h-full bg-gradient-to-r from-gold-600 to-gold-400 transition-all duration-700 shadow-gold-glow"
+                  style={{
+                    width: `${(currentStep / (steps.length - 1)) * 100}%`,
+                  }}
                 />
               </div>
 
-              <div className="relative flex justify-between">
+              <div className="relative flex justify-between flex-wrap gap-y-6">
                 {steps.map((step, i) => {
                   const isDone = i <= currentStep;
                   const isCurrent = i === currentStep;
                   const Icon = step.icon;
                   return (
-                    <div key={step.key} className="flex flex-col items-center">
-                      <div className={`w-12 h-12 rounded-full flex items-center justify-center relative z-10 transition-all ${
-                        isDone
-                          ? 'bg-gold-500 text-white'
-                          : 'bg-white border-2 border-taupe-200 text-taupe-300'
-                      } ${isCurrent ? 'ring-4 ring-gold-100' : ''}`}>
+                    <div
+                      key={step.key}
+                      className="flex flex-col items-center min-w-[60px]"
+                    >
+                      <div
+                        className={`w-12 h-12 rounded-full flex items-center justify-center relative z-10 transition-all duration-500 ${
+                          isDone
+                            ? 'bg-gradient-to-br from-gold-300 to-gold-600 text-[#0A0A0A] shadow-gold-glow'
+                            : 'bg-obsidian-700/30 border-2 border-obsidian-700/50 text-obsidian-500'
+                        } ${isCurrent ? 'ring-4 ring-gold-400/20 scale-110' : ''}`}
+                      >
                         <Icon size={18} strokeWidth={1.75} />
                       </div>
-                      <p className={`mt-3 text-[10px] uppercase tracking-[0.15em] font-semibold text-center ${
-                        isDone ? 'text-ink-900' : 'text-taupe-400'
-                      }`}>
+                      <p
+                        className={`mt-3 text-[10px] uppercase tracking-[0.2em] font-semibold text-center ${
+                          isDone ? 'text-gold-500' : 'text-obsidian-500'
+                        }`}
+                      >
                         {step.label}
                       </p>
                     </div>
@@ -193,24 +262,17 @@ const OrderDetailPage = () => {
             </div>
 
             {order.estimatedDelivery && order.status !== 'DELIVERED' && (
-              <div className="mt-8 pt-8 border-t border-taupe-100 flex items-center gap-3">
-                <Truck size={16} className="text-gold-500" />
-                <p className="text-sm text-taupe-600">
-                  <span className="text-ink-900 font-medium">Estimated delivery:</span>{' '}
+              <div className="mt-8 pt-8 border-t border-obsidian-700/30 flex items-center gap-3">
+                <Truck size={16} className="text-gold-400" />
+                <p className="text-sm text-obsidian-300">
+                  <span className="text-obsidian-100 font-medium">
+                    Estimated delivery:
+                  </span>{' '}
                   {new Date(order.estimatedDelivery).toLocaleDateString('en-IN', {
-                    weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'
-                  })}
-                </p>
-              </div>
-            )}
-
-            {order.status === 'DELIVERED' && order.deliveredAt && (
-              <div className="mt-8 pt-8 border-t border-taupe-100 flex items-center gap-3">
-                <Check size={16} className="text-sage-500" />
-                <p className="text-sm text-taupe-600">
-                  <span className="text-ink-900 font-medium">Delivered on</span>{' '}
-                  {new Date(order.deliveredAt).toLocaleDateString('en-IN', {
-                    weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'
+                    weekday: 'long',
+                    day: 'numeric',
+                    month: 'long',
+                    year: 'numeric',
                   })}
                 </p>
               </div>
@@ -218,85 +280,245 @@ const OrderDetailPage = () => {
           </div>
         )}
 
-        {/* Cancelled banner */}
         {isCancelled && (
-          <div className="bg-blush-100/60 border-l-2 border-blush-400 p-6 mb-8 flex items-start gap-4">
-            <XCircle size={22} className="text-blush-500 flex-shrink-0 mt-0.5" strokeWidth={1.75} />
+          <div className="glass-card p-6 mb-8 border-l-2 !border-l-ruby-400 flex items-start gap-4">
+            <XCircle
+              size={22}
+              className="text-ruby-400 flex-shrink-0 mt-0.5"
+              strokeWidth={1.75}
+            />
             <div>
-              <p className="font-serif text-lg text-ink-900 mb-1">
-                Order {order.status.toLowerCase()}
+              <p className="font-serif text-lg text-obsidian-50 mb-1">
+                {ORDER_STATUS[order.status]?.label || order.status}
               </p>
-              <p className="text-sm text-taupe-600">
+              <p className="text-sm text-obsidian-300">
                 {order.paymentStatus === 'REFUNDED'
-                  ? 'A refund has been processed to your original payment method.'
-                  : 'This order has been cancelled.'}
+                  ? 'A refund has been processed to your original payment method. It usually reaches your account in 5–7 working days.'
+                  : order.paymentStatus === 'PAID'
+                    ? 'This order has been cancelled. Your refund is being reviewed and will be sent to your original payment method shortly.'
+                    : 'This order has been cancelled.'}
               </p>
             </div>
           </div>
         )}
 
-        {/* ==========================================
-            MAIN CONTENT
-        ========================================== */}
+        {/* Main content */}
         <div className="grid lg:grid-cols-3 gap-6">
-          {/* LEFT: Items + Timeline history */}
+          {/* Left: Items + History */}
           <div className="lg:col-span-2 space-y-6">
-            {/* Items */}
-            <div className="bg-white">
-              <div className="p-6 border-b border-taupe-100">
-                <h2 className="font-serif text-xl text-ink-900">
-                  Items ({order.orderItems?.length || 0})
+            {/* Items with breakdown */}
+            <div className="glass-panel overflow-hidden">
+              <div className="p-6 border-b border-obsidian-700/30">
+                <h2 className="font-serif text-xl text-obsidian-50">
+                  Items{' '}
+                  <span className="text-gradient-gold italic font-normal">
+                    ({order.orderItems?.length || 0})
+                  </span>
                 </h2>
               </div>
-              <div className="divide-y divide-taupe-100">
-                {order.orderItems?.map((item) => (
-                  <div key={item.id} className="p-6 flex items-center gap-4">
-                    <div className="w-16 h-16 bg-ivory-200 flex items-center justify-center flex-shrink-0">
-                      <Package size={22} className="text-taupe-400" strokeWidth={1.5} />
-                    </div>
-                    <div className="flex-1 min-w-0">
-                      <p className="font-medium text-ink-900">{item.productName}</p>
-                      {item.variantSku && (
-                        <p className="text-[10px] font-mono uppercase text-taupe-500 mt-1">
-                          SKU: {item.variantSku}
+
+              <div className="divide-y divide-obsidian-700/30">
+                {order.orderItems?.map((item) => {
+                  const bd = item.priceBreakdown || {};
+                  const isKit = item.itemType === 'KIT_PARENT';
+                  const snapshot = item.kitSnapshot || {};
+                  const componentBreakdowns = snapshot.componentBreakdowns || [];
+                  const expanded = expandedItems[item.id];
+
+                  return (
+                    <div key={item.id}>
+                      <div className="p-6 flex items-center gap-4">
+                        <div className="w-16 h-16 rounded-xl bg-obsidian-700/20 border border-obsidian-700/40 flex items-center justify-center flex-shrink-0 overflow-hidden">
+                          {(isKit ? item.kit?.images?.[0]?.url : item.product?.images?.[0]?.url) ? (
+                            <img src={uploadService.getOptimizedUrl(isKit ? item.kit.images[0].url : item.product.images[0].url, 160)} alt="" loading="lazy" className="w-full h-full object-cover" />
+                          ) : isKit ? (
+                            <Layers
+                              size={22}
+                              className="text-gold-400"
+                              strokeWidth={1.5}
+                            />
+                          ) : (
+                            <Package
+                              size={22}
+                              className="text-gold-400/70"
+                              strokeWidth={1.5}
+                            />
+                          )}
+                        </div>
+                        <div className="flex-1 min-w-0">
+                          <p className="font-medium text-obsidian-100">
+                            {item.productName}
+                          </p>
+                          {item.variantSku && (
+                            <p className="text-[10px] font-mono uppercase text-obsidian-500 mt-1">
+                              SKU: {item.variantSku}
+                            </p>
+                          )}
+                          {(item.kitSnapshot?.configLabel || item.priceBreakdown?.snapshot?.configLabel) && (
+                            <p className="text-xs text-obsidian-300 mt-1 leading-relaxed">
+                              {item.kitSnapshot?.configLabel || item.priceBreakdown?.snapshot?.configLabel}
+                            </p>
+                          )}
+                          <p className="text-xs text-obsidian-500 mt-1.5 tabular-nums">
+                            Qty {item.quantity} × {inr(item.price)}
+                          </p>
+                          {isKit && snapshot.componentCount && (
+                            <p className="text-[10px] text-gold-500 mt-1 flex items-center gap-1">
+                              <Sparkles size={10} /> {snapshot.componentCount} pieces
+                            </p>
+                          )}
+                        </div>
+                        <p className="font-serif text-lg text-gradient-gold whitespace-nowrap tabular-nums">
+                          {inr(item.total)}
                         </p>
+                      </div>
+
+                      {/* Breakdown toggle */}
+                      {(bd.metal != null || componentBreakdowns.length > 0) && (
+                        <div className="px-6 pb-4">
+                          <button
+                            onClick={() => toggleItem(item.id)}
+                            className="inline-flex items-center gap-1.5 text-[10px] uppercase tracking-[0.15em] text-gold-500 hover:text-gold-400 transition-colors"
+                          >
+                            <Info size={11} />
+                            {expanded ? 'Hide' : 'Show'} breakdown
+                            {expanded ? (
+                              <ChevronUp size={11} />
+                            ) : (
+                              <ChevronDown size={11} />
+                            )}
+                          </button>
+
+                          {expanded && (
+                            <div className="mt-3 p-4 rounded-xl bg-white/[0.02] border border-white/5 space-y-2 text-sm">
+                              {bd.metal > 0 && (
+                                <Row label="Metal" value={bd.metal} />
+                              )}
+                              {bd.wastage > 0 && (
+                                <Row label="Wastage" value={bd.wastage} />
+                              )}
+                              {bd.making > 0 && (
+                                <Row label="Making charges" value={bd.making} />
+                              )}
+                              {bd.stones > 0 && (
+                                <Row label="Stones" value={bd.stones} />
+                              )}
+                              {bd.hallmarking > 0 && (
+                                <Row
+                                  label="Other charges"
+                                  value={bd.hallmarking}
+                                />
+                              )}
+                              <div className="flex justify-between pt-2 mt-2 border-t border-white/10 font-medium">
+                                <span className="text-obsidian-300">
+                                  Subtotal
+                                </span>
+                                <span className="text-obsidian-50 tabular-nums">
+                                  {inr(bd.subtotal)}
+                                </span>
+                              </div>
+                              {bd.discount > 0 && (
+                                <Row
+                                  label="Discount"
+                                  value={-bd.discount}
+                                  green
+                                />
+                              )}
+                              {bd.gst > 0 && (
+                                <Row label="GST (3%)" value={bd.gst} />
+                              )}
+                              <div className="flex justify-between pt-2 mt-2 border-t border-gold-400/20 font-serif text-base">
+                                <span className="text-obsidian-50">
+                                  Item total
+                                </span>
+                                <span className="text-gradient-gold font-semibold tabular-nums">
+                                  {inr(bd.lineTotal || bd.unitTotal)}
+                                </span>
+                              </div>
+
+                              {/* Kit components */}
+                              {isKit && componentBreakdowns.length > 0 && (
+                                <div className="pt-3 mt-3 border-t border-white/10">
+                                  <p className="text-[10px] uppercase tracking-[0.15em] text-gold-500/80 mb-2 flex items-center gap-1.5">
+                                    <Sparkles size={10} /> Components
+                                  </p>
+                                  <div className="space-y-1.5">
+                                    {componentBreakdowns.map((c, i) => (
+                                      <div
+                                        key={c.id || i}
+                                        className="flex items-center gap-2 text-xs p-2 rounded bg-white/[0.02]"
+                                      >
+                                        <div className="flex-1 min-w-0">
+                                          <p className="text-obsidian-100 truncate">
+                                            {c.name}
+                                          </p>
+                                          <p className="text-[10px] text-obsidian-500">
+                                            {c.role}
+                                            {c.componentSize &&
+                                              ` · ${c.componentSize}`}
+                                          </p>
+                                        </div>
+                                        <span className="text-obsidian-200 tabular-nums whitespace-nowrap">
+                                          {inr(c.lineTotal || c.subtotal)}
+                                        </span>
+                                      </div>
+                                    ))}
+                                  </div>
+                                </div>
+                              )}
+                            </div>
+                          )}
+                        </div>
                       )}
-                      <p className="text-xs text-taupe-500 mt-1.5">
-                        Qty {item.quantity} × ₹{parseFloat(item.price).toLocaleString('en-IN')}
-                      </p>
                     </div>
-                    <p className="font-serif text-lg text-ink-900 whitespace-nowrap">
-                      ₹{parseFloat(item.total).toLocaleString('en-IN')}
-                    </p>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             </div>
 
-            {/* Order history */}
+            {/* Order timeline */}
             {order.statusHistory?.length > 0 && (
-              <div className="bg-white">
-                <div className="p-6 border-b border-taupe-100">
-                  <h2 className="font-serif text-xl text-ink-900">Order Timeline</h2>
+              <div className="glass-panel overflow-hidden">
+                <div className="p-6 border-b border-obsidian-700/30">
+                  <h2 className="font-serif text-xl text-obsidian-50">
+                    Order{' '}
+                    <span className="text-gradient-gold italic font-normal">
+                      Timeline
+                    </span>
+                  </h2>
                 </div>
                 <div className="p-6">
                   <div className="relative pl-6">
-                    <div className="absolute top-2 left-[7px] bottom-2 w-px bg-taupe-200" />
+                    <div className="absolute top-2 left-[7px] bottom-2 w-px bg-gradient-to-b from-gold-400/50 to-transparent" />
                     <div className="space-y-6">
                       {order.statusHistory.map((history, i) => (
                         <div key={history.id} className="relative">
-                          <div className={`absolute -left-6 top-1 w-3.5 h-3.5 rounded-full border-2 ${
-                            i === 0 ? 'border-gold-500 bg-gold-500' : 'border-taupe-300 bg-white'
-                          }`} />
-                          <p className="font-medium text-ink-900 text-sm">{history.status}</p>
+                          <div
+                            className={`absolute -left-6 top-1 w-3.5 h-3.5 rounded-full border-2 ${
+                              i === 0
+                                ? 'border-gold-400 bg-gold-400 shadow-gold-glow'
+                                : 'border-obsidian-600 bg-obsidian-900'
+                            }`}
+                          />
+                          <p className="font-medium text-obsidian-50 text-sm">
+                            {history.status}
+                          </p>
                           {history.note && (
-                            <p className="text-xs text-taupe-500 mt-0.5">{history.note}</p>
+                            <p className="text-xs text-obsidian-400 mt-0.5">
+                              {history.note}
+                            </p>
                           )}
-                          <p className="text-[10px] uppercase tracking-[0.15em] text-taupe-400 mt-1.5">
-                            {new Date(history.createdAt).toLocaleString('en-IN', {
-                              day: 'numeric', month: 'short', year: 'numeric',
-                              hour: '2-digit', minute: '2-digit'
-                            })}
+                          <p className="text-[10px] uppercase tracking-[0.2em] text-obsidian-500 mt-1.5">
+                            {new Date(history.createdAt).toLocaleString(
+                              'en-IN',
+                              {
+                                day: 'numeric',
+                                month: 'short',
+                                year: 'numeric',
+                                hour: '2-digit',
+                                minute: '2-digit',
+                              },
+                            )}
                           </p>
                         </div>
                       ))}
@@ -307,25 +529,29 @@ const OrderDetailPage = () => {
             )}
           </div>
 
-          {/* RIGHT: Summary */}
+          {/* Right: Summary */}
           <div className="space-y-6">
             {/* Shipping */}
-            <div className="bg-white p-6">
+            <div className="glass-panel p-6">
               <div className="flex items-center gap-3 mb-4">
-                <MapPin size={16} className="text-gold-500" strokeWidth={1.75} />
-                <h3 className="text-[11px] uppercase tracking-[0.2em] font-semibold text-taupe-500">
+                <MapPin size={16} className="text-gold-400" strokeWidth={1.75} />
+                <h3 className="text-[10px] uppercase tracking-[0.24em] font-semibold text-gold-500/80">
                   Shipping Address
                 </h3>
               </div>
               {shipping && (
-                <div className="text-sm text-taupe-600 space-y-0.5 leading-relaxed">
-                  <p className="font-medium text-ink-900">{shipping.fullName}</p>
+                <div className="text-sm text-obsidian-300 space-y-0.5 leading-relaxed">
+                  <p className="font-medium text-obsidian-50">
+                    {shipping.fullName}
+                  </p>
                   <p>{shipping.addressLine1}</p>
                   {shipping.addressLine2 && <p>{shipping.addressLine2}</p>}
-                  <p>{shipping.city}, {shipping.state} {shipping.postalCode}</p>
+                  <p>
+                    {shipping.city}, {shipping.state} {shipping.postalCode}
+                  </p>
                   <p>{shipping.country}</p>
                   {shipping.phone && (
-                    <p className="text-xs text-taupe-500 pt-2 mt-2 border-t border-taupe-100">
+                    <p className="text-xs text-obsidian-500 pt-2 mt-2 border-t border-obsidian-700/30">
                       {shipping.phone}
                     </p>
                   )}
@@ -334,78 +560,111 @@ const OrderDetailPage = () => {
             </div>
 
             {/* Payment Summary */}
-            <div className="bg-white p-6">
+            <div className="glass-panel p-6">
               <div className="flex items-center gap-3 mb-4">
-                <CreditCard size={16} className="text-gold-500" strokeWidth={1.75} />
-                <h3 className="text-[11px] uppercase tracking-[0.2em] font-semibold text-taupe-500">
+                <CreditCard
+                  size={16}
+                  className="text-gold-400"
+                  strokeWidth={1.75}
+                />
+                <h3 className="text-[10px] uppercase tracking-[0.24em] font-semibold text-gold-500/80">
                   Payment Summary
                 </h3>
               </div>
 
               <div className="space-y-2.5 text-sm">
-                <div className="flex justify-between">
-                  <span className="text-taupe-500">Subtotal</span>
-                  <span className="text-ink-900">₹{parseFloat(order.subtotal).toLocaleString('en-IN')}</span>
-                </div>
+                {parseFloat(order.metalValue || 0) > 0 && (
+                  <Row label="Metal value" value={order.metalValue} />
+                )}
                 {parseFloat(order.makingCharges || 0) > 0 && (
-                  <div className="flex justify-between">
-                    <span className="text-taupe-500">Making Charges</span>
-                    <span className="text-ink-900">₹{parseFloat(order.makingCharges).toLocaleString('en-IN')}</span>
-                  </div>
+                  <Row label="Making charges" value={order.makingCharges} />
                 )}
+                {parseFloat(order.stoneValue || 0) > 0 && (
+                  <Row label="Stones" value={order.stoneValue} />
+                )}
+                {parseFloat(order.hallmarkCharges || 0) > 0 && (
+                  <Row label="Other charges" value={order.hallmarkCharges} />
+                )}
+
+                <div className="flex justify-between pt-3 border-t border-obsidian-700/30 font-medium">
+                  <span className="text-obsidian-300">Subtotal</span>
+                  <span className="text-obsidian-50 tabular-nums">
+                    {inr(order.subtotal)}
+                  </span>
+                </div>
+
                 {parseFloat(order.discount || 0) > 0 && (
-                  <div className="flex justify-between text-sage-600">
-                    <span>Discount</span>
-                    <span>−₹{parseFloat(order.discount).toLocaleString('en-IN')}</span>
-                  </div>
+                  <Row label="Discount" value={-order.discount} green />
                 )}
+                <Row label="GST" value={order.tax} />
+
                 <div className="flex justify-between">
-                  <span className="text-taupe-500">GST</span>
-                  <span className="text-ink-900">₹{parseFloat(order.tax).toLocaleString('en-IN')}</span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-taupe-500">Shipping</span>
-                  <span className={parseFloat(order.shippingFee) === 0 ? 'text-sage-600' : 'text-ink-900'}>
+                  <span className="text-obsidian-400">Shipping</span>
+                  <span
+                    className={
+                      parseFloat(order.shippingFee) === 0
+                        ? 'text-jade-500'
+                        : 'text-obsidian-100'
+                    }
+                  >
                     {parseFloat(order.shippingFee) === 0
-                      ? 'Complimentary'
-                      : `₹${parseFloat(order.shippingFee).toLocaleString('en-IN')}`}
+                      ? 'Free'
+                      : inr(order.shippingFee)}
                   </span>
                 </div>
 
-                <div className="flex justify-between pt-3 mt-3 border-t border-taupe-200 font-serif text-lg">
-                  <span className="text-ink-900">Total</span>
-                  <span className="text-gold-600">₹{parseFloat(order.total).toLocaleString('en-IN')}</span>
+                <div className="flex justify-between pt-3 mt-3 border-t border-obsidian-700/30 font-serif text-lg">
+                  <span className="text-obsidian-50">Total</span>
+                  <span className="text-gradient-gold font-bold tabular-nums">
+                    {inr(order.total)}
+                  </span>
                 </div>
               </div>
 
-              <div className="mt-6 pt-6 border-t border-taupe-100 space-y-2 text-sm">
-                <div className="flex justify-between">
-                  <span className="text-taupe-500">Payment Method</span>
-                  <span className="text-ink-900 font-medium">{order.paymentMethod || '—'}</span>
+              <div className="mt-6 pt-6 border-t border-obsidian-700/30 space-y-3 text-sm">
+                <div className="flex justify-between items-center">
+                  <span className="text-obsidian-400">Payment Method</span>
+                  <span className="text-obsidian-100 font-medium">
+                    {order.paymentMethod === 'COD' ? 'Cash on delivery' : order.paymentMethod === 'RAZORPAY' ? 'Online (Razorpay)' : order.paymentMethod || '—'}
+                  </span>
                 </div>
-                <div className="flex justify-between">
-                  <span className="text-taupe-500">Payment Status</span>
-                  <span className={`font-medium ${
-                    order.paymentStatus === 'PAID' ? 'text-sage-600' : 'text-gold-600'
-                  }`}>
-                    {order.paymentStatus}
+                <div className="flex justify-between items-center">
+                  <span className="text-obsidian-400">Payment Status</span>
+                  <span
+                    className={
+                      order.paymentStatus === 'PAID'
+                        ? 'badge-jade'
+                        : 'badge-gold'
+                    }
+                  >
+                    {PAYMENT_STATUS[order.paymentStatus] || order.paymentStatus}
                   </span>
                 </div>
               </div>
             </div>
 
-            {/* Actions */}
-            <div className="space-y-3">
-              <Link
-                to="/products"
-                className="w-full btn btn-outline justify-center"
-              >
-                Continue Shopping
-              </Link>
-            </div>
+            <Link to="/products" className="w-full btn-glass justify-center">
+              Continue Shopping
+            </Link>
           </div>
         </div>
       </div>
+    </div>
+  );
+};
+
+// Small row helper
+const Row = ({ label, value, green }) => {
+  const n = Number(value) || 0;
+  const isNeg = n < 0;
+  return (
+    <div className="flex justify-between">
+      <span className="text-obsidian-400">{label}</span>
+      <span
+        className={`tabular-nums ${green ? 'text-jade-500' : 'text-obsidian-100'}`}
+      >
+        {isNeg ? '− ' : ''}{inr(Math.abs(n))}
+      </span>
     </div>
   );
 };

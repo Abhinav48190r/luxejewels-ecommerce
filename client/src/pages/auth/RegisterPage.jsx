@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
+import { useNavigate, Link, useLocation } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -30,6 +30,8 @@ const checkPasswordStrength = (password) => ({
 const RegisterPage = () => {
   const { register: registerUser } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
+  const from = location.state?.from;
   const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [serverError, setServerError] = useState('');
@@ -52,7 +54,9 @@ const RegisterPage = () => {
       const result = await registerUser(userData);
       if (result.success) {
         toast.success(`Welcome, ${result.data.user.name}`);
-        setTimeout(() => navigate('/account/addresses?firstTime=true'), 500);
+        // came from checkout/cart etc. → go back there; otherwise set up the first address
+        const back = typeof from === 'string' && from.startsWith('/') && !from.startsWith('//') ? from : null;
+        setTimeout(() => navigate(back || '/account/addresses?firstTime=true', { replace: true }), 500);
       } else {
         setServerError(result.message || 'Registration failed');
       }
@@ -66,63 +70,67 @@ const RegisterPage = () => {
   return (
     <div className="animate-fade-up">
       <div className="mb-10">
-        <p className="text-[11px] font-semibold uppercase tracking-[0.28em] text-gold-500 mb-3">
-          Join Us
-        </p>
-        <h1 className="font-serif text-4xl lg:text-5xl font-bold text-ink-900 leading-tight mb-3">
-          Create Account
+        <p className="eyebrow mb-3">Join Us</p>
+        <h1 className="font-serif text-4xl lg:text-5xl font-bold text-obsidian-50 leading-tight mb-3">
+          Create <span className="text-gradient-gold italic font-normal">Account</span>
         </h1>
-        <p className="text-taupe-500">
+        <p className="text-obsidian-400">
           Begin your journey with timeless, handcrafted jewelry.
         </p>
       </div>
 
       {serverError && (
-        <div className="mb-6 p-4 bg-blush-100/60 border-l-2 border-blush-400 flex items-start gap-3">
-          <AlertCircle size={18} className="text-blush-500 flex-shrink-0 mt-0.5" strokeWidth={1.75} />
-          <p className="text-sm text-blush-500">{serverError}</p>
+        <div className="mb-6 p-4 rounded-xl bg-ruby-500/10 border border-ruby-500/30 flex items-start gap-3">
+          <AlertCircle size={18} className="text-ruby-400 flex-shrink-0 mt-0.5" strokeWidth={1.75} />
+          <p className="text-sm text-ruby-300">{serverError}</p>
         </div>
       )}
 
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
         <div>
-          <label className="label-lux">Full Name</label>
+          <label className="block text-[10px] font-semibold uppercase tracking-[0.24em] text-gold-400/80 mb-2">
+            Full Name
+          </label>
           <input
             type="text"
             placeholder="John Doe"
             autoComplete="name"
             {...register('name')}
-            className={`input-lux ${errors.name ? 'border-blush-400' : ''}`}
+            className={`input-glass ${errors.name ? '!border-ruby-500/50' : ''}`}
           />
-          {errors.name && <p className="mt-2 text-xs text-blush-500">{errors.name.message}</p>}
+          {errors.name && <p className="mt-2 text-xs text-ruby-400">{errors.name.message}</p>}
         </div>
 
         <div>
-          <label className="label-lux">Email Address</label>
+          <label className="block text-[10px] font-semibold uppercase tracking-[0.24em] text-gold-400/80 mb-2">
+            Email Address
+          </label>
           <input
             type="email"
             placeholder="you@example.com"
             autoComplete="email"
             {...register('email')}
-            className={`input-lux ${errors.email ? 'border-blush-400' : ''}`}
+            className={`input-glass ${errors.email ? '!border-ruby-500/50' : ''}`}
           />
-          {errors.email && <p className="mt-2 text-xs text-blush-500">{errors.email.message}</p>}
+          {errors.email && <p className="mt-2 text-xs text-ruby-400">{errors.email.message}</p>}
         </div>
 
         <div>
-          <label className="label-lux">Password</label>
+          <label className="block text-[10px] font-semibold uppercase tracking-[0.24em] text-gold-400/80 mb-2">
+            Password
+          </label>
           <div className="relative">
             <input
               type={showPassword ? 'text' : 'password'}
               placeholder="Create a strong password"
               autoComplete="new-password"
               {...register('password')}
-              className={`input-lux pr-10 ${errors.password ? 'border-blush-400' : ''}`}
+              className={`input-glass pr-12 ${errors.password ? '!border-ruby-500/50' : ''}`}
             />
             <button
               type="button"
               onClick={() => setShowPassword(!showPassword)}
-              className="absolute right-0 top-1/2 -translate-y-1/2 p-2 text-taupe-400 hover:text-ink-700"
+              className="absolute right-3 top-1/2 -translate-y-1/2 p-2 text-obsidian-400 hover:text-gold-300 transition-colors"
               tabIndex={-1}
             >
               {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
@@ -137,12 +145,16 @@ const RegisterPage = () => {
                 { met: strength.number, label: 'One number' }
               ].map((rule) => (
                 <div key={rule.label} className="flex items-center gap-2 text-xs">
-                  <span className={`w-3.5 h-3.5 rounded-full flex items-center justify-center transition-colors ${
-                    rule.met ? 'bg-sage-500' : 'bg-taupe-200'
-                  }`}>
-                    {rule.met && <Check size={9} className="text-white" strokeWidth={3} />}
+                  <span
+                    className={`w-4 h-4 rounded-full flex items-center justify-center transition-all duration-300 ${
+                      rule.met
+                        ? 'bg-jade-500/20 border border-jade-500/50 shadow-[0_0_10px_rgba(16,185,129,0.4)]'
+                        : 'bg-white/5 border border-white/10'
+                    }`}
+                  >
+                    {rule.met && <Check size={9} className="text-jade-400" strokeWidth={3} />}
                   </span>
-                  <span className={rule.met ? 'text-sage-600' : 'text-taupe-500'}>
+                  <span className={rule.met ? 'text-jade-400' : 'text-obsidian-400'}>
                     {rule.label}
                   </span>
                 </div>
@@ -152,23 +164,25 @@ const RegisterPage = () => {
         </div>
 
         <div>
-          <label className="label-lux">Confirm Password</label>
+          <label className="block text-[10px] font-semibold uppercase tracking-[0.24em] text-gold-400/80 mb-2">
+            Confirm Password
+          </label>
           <input
             type="password"
             placeholder="Re-enter your password"
             autoComplete="new-password"
             {...register('confirmPassword')}
-            className={`input-lux ${errors.confirmPassword ? 'border-blush-400' : ''}`}
+            className={`input-glass ${errors.confirmPassword ? '!border-ruby-500/50' : ''}`}
           />
           {errors.confirmPassword && (
-            <p className="mt-2 text-xs text-blush-500">{errors.confirmPassword.message}</p>
+            <p className="mt-2 text-xs text-ruby-400">{errors.confirmPassword.message}</p>
           )}
         </div>
 
         <button
           type="submit"
           disabled={isLoading}
-          className="w-full btn btn-primary justify-center mt-2"
+          className="w-full btn-liquid-gold justify-center !py-4 mt-2"
         >
           {isLoading ? (
             <>
@@ -181,21 +195,21 @@ const RegisterPage = () => {
         </button>
       </form>
 
-      <p className="mt-6 text-xs text-taupe-500 text-center leading-relaxed">
+      <p className="mt-6 text-xs text-obsidian-500 text-center leading-relaxed">
         By creating an account you agree to our{' '}
-        <Link to="/terms" className="text-gold-600 hover:text-gold-700 underline underline-offset-2">
+        <Link to="/terms" className="text-gold-400 hover:text-gold-300 underline underline-offset-2">
           Terms
         </Link>{' '}
         and{' '}
-        <Link to="/privacy" className="text-gold-600 hover:text-gold-700 underline underline-offset-2">
+        <Link to="/privacy" className="text-gold-400 hover:text-gold-300 underline underline-offset-2">
           Privacy Policy
         </Link>
         .
       </p>
 
-      <div className="mt-8 text-center text-sm text-taupe-500">
+      <div className="mt-8 text-center text-sm text-obsidian-400">
         Already have an account?{' '}
-        <Link to="/login" className="text-gold-600 hover:text-gold-700 font-medium underline underline-offset-2">
+        <Link to="/login" className="text-gold-400 hover:text-gold-300 font-medium underline underline-offset-2">
           Sign in
         </Link>
       </div>

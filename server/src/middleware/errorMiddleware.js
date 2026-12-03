@@ -7,11 +7,51 @@ export const notFound = (req, res, next) => {
   });
 };
 
+// Services throw plain `new Error("...")`; infer a proper HTTP status
+// from the message so client mistakes don't surface as 500s.
+const MESSAGE_STATUS_RULES = [
+  [/not found/i, 404],
+  [/password is incorrect/i, 400], // logged-in user, wrong form input: don't trigger client logout
+  [/invalid email or password/i, 401],
+  [/deactivated/i, 403],
+  [/account locked/i, 429],
+  [/already (exists|in wishlist|reviewed|paid)/i, 409],
+  [
+    /coupon|cart is empty|insufficient stock|cannot be cancelled|is required|are required|must be|minimum|invalid|not available|unavailable|not paid|not yet active|expired|usage limit/i,
+    400,
+  ],
+];
+
+const inferStatusFromMessage = (message = "") => {
+  for (const [pattern, status] of MESSAGE_STATUS_RULES) {
+    if (pattern.test(message)) return status;
+  }
+  return 500;
+};
+
+const showDebug = process.env.NODE_ENV === "development";
+
 export const errorHandler = (err, req, res, next) => {
   console.error("❌ Error:", err.message);
 
-  let statusCode = err.statusCode || 500;
+  let statusCode = err.statusCode || err.status || 500;
   let message = err.message || "Internal server error";
+
+  const isPrismaError = err.name?.startsWith("PrismaClient");
+
+  if (isPrismaError && !err.code) {
+    // e.g. PrismaClientValidationError from a malformed query param
+    statusCode = err.name === "PrismaClientValidationError" ? 400 : 500;
+    message = statusCode === 400 ? "Invalid request" : "Internal server error";
+  } else if (!isPrismaError && statusCode === 500 && !err.code) {
+    statusCode = inferStatusFromMessage(message);
+  }
+
+  // body-parser JSON syntax errors
+  if (err.type === "entity.parse.failed") {
+    statusCode = 400;
+    message = "Malformed JSON in request body";
+  }
 
   // Prisma errors
   if (err.code === "P2002") {
@@ -49,9 +89,19 @@ export const errorHandler = (err, req, res, next) => {
       .join(", ");
   }
 
+  // Any other Prisma error with a code we don't map: don't leak internals
+  if (isPrismaError && err.code && !["P2002", "P2025", "P2003"].includes(err.code)) {
+    statusCode = 500;
+    message = "Internal server error";
+  }
+
+  if (statusCode >= 500 && !showDebug) {
+    message = "Internal server error";
+  }
+
   res.status(statusCode).json({
     success: false,
     message,
-    ...(env.isDevelopment && { stack: err.stack }),
+    ...(showDebug && { stack: err.stack }),
   });
 };

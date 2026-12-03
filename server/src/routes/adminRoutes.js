@@ -8,11 +8,10 @@ import reviewController from "../controllers/reviewController.js";
 import couponController from "../controllers/couponController.js";
 import { requireAuth, requireAdmin } from "../middleware/authMiddleware.js";
 import validate from "../middleware/validationMiddleware.js";
-import {
-  createProductSchema,
-  updateProductSchema,
-} from "../validators/productValidator.js";
+import { invalidateProductCache } from "../utils/cache.js";
 import prisma from "../config/database.js";
+import { saveSpecProduct } from "../pricing/productSpecService.js";
+import { getEngine } from "../pricing/masterStore.js";
 
 import {
   invalidateProductsAfter,
@@ -26,64 +25,326 @@ router.use(requireAuth);
 router.use(requireAdmin);
 
 // ============================================
-// DASHBOARD
+// DASHBOARD — Enhanced with metal-wise, best sellers, top cats
 // ============================================
 router.get("/dashboard", async (req, res, next) => {
   try {
+    const { range = "30d" } = req.query;
+    const daysBack =
+      range === "7d" ? 7 : range === "90d" ? 90 : range === "1y" ? 365 : 30;
+    const startDate = new Date(Date.now() - daysBack * 24 * 60 * 60 * 1000);
+    const prevStartDate = new Date(
+      startDate.getTime() - daysBack * 24 * 60 * 60 * 1000,
+    );
+
     const [
       totalOrders,
       totalCustomers,
       totalProducts,
-      totalRevenue,
+      totalRevenueAgg,
+      prevRevenueAgg,
       pendingOrders,
       confirmedOrders,
       shippedOrders,
       deliveredOrders,
+      cancelledOrders,
+      refundedCount,
       recentOrders,
       lowStockProducts,
+      salesTrendRaw,
+      statusGroups,
     ] = await Promise.all([
       prisma.order.count(),
       prisma.user.count({ where: { role: "CUSTOMER" } }),
       prisma.product.count({ where: { isActive: true } }),
       prisma.order.aggregate({
-        where: { paymentStatus: "PAID" },
+        where: { paymentStatus: "PAID", createdAt: { gte: startDate } },
+        _sum: { total: true },
+      }),
+      prisma.order.aggregate({
+        where: {
+          paymentStatus: "PAID",
+          createdAt: { gte: prevStartDate, lt: startDate },
+        },
         _sum: { total: true },
       }),
       prisma.order.count({ where: { status: "PENDING" } }),
       prisma.order.count({ where: { status: "CONFIRMED" } }),
       prisma.order.count({ where: { status: "SHIPPED" } }),
       prisma.order.count({ where: { status: "DELIVERED" } }),
+      prisma.order.count({ where: { status: "CANCELLED" } }),
+      prisma.order.count({ where: { paymentStatus: "REFUNDED" } }),
       prisma.order.findMany({
-        take: 5,
+        take: 8,
         orderBy: { createdAt: "desc" },
         include: { user: { select: { name: true, email: true } } },
       }),
       prisma.productVariant.findMany({
         where: { stockQuantity: { lte: 5 } },
-        take: 5,
-        include: { product: { select: { name: true } } },
+        take: 6,
+        include: { product: { select: { name: true, slug: true } } },
+        orderBy: { stockQuantity: "asc" },
       }),
+      prisma.order.findMany({
+        where: { paymentStatus: "PAID", createdAt: { gte: startDate } },
+        select: { total: true, createdAt: true },
+        orderBy: { createdAt: "asc" },
+      }),
+      prisma.order.groupBy({ by: ["status"], _count: true }),
     ]);
+
+    // ---- Sales trend (continuous) ----
+    const dailyMap = {};
+    for (let i = daysBack - 1; i >= 0; i--) {
+      const d = new Date(Date.now() - i * 24 * 60 * 60 * 1000);
+      const key = d.toISOString().split("T")[0];
+      dailyMap[key] = { date: key, revenue: 0, orders: 0 };
+    }
+    salesTrendRaw.forEach((o) => {
+      const key = new Date(o.createdAt).toISOString().split("T")[0];
+      if (dailyMap[key]) {
+        dailyMap[key].revenue += parseFloat(o.total);
+        dailyMap[key].orders += 1;
+      }
+    });
+    const salesTrend = Object.values(dailyMap).map((d) => ({
+      ...d,
+      revenue: Math.round(d.revenue * 100) / 100,
+    }));
+
+    // ---- Fetch paid order items for metal/category aggregation ----
+    const paidItems = await prisma.orderItem.findMany({
+      where: {
+        order: { paymentStatus: "PAID", createdAt: { gte: startDate } },
+      },
+      select: {
+        quantity: true,
+        total: true,
+        orderId: true,
+        productId: true,
+        product: {
+          select: {
+            metalType: true,
+            categoryId: true,
+          },
+        },
+      },
+    });
+
+    // ---- Metal-wise sales ----
+    const metalMap = {};
+    const categoryRevenueMap = {};
+
+    paidItems.forEach((item) => {
+      const metal = item.product?.metalType || "Other";
+      if (!metalMap[metal]) {
+        metalMap[metal] = {
+          metalType: metal,
+          revenue: 0,
+          quantity: 0,
+          orderIds: new Set(),
+          productIds: new Set(),
+        };
+      }
+      metalMap[metal].revenue += parseFloat(item.total);
+      metalMap[metal].quantity += item.quantity;
+      metalMap[metal].orderIds.add(item.orderId);
+      if (item.productId) metalMap[metal].productIds.add(item.productId);
+
+      const catId = item.product?.categoryId;
+      if (catId) {
+        categoryRevenueMap[catId] =
+          (categoryRevenueMap[catId] || 0) + parseFloat(item.total);
+      }
+    });
+
+    const totalMetalRev = Object.values(metalMap).reduce(
+      (s, m) => s + m.revenue,
+      0,
+    );
+    const metalTypeSales = Object.values(metalMap)
+      .map((m) => ({
+        metalType: m.metalType,
+        revenue: Math.round(m.revenue * 100) / 100,
+        quantity: m.quantity,
+        productCount: m.productIds.size,
+        orderCount: m.orderIds.size,
+        share:
+          totalMetalRev > 0
+            ? Math.round((m.revenue / totalMetalRev) * 1000) / 10
+            : 0,
+      }))
+      .sort((a, b) => b.revenue - a.revenue);
+
+    // ---- Best selling products (by qty) ----
+    const bestSellingRaw = await prisma.orderItem.groupBy({
+      by: ["productId"],
+      where: {
+        order: { paymentStatus: "PAID", createdAt: { gte: startDate } },
+        productId: { not: null },
+      },
+      _sum: { quantity: true, total: true },
+      orderBy: { _sum: { quantity: "desc" } },
+      take: 5,
+    });
+    const bestIds = bestSellingRaw.map((r) => r.productId).filter(Boolean);
+    const bestProducts =
+      bestIds.length > 0
+        ? await prisma.product.findMany({
+            where: { id: { in: bestIds } },
+            select: {
+              id: true,
+              name: true,
+              slug: true,
+              images: {
+                where: { isPrimary: true },
+                take: 1,
+                select: { url: true },
+              },
+            },
+          })
+        : [];
+    const bestMap = Object.fromEntries(bestProducts.map((p) => [p.id, p]));
+    const bestSellingProducts = bestSellingRaw
+      .map((r, idx) => {
+        const p = bestMap[r.productId];
+        if (!p) return null;
+        return {
+          id: p.id,
+          name: p.name,
+          slug: p.slug,
+          image: p.images?.[0]?.url || null,
+          soldCount: r._sum.quantity || 0,
+          revenue: parseFloat(r._sum.total || 0),
+          rank: idx + 1,
+        };
+      })
+      .filter(Boolean);
+
+    // ---- Most liked products (wishlist count) ----
+    const mostLikedRaw = await prisma.wishlistItem.groupBy({
+      by: ["productId"],
+      where: { productId: { not: null } },
+      _count: { productId: true },
+      orderBy: { _count: { productId: "desc" } },
+      take: 5,
+    });
+    const likedIds = mostLikedRaw.map((r) => r.productId).filter(Boolean);
+    const likedProducts =
+      likedIds.length > 0
+        ? await prisma.product.findMany({
+            where: { id: { in: likedIds } },
+            select: {
+              id: true,
+              name: true,
+              slug: true,
+              images: {
+                where: { isPrimary: true },
+                take: 1,
+                select: { url: true },
+              },
+            },
+          })
+        : [];
+    const likedMap = Object.fromEntries(likedProducts.map((p) => [p.id, p]));
+    const mostLikedProducts = mostLikedRaw
+      .map((r) => {
+        const p = likedMap[r.productId];
+        if (!p) return null;
+        return {
+          id: p.id,
+          name: p.name,
+          slug: p.slug,
+          image: p.images?.[0]?.url || null,
+          likeCount: r._count.productId,
+        };
+      })
+      .filter(Boolean);
+
+    // ---- Top categories ----
+    const catIds = Object.keys(categoryRevenueMap);
+    const cats =
+      catIds.length > 0
+        ? await prisma.category.findMany({
+            where: { id: { in: catIds } },
+            select: { id: true, name: true, slug: true },
+          })
+        : [];
+    const catMap = Object.fromEntries(cats.map((c) => [c.id, c]));
+    const totalCatRev = Object.values(categoryRevenueMap).reduce(
+      (s, v) => s + v,
+      0,
+    );
+    const topCategories = Object.entries(categoryRevenueMap)
+      .map(([id, revenue]) => {
+        const c = catMap[id];
+        if (!c) return null;
+        const purchaseCount = new Set(
+          paidItems
+            .filter((it) => it.product?.categoryId === id && it.productId)
+            .map((it) => it.productId),
+        ).size;
+        return {
+          id,
+          name: c.name,
+          slug: c.slug,
+          revenue: Math.round(revenue * 100) / 100,
+          purchaseCount,
+          share:
+            totalCatRev > 0
+              ? Math.round((revenue / totalCatRev) * 1000) / 10
+              : 0,
+        };
+      })
+      .filter(Boolean)
+      .sort((a, b) => b.revenue - a.revenue)
+      .slice(0, 6);
+
+    const totalRevenueVal = parseFloat(totalRevenueAgg._sum.total || 0);
+    const prevRevenueVal = parseFloat(prevRevenueAgg._sum.total || 0);
+    const revenueChange =
+      prevRevenueVal > 0
+        ? parseFloat(
+            (
+              ((totalRevenueVal - prevRevenueVal) / prevRevenueVal) *
+              100
+            ).toFixed(1),
+          )
+        : 0;
 
     res.json({
       success: true,
       message: "Dashboard data retrieved",
       data: {
+        range,
         totalOrders,
         totalCustomers,
         totalProducts,
-        totalRevenue: parseFloat(totalRevenue._sum.total || 0),
+        totalRevenue: totalRevenueVal,
+        revenueChange,
         pendingOrders,
         confirmedOrders,
         shippedOrders,
         deliveredOrders,
+        cancelledOrders,
+        refundedCount,
         recentOrders,
         lowStockProducts: lowStockProducts.map((v) => ({
           id: v.id,
-          name: v.product.name,
+          name: v.product?.name || "Unknown",
+          slug: v.product?.slug || null,
           sku: v.sku,
           stockQuantity: v.stockQuantity,
         })),
+        salesTrend,
+        orderStatusDistribution: statusGroups.map((g) => ({
+          status: g.status,
+          count: g._count,
+        })),
+        metalTypeSales,
+        bestSellingProducts,
+        mostLikedProducts,
+        topCategories,
       },
     });
   } catch (error) {
@@ -92,120 +353,207 @@ router.get("/dashboard", async (req, res, next) => {
 });
 
 // ============================================
-// ANALYTICS
+// ANALYTICS (unchanged)
 // ============================================
 router.get("/analytics", async (req, res, next) => {
   try {
     const { range = "30d" } = req.query;
-
     const now = new Date();
     const daysBack =
       range === "7d" ? 7 : range === "90d" ? 90 : range === "1y" ? 365 : 30;
     const startDate = new Date(now.getTime() - daysBack * 24 * 60 * 60 * 1000);
+    const prevStartDate = new Date(
+      startDate.getTime() - daysBack * 24 * 60 * 60 * 1000,
+    );
 
-    const [revenueData, ordersCount, customersCount] = await Promise.all([
+    const [
+      currentRevenue,
+      previousRevenue,
+      currentOrders,
+      previousOrders,
+      currentCustomers,
+      previousCustomers,
+      paidOrders,
+      newCustomersRaw,
+      statusGroups,
+      paymentGroups,
+    ] = await Promise.all([
+      prisma.order.aggregate({
+        where: { paymentStatus: "PAID", createdAt: { gte: startDate } },
+        _sum: { total: true },
+        _count: true,
+      }),
       prisma.order.aggregate({
         where: {
           paymentStatus: "PAID",
-          createdAt: { gte: startDate },
+          createdAt: { gte: prevStartDate, lt: startDate },
         },
         _sum: { total: true },
         _count: true,
       }),
+      prisma.order.count({ where: { createdAt: { gte: startDate } } }),
       prisma.order.count({
-        where: { createdAt: { gte: startDate } },
+        where: { createdAt: { gte: prevStartDate, lt: startDate } },
       }),
       prisma.user.count({
         where: { role: "CUSTOMER", createdAt: { gte: startDate } },
       }),
+      prisma.user.count({
+        where: {
+          role: "CUSTOMER",
+          createdAt: { gte: prevStartDate, lt: startDate },
+        },
+      }),
+      prisma.order.findMany({
+        where: { paymentStatus: "PAID", createdAt: { gte: startDate } },
+        select: { total: true, createdAt: true },
+        orderBy: { createdAt: "asc" },
+      }),
+      prisma.user.findMany({
+        where: { role: "CUSTOMER", createdAt: { gte: startDate } },
+        select: { createdAt: true },
+        orderBy: { createdAt: "asc" },
+      }),
+      prisma.order.groupBy({
+        by: ["status"],
+        where: { createdAt: { gte: startDate } },
+        _count: true,
+      }),
+      prisma.order.groupBy({
+        by: ["paymentMethod"],
+        where: {
+          createdAt: { gte: startDate },
+          paymentMethod: { not: null },
+        },
+        _count: true,
+      }),
     ]);
 
-    const totalRevenue = parseFloat(revenueData._sum.total || 0);
-    const totalOrders = revenueData._count || 0;
-    const avgOrderValue = totalOrders > 0 ? totalRevenue / totalOrders : 0;
+    const totalRevenue = parseFloat(currentRevenue._sum.total || 0);
+    const prevRevenue = parseFloat(previousRevenue._sum.total || 0);
+    const paidCount = currentRevenue._count || 0;
+    const avgOrderValue = paidCount > 0 ? totalRevenue / paidCount : 0;
 
-    const orders = await prisma.order.findMany({
-      where: {
-        paymentStatus: "PAID",
-        createdAt: { gte: startDate },
-      },
-      select: { total: true, createdAt: true },
+    const pct = (curr, prev) =>
+      prev > 0 ? parseFloat((((curr - prev) / prev) * 100).toFixed(1)) : 0;
+
+    const dailyMap = {};
+    for (let i = daysBack - 1; i >= 0; i--) {
+      const d = new Date(Date.now() - i * 24 * 60 * 60 * 1000);
+      const key = d.toISOString().split("T")[0];
+      dailyMap[key] = { date: key, revenue: 0, orders: 0, customers: 0 };
+    }
+    paidOrders.forEach((o) => {
+      const key = new Date(o.createdAt).toISOString().split("T")[0];
+      if (dailyMap[key]) {
+        dailyMap[key].revenue += parseFloat(o.total);
+        dailyMap[key].orders += 1;
+      }
+    });
+    newCustomersRaw.forEach((c) => {
+      const key = new Date(c.createdAt).toISOString().split("T")[0];
+      if (dailyMap[key]) dailyMap[key].customers += 1;
     });
 
-    const revenueByDayMap = {};
-    orders.forEach((o) => {
-      const day = new Date(o.createdAt).toISOString().split("T")[0];
-      revenueByDayMap[day] = (revenueByDayMap[day] || 0) + parseFloat(o.total);
-    });
-
-    const revenueByDay = Object.entries(revenueByDayMap)
-      .map(([date, revenue]) => ({ date, revenue }))
-      .sort((a, b) => a.date.localeCompare(b.date));
+    const revenueByDay = Object.values(dailyMap).map((d) => ({
+      ...d,
+      revenue: Math.round(d.revenue * 100) / 100,
+    }));
 
     const topProductsRaw = await prisma.orderItem.groupBy({
       by: ["productId"],
+      where: {
+        // order lines of deleted products keep their history but have no productId
+        productId: { not: null },
+        order: { paymentStatus: "PAID", createdAt: { gte: startDate } },
+      },
       _sum: { quantity: true, total: true },
       orderBy: { _sum: { total: "desc" } },
-      take: 5,
+      take: 10,
     });
 
-    const topProducts = await Promise.all(
-      topProductsRaw.map(async (item) => {
-        const product = await prisma.product.findUnique({
-          where: { id: item.productId },
-          select: { id: true, name: true },
-        });
-        return {
-          id: item.productId,
-          name: product?.name || "Unknown",
-          soldCount: item._sum.quantity || 0,
-          revenue: parseFloat(item._sum.total || 0),
-        };
-      }),
-    );
+    const productIds = topProductsRaw.map((p) => p.productId).filter(Boolean);
+    const products = productIds.length
+      ? await prisma.product.findMany({
+          where: { id: { in: productIds } },
+          select: {
+            id: true,
+            name: true,
+            slug: true,
+            images: {
+              where: { isPrimary: true },
+              take: 1,
+              select: { url: true },
+            },
+          },
+        })
+      : [];
+    const productMap = Object.fromEntries(products.map((p) => [p.id, p]));
+    const topProducts = topProductsRaw.map((item) => {
+      const p = productMap[item.productId];
+      return {
+        id: item.productId,
+        name: p?.name || "Unknown",
+        slug: p?.slug || null,
+        image: p?.images?.[0]?.url || null,
+        soldCount: item._sum.quantity || 0,
+        revenue: parseFloat(item._sum.total || 0),
+      };
+    });
 
-    const topCategoriesRaw = await prisma.orderItem.findMany({
-      include: {
-        product: { select: { categoryId: true } },
+    const categoryItems = await prisma.orderItem.findMany({
+      where: {
+        order: { paymentStatus: "PAID", createdAt: { gte: startDate } },
       },
+      select: { total: true, product: { select: { categoryId: true } } },
     });
 
     const categoryMap = {};
-    topCategoriesRaw.forEach((item) => {
+    categoryItems.forEach((item) => {
       const catId = item.product?.categoryId;
       if (!catId) return;
       categoryMap[catId] = (categoryMap[catId] || 0) + parseFloat(item.total);
     });
 
-    const topCategories = await Promise.all(
-      Object.entries(categoryMap)
-        .sort((a, b) => b[1] - a[1])
-        .slice(0, 5)
-        .map(async ([catId, revenue]) => {
-          const category = await prisma.category.findUnique({
-            where: { id: catId },
-            select: { id: true, name: true },
-          });
-          return {
-            id: catId,
-            name: category?.name || "Unknown",
-            revenue,
-          };
-        }),
+    const categoryIds = Object.keys(categoryMap);
+    const categories = categoryIds.length
+      ? await prisma.category.findMany({
+          where: { id: { in: categoryIds } },
+          select: { id: true, name: true },
+        })
+      : [];
+    const categoryNameMap = Object.fromEntries(
+      categories.map((c) => [c.id, c.name]),
     );
+    const topCategories = Object.entries(categoryMap)
+      .map(([id, revenue]) => ({
+        id,
+        name: categoryNameMap[id] || "Unknown",
+        revenue,
+      }))
+      .sort((a, b) => b.revenue - a.revenue)
+      .slice(0, 8);
 
     res.json({
       success: true,
       message: "Analytics retrieved",
       data: {
         totalRevenue,
-        totalOrders,
+        totalOrders: currentOrders,
         avgOrderValue,
-        totalCustomers: customersCount,
-        revenueChange: 0,
-        ordersChange: 0,
-        customersChange: 0,
+        totalCustomers: currentCustomers,
+        revenueChange: pct(totalRevenue, prevRevenue),
+        ordersChange: pct(currentOrders, previousOrders),
+        customersChange: pct(currentCustomers, previousCustomers),
         revenueByDay,
+        orderStatusDistribution: statusGroups.map((g) => ({
+          status: g.status,
+          count: g._count,
+        })),
+        paymentMethodDistribution: paymentGroups.map((g) => ({
+          method: g.paymentMethod || "UNKNOWN",
+          count: g._count,
+        })),
         topProducts,
         topCategories,
       },
@@ -216,43 +564,35 @@ router.get("/analytics", async (req, res, next) => {
 });
 
 // ============================================
-// INVENTORY
+// INVENTORY (unchanged)
 // ============================================
 router.get("/inventory", async (req, res, next) => {
   try {
-    const { search, filter, page = 1, limit = 20 } = req.query;
-
+    const { search, filter } = req.query;
+    const page = Math.max(1, parseInt(req.query.page) || 1);
+    const limit = Math.min(100, Math.max(1, parseInt(req.query.limit) || 20));
     const where = {};
-
     if (search) {
       where.OR = [
-        { variant: { sku: { contains: search, mode: "insensitive" } } },
+        { productVariant: { sku: { contains: search, mode: "insensitive" } } },
         {
-          variant: {
+          productVariant: {
             product: { name: { contains: search, mode: "insensitive" } },
           },
         },
       ];
     }
-
-    if (filter === "low") {
-      where.stockQuantity = { gt: 0, lte: 10 };
-    } else if (filter === "out") {
-      where.stockQuantity = 0;
-    } else if (filter === "healthy") {
-      where.stockQuantity = { gt: 10 };
-    }
+    if (filter === "low") where.stockQuantity = { gt: 0, lte: 10 };
+    else if (filter === "out") where.stockQuantity = 0;
+    else if (filter === "healthy") where.stockQuantity = { gt: 10 };
 
     const skip = (parseInt(page) - 1) * parseInt(limit);
-
     const [inventory, total] = await Promise.all([
       prisma.inventory.findMany({
         where,
         include: {
           productVariant: {
-            include: {
-              product: { select: { id: true, name: true } },
-            },
+            include: { product: { select: { id: true, name: true } } },
           },
         },
         orderBy: { stockQuantity: "asc" },
@@ -262,24 +602,22 @@ router.get("/inventory", async (req, res, next) => {
       prisma.inventory.count({ where }),
     ]);
 
-    const mapped = inventory.map((inv) => ({
-      id: inv.id,
-      stockQuantity: inv.stockQuantity,
-      reservedQuantity: inv.reservedQuantity,
-      soldQuantity: inv.soldQuantity,
-      lowStockThreshold: inv.lowStockThreshold,
-      product: inv.productVariant?.product,
-      variant: {
-        id: inv.productVariant?.id,
-        sku: inv.productVariant?.sku,
-        size: inv.productVariant?.size,
-      },
-    }));
-
     res.json({
       success: true,
       message: "Inventory retrieved",
-      data: mapped,
+      data: inventory.map((inv) => ({
+        id: inv.id,
+        stockQuantity: inv.stockQuantity,
+        reservedQuantity: inv.reservedQuantity,
+        soldQuantity: inv.soldQuantity,
+        lowStockThreshold: inv.lowStockThreshold,
+        product: inv.productVariant?.product,
+        variant: {
+          id: inv.productVariant?.id,
+          sku: inv.productVariant?.sku,
+          size: inv.productVariant?.size,
+        },
+      })),
       meta: {
         total,
         page: parseInt(page),
@@ -292,25 +630,22 @@ router.get("/inventory", async (req, res, next) => {
   }
 });
 
-// Inventory update — invalidates product cache because stock affects listings
 router.put(
   "/inventory/:id",
   invalidateProductsAfter,
   async (req, res, next) => {
     try {
       const { stockQuantity, lowStockThreshold } = req.body;
-
       const data = {};
       if (stockQuantity !== undefined)
         data.stockQuantity = parseInt(stockQuantity);
       if (lowStockThreshold !== undefined)
         data.lowStockThreshold = parseInt(lowStockThreshold);
-
       const inventory = await prisma.inventory.update({
         where: { id: req.params.id },
         data,
       });
-
+      invalidateProductCache(); // stock changed
       res.json({
         success: true,
         message: "Inventory updated",
@@ -326,22 +661,41 @@ router.put(
 // PRODUCTS
 // ============================================
 router.get("/products", productController.getAllProducts);
+
+// New 6-step product form (pricing engine spec)
+const specSave = (getId) => async (req, res, next) => {
+  try {
+    const out = await saveSpecProduct(getId(req), req.body || {});
+    res.status(getId(req) ? 200 : 201).json({
+      success: true,
+      message: out.warnings.length ? out.warnings[0] : "Product saved",
+      data: out.product,
+      meta: { warnings: out.warnings, errors: out.errors },
+    });
+  } catch (e) { next(e); }
+};
+router.post("/products/spec", specSave(() => null));
+router.put("/products/:id/spec", specSave((req) => req.params.id));
+
 router.get("/products/:id", productController.getProductById);
-
-router.post(
-  "/products",
-  validate(createProductSchema),
-  invalidateProductsAfter,
-  productController.createProduct,
-);
-
-router.put(
-  "/products/:id",
-  validate(updateProductSchema),
-  invalidateProductsAfter,
-  productController.updateProduct,
-);
-
+// Quick flag changes from the products list (pricing/content edits go through /products/:id/spec)
+router.put("/products/:id", invalidateProductsAfter, async (req, res, next) => {
+  try {
+    const FLAGS = ["isActive", "isFeatured", "isBestSeller", "isNewArrival"];
+    const data = {};
+    for (const k of FLAGS) if (typeof req.body?.[k] === "boolean") data[k] = req.body[k];
+    if (!Object.keys(data).length) return res.status(400).json({ success: false, message: "Only isActive, isFeatured, isBestSeller and isNewArrival can be changed here. Use the product editor for everything else." });
+    const p = await prisma.product.findUnique({ where: { id: req.params.id }, select: { id: true, pricingSpec: true } });
+    if (!p) return res.status(404).json({ success: false, message: "Product not found" });
+    if (data.isActive && p.pricingSpec) {
+      const E = await getEngine();
+      const errs = E.validateProduct(p.pricingSpec);
+      if (errs.length) return res.status(400).json({ success: false, message: `Can't publish yet: ${errs[0]}` });
+    }
+    const product = await prisma.product.update({ where: { id: p.id }, data });
+    res.json({ success: true, message: "Product updated", data: product });
+  } catch (e) { next(e); }
+});
 router.delete(
   "/products/:id",
   invalidateProductsAfter,
@@ -352,19 +706,16 @@ router.delete(
 // CATEGORIES
 // ============================================
 router.get("/categories", categoryController.getAllCategories);
-
 router.post(
   "/categories",
   invalidateCategoriesAfter,
   categoryController.createCategory,
 );
-
 router.put(
   "/categories/:id",
   invalidateCategoriesAfter,
   categoryController.updateCategory,
 );
-
 router.delete(
   "/categories/:id",
   invalidateCategoriesAfter,
@@ -375,19 +726,16 @@ router.delete(
 // COLLECTIONS
 // ============================================
 router.get("/collections", collectionController.getAllCollections);
-
 router.post(
   "/collections",
   invalidateCollectionsAfter,
   collectionController.createCollection,
 );
-
 router.put(
   "/collections/:id",
   invalidateCollectionsAfter,
   collectionController.updateCollection,
 );
-
 router.delete(
   "/collections/:id",
   invalidateCollectionsAfter,
@@ -398,7 +746,7 @@ router.delete(
 // ORDERS
 // ============================================
 router.get("/orders", orderController.getAllOrders);
-router.get("/orders/:id", orderController.getOrderById);
+router.get("/orders/:id", orderController.getOrderByIdAdmin);
 router.put("/orders/:id/status", orderController.updateOrderStatus);
 router.post("/orders/:id/cancel", orderController.cancelOrder);
 
@@ -409,16 +757,13 @@ router.get("/customers", async (req, res, next) => {
   try {
     const { search, page = 1, limit = 20 } = req.query;
     const where = { role: "CUSTOMER" };
-
     if (search) {
       where.OR = [
         { name: { contains: search, mode: "insensitive" } },
         { email: { contains: search, mode: "insensitive" } },
       ];
     }
-
     const skip = (parseInt(page) - 1) * parseInt(limit);
-
     const [customers, total] = await Promise.all([
       prisma.user.findMany({
         where,
@@ -437,7 +782,6 @@ router.get("/customers", async (req, res, next) => {
       }),
       prisma.user.count({ where }),
     ]);
-
     res.json({
       success: true,
       message: "Customers retrieved",
@@ -457,14 +801,11 @@ router.get("/customers", async (req, res, next) => {
 router.put("/customers/:id/status", async (req, res, next) => {
   try {
     const { isActive } = req.body;
-
     const user = await prisma.user.findUnique({ where: { id: req.params.id } });
-    if (!user) {
+    if (!user)
       return res
         .status(404)
         .json({ success: false, message: "User not found" });
-    }
-
     if (user.role === "ADMIN" && !isActive) {
       const activeAdmins = await prisma.user.count({
         where: { role: "ADMIN", isActive: true },
@@ -476,13 +817,11 @@ router.put("/customers/:id/status", async (req, res, next) => {
         });
       }
     }
-
     const updated = await prisma.user.update({
       where: { id: req.params.id },
       data: { isActive },
       select: { id: true, name: true, email: true, isActive: true },
     });
-
     res.json({ success: true, message: "Status updated", data: updated });
   } catch (error) {
     next(error);
@@ -490,7 +829,7 @@ router.put("/customers/:id/status", async (req, res, next) => {
 });
 
 // ============================================
-// STAFF (Admin users)
+// STAFF
 // ============================================
 router.get("/staff", async (req, res, next) => {
   try {
@@ -506,7 +845,6 @@ router.get("/staff", async (req, res, next) => {
       },
       orderBy: { createdAt: "asc" },
     });
-
     res.json({ success: true, message: "Staff retrieved", data: staff });
   } catch (error) {
     next(error);
@@ -516,17 +854,13 @@ router.get("/staff", async (req, res, next) => {
 router.post("/staff", async (req, res, next) => {
   try {
     const { name, email, phone, password } = req.body;
-
     const existing = await prisma.user.findUnique({ where: { email } });
-    if (existing) {
+    if (existing)
       return res.status(409).json({
         success: false,
         message: "A user with this email already exists",
       });
-    }
-
     const hashed = await bcrypt.hash(password, 10);
-
     const staff = await prisma.user.create({
       data: {
         name,
@@ -545,7 +879,6 @@ router.post("/staff", async (req, res, next) => {
         createdAt: true,
       },
     });
-
     res.status(201).json({
       success: true,
       message: "Staff member created",
@@ -559,12 +892,10 @@ router.post("/staff", async (req, res, next) => {
 router.put("/staff/:id", async (req, res, next) => {
   try {
     const { name, phone, isActive } = req.body;
-
     const data = {};
     if (name !== undefined) data.name = name;
     if (phone !== undefined) data.phone = phone;
     if (isActive !== undefined) data.isActive = isActive;
-
     const staff = await prisma.user.update({
       where: { id: req.params.id },
       data,
@@ -577,7 +908,6 @@ router.put("/staff/:id", async (req, res, next) => {
         createdAt: true,
       },
     });
-
     res.json({ success: true, message: "Staff updated", data: staff });
   } catch (error) {
     next(error);
@@ -587,19 +917,16 @@ router.put("/staff/:id", async (req, res, next) => {
 router.delete("/staff/:id", async (req, res, next) => {
   try {
     const user = await prisma.user.findUnique({ where: { id: req.params.id } });
-    if (!user) {
+    if (!user)
       return res
         .status(404)
         .json({ success: false, message: "User not found" });
-    }
-
     if (user.email === "admin@luxejewels.com") {
       return res.status(400).json({
         success: false,
         message: "Cannot delete the primary administrator",
       });
     }
-
     const adminCount = await prisma.user.count({
       where: { role: "ADMIN", isActive: true },
     });
@@ -609,7 +936,6 @@ router.delete("/staff/:id", async (req, res, next) => {
         message: "Cannot delete the last administrator",
       });
     }
-
     await prisma.user.delete({ where: { id: req.params.id } });
     res.json({ success: true, message: "Staff member deleted" });
   } catch (error) {

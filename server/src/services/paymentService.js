@@ -12,7 +12,7 @@ class PaymentService {
           key_secret: env.payment.secret,
         });
         this.isConfigured = true;
-        console.log("✅ Razorpay configured in live mode");
+        console.log(`✅ Razorpay configured in ${String(env.payment.key).startsWith("rzp_test_") ? "TEST" : "LIVE"} mode`);
       } catch (error) {
         console.warn("⚠️  Razorpay init failed:", error.message);
         this.razorpay = null;
@@ -80,6 +80,15 @@ class PaymentService {
       };
     } catch (error) {
       console.error("Razorpay order creation error:", error);
+      // Razorpay rejects with { error: { description } } — give the customer a clear reason
+      const desc = error?.error?.description;
+      if (desc) {
+        const e = new Error(/maximum amount/i.test(desc)
+          ? "This order is above the online payment limit. Please contact us to complete it, or split it into smaller orders."
+          : `Payment could not be started: ${desc}`);
+        e.statusCode = 400;
+        throw e;
+      }
       throw error;
     }
   }
@@ -93,6 +102,12 @@ class PaymentService {
     } = paymentData;
 
     if (!this.isConfigured) {
+      if (env.isProduction) {
+        return {
+          success: false,
+          message: "Payments are not configured on this server",
+        };
+      }
       return {
         success: true,
         razorpayPaymentId: razorpay_payment_id || `pay_sim_${Date.now()}`,
@@ -108,8 +123,13 @@ class PaymentService {
       .update(`${razorpay_order_id}|${razorpay_payment_id}`)
       .digest("hex");
 
-    if (expectedSignature !== razorpay_signature) {
-      throw new Error("Invalid payment signature");
+    const expectedBuf = Buffer.from(expectedSignature, "utf8");
+    const givenBuf = Buffer.from(String(razorpay_signature || ""), "utf8");
+    if (
+      expectedBuf.length !== givenBuf.length ||
+      !crypto.timingSafeEqual(expectedBuf, givenBuf)
+    ) {
+      return { success: false, message: "Invalid payment signature" };
     }
 
     return {
@@ -126,36 +146,49 @@ class PaymentService {
       paymentData;
 
     try {
-      const payment = await prisma.payment.update({
-        where: { orderId },
-        data: {
-          status: "PAID",
-          transactionId: razorpayPaymentId,
-          razorpayPaymentId,
-          razorpayOrderId,
-          razorpaySignature: razorpaySignature || "simulated",
-          paymentDetails: {
-            razorpayOrderId,
-            razorpayPaymentId,
-            paidAt: new Date().toISOString(),
+      return await prisma.$transaction(async (tx) => {
+        // Only flip an order that is still unpaid and not cancelled;
+        // guards against concurrent/duplicate verifies.
+        const updated = await tx.order.updateMany({
+          where: {
+            id: orderId,
+            paymentStatus: { not: "PAID" },
+            status: { not: "CANCELLED" },
           },
-        },
-      });
+          data: { paymentStatus: "PAID", status: "CONFIRMED" },
+        });
 
-      const order = await prisma.order.update({
-        where: { id: orderId },
-        data: { paymentStatus: "PAID", status: "CONFIRMED" },
-      });
+        const order = await tx.order.findUnique({ where: { id: orderId } });
+        if (updated.count === 0) {
+          return { success: true, alreadyProcessed: true, order };
+        }
 
-      await prisma.orderStatusHistory.create({
-        data: {
-          orderId,
-          status: "CONFIRMED",
-          note: "Payment received via Razorpay",
-        },
-      });
+        const payment = await tx.payment.update({
+          where: { orderId },
+          data: {
+            status: "PAID",
+            transactionId: razorpayPaymentId,
+            razorpayPaymentId,
+            razorpayOrderId,
+            razorpaySignature: razorpaySignature || "simulated",
+            paymentDetails: {
+              razorpayOrderId,
+              razorpayPaymentId,
+              paidAt: new Date().toISOString(),
+            },
+          },
+        });
 
-      return { success: true, payment, order };
+        await tx.orderStatusHistory.create({
+          data: {
+            orderId,
+            status: "CONFIRMED",
+            note: "Payment received via Razorpay",
+          },
+        });
+
+        return { success: true, payment, order };
+      });
     } catch (error) {
       console.error("Payment verification error:", error);
       throw error;
@@ -185,6 +218,12 @@ class PaymentService {
           },
         );
       } else {
+        // never pretend to refund real money in production
+        if (env.isProduction) {
+          const e = new Error("Payments are not configured, so the refund can't be sent. Refund the customer manually.");
+          e.statusCode = 400;
+          throw e;
+        }
         refund = { id: `refund_sim_${Date.now()}`, amount: refundAmountPaise };
       }
 
@@ -219,6 +258,17 @@ class PaymentService {
       };
     } catch (error) {
       console.error("Razorpay refund error:", error);
+      // Razorpay errors → a reason the admin can act on (not "Internal server error")
+      if (error?.statusCode && !error.message) {
+        const desc = error?.error?.description;
+        const e = new Error(
+          error.statusCode === 404
+            ? "Razorpay could not find this payment, so no refund was sent. Check the payment in the Razorpay dashboard."
+            : `Razorpay refused the refund${desc ? `: ${desc}` : ""}.`,
+        );
+        e.statusCode = 400;
+        throw e;
+      }
       throw error;
     }
   }

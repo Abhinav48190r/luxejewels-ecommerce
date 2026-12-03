@@ -1,16 +1,44 @@
-const Loader = ({ size = 'md', text }) => {
+const Loader = ({ size = 'md', text, fullScreen = false }) => {
   const sizes = {
-    sm: 'w-6 h-6',
-    md: 'w-10 h-10',
-    lg: 'w-16 h-16'
+    sm: 'w-6 h-6 border-2',
+    md: 'w-10 h-10 border-2',
+    lg: 'w-16 h-16 border-[3px]',
   };
 
-  return (
-    <div className="flex flex-col items-center justify-center p-8">
-      <div className={`${sizes[size]} border-4 border-gold-500 border-t-transparent rounded-full animate-spin`} />
-      {text && <p className="mt-4 text-gray-600 text-sm">{text}</p>}
+  const spinner = (
+    <div className="flex flex-col items-center justify-center gap-4">
+      {/* Glowing gold spinner */}
+      <div className="relative">
+        <div
+          className={`${sizes[size]} rounded-full border border-gold-400/20`}
+          aria-hidden="true"
+        />
+        <div
+          className={`${sizes[size]} rounded-full border-t-gold-400 border-r-transparent border-b-transparent border-l-transparent animate-spin absolute inset-0`}
+          role="status"
+          aria-label="Loading"
+        />
+        {/* Soft glow behind the spinner */}
+        <div className="absolute inset-0 rounded-full bg-gold-400/20 blur-xl -z-10" />
+      </div>
+
+      {text && (
+        <p className="text-[10px] uppercase tracking-[0.28em] text-gold-400/70 font-semibold">
+          {text}
+        </p>
+      )}
     </div>
   );
+
+  if (fullScreen) {
+    return (
+      <div className="fixed inset-0 bg-obsidian-950/95 backdrop-blur-xl flex items-center justify-center z-50">
+        {spinner}
+      </div>
+    );
+  }
+
+  return <div className="flex items-center justify-center p-8">{spinner}</div>;
 };
 
 export default Loader;

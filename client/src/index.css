@@ -1,34 +1,83 @@
 /* ============================================
-   LUXEJEWELS — PREMIUM DESIGN SYSTEM
-   Inspired by Tiffany, Cartier, Mejuri
+   LUXEJEWELS — DUAL THEME (DARK + LIGHT)
+   Dark: obsidian + liquid gold
+   Light: warm ivory/oat + deep gold
 ============================================ */
 
 @import "tailwindcss";
 
 /* ============================================
-   THEME — Luxury Palette & Typography
+   THEME PALETTE — DEFAULT = DARK
 ============================================ */
 @theme {
-  /* ---------- IVORY & CREAM (Backgrounds) ---------- */
+  /* ---------- OBSIDIAN (Dark defaults) ---------- */
+  --color-obsidian-50: #F5F5F5;
+  --color-obsidian-100: #E5E5E5;
+  --color-obsidian-200: #CCCCCC;
+  --color-obsidian-300: #999999;
+  --color-obsidian-400: #666666;
+  --color-obsidian-500: #404040;
+  --color-obsidian-600: #2A2A2A;
+  --color-obsidian-700: #1F1F1F;
+  --color-obsidian-800: #141414;
+  --color-obsidian-900: #0A0A0A;
+  --color-obsidian-950: #050505;
+
+  /* ---------- GOLD ---------- */
+  --color-gold-50: #FDF9E7;
+  --color-gold-100: #FAF0C8;
+  --color-gold-200: #F5E094;
+  --color-gold-300: #E8C766;
+  --color-gold-400: #D4AF37;
+  --color-gold-500: #B8941F;
+  --color-gold-600: #9A7B15;
+  --color-gold-700: #7A6010;
+  --color-gold-800: #5C480C;
+  --color-gold-900: #3D2F08;
+
+  /* ---------- CHAMPAGNE ---------- */
+  --color-champagne-50: #FDFBF5;
+  --color-champagne-100: #F5ECD3;
+  --color-champagne-200: #EDDDB0;
+  --color-champagne-300: #D4C49A;
+  --color-champagne-400: #C2AF7E;
+  --color-champagne-500: #A88B4A;
+  --color-champagne-600: #8A6F35;
+  --color-champagne-700: #6B5528;
+  --color-champagne-800: #4D3D1C;
+  --color-champagne-900: #2E2410;
+
+  /* ---------- JADE ---------- */
+  --color-jade-50: #ECFDF5;
+  --color-jade-100: #D1FAE5;
+  --color-jade-200: #A7F3D0;
+  --color-jade-300: #6EE7B7;
+  --color-jade-400: #34D399;
+  --color-jade-500: #10B981;
+  --color-jade-600: #059669;
+  --color-jade-700: #047857;
+  --color-jade-800: #065F46;
+  --color-jade-900: #064E3B;
+
+  /* ---------- RUBY ---------- */
+  --color-ruby-50: #FEF2F2;
+  --color-ruby-100: #FEE2E2;
+  --color-ruby-200: #FECACA;
+  --color-ruby-300: #FCA5A5;
+  --color-ruby-400: #F87171;
+  --color-ruby-500: #EF4444;
+  --color-ruby-600: #DC2626;
+  --color-ruby-700: #B91C1C;
+  --color-ruby-800: #991B1B;
+  --color-ruby-900: #7F1D1D;
+
+  /* ---------- LEGACY PALETTE ---------- */
   --color-ivory-50: #FEFDFB;
   --color-ivory-100: #FAF8F5;
   --color-ivory-200: #F5F0E8;
   --color-ivory-300: #EBE4D5;
   --color-ivory-400: #DED4BF;
 
-  /* ---------- CHAMPAGNE GOLD (Accent) ---------- */
-  --color-gold-50: #FBF7EC;
-  --color-gold-100: #F5ECD3;
-  --color-gold-200: #EBD9A6;
-  --color-gold-300: #DFC075;
-  --color-gold-400: #D4AF37;
-  --color-gold-500: #B8860B;
-  --color-gold-600: #9A6F09;
-  --color-gold-700: #7A5707;
-  --color-gold-800: #5A4005;
-  --color-gold-900: #3A2A03;
-
-  /* ---------- DEEP CHARCOAL (Text) ---------- */
   --color-ink-50: #F7F7F7;
   --color-ink-100: #E8E8E8;
   --color-ink-200: #CCCCCC;
@@ -40,7 +89,6 @@
   --color-ink-800: #1A1A1A;
   --color-ink-900: #0F0F0F;
 
-  /* ---------- WARM TAUPE (Secondary text) ---------- */
   --color-taupe-100: #F0EBE3;
   --color-taupe-200: #DDD3C4;
   --color-taupe-300: #C2B5A0;
@@ -49,14 +97,12 @@
   --color-taupe-600: #6B6053;
   --color-taupe-700: #4D453B;
 
-  /* ---------- BLUSH ROSE (Soft accent) ---------- */
   --color-blush-100: #FBEEEE;
   --color-blush-200: #F5D9D9;
   --color-blush-300: #E8B8B8;
   --color-blush-400: #D48B8B;
   --color-blush-500: #B76565;
 
-  /* ---------- SAGE (Status) ---------- */
   --color-sage-100: #E8F0E8;
   --color-sage-500: #5C7F5C;
   --color-sage-600: #4A6A4A;
@@ -66,45 +112,58 @@
   --font-sans: 'Inter', system-ui, -apple-system, sans-serif;
   --font-mono: 'JetBrains Mono', 'Courier New', monospace;
 
-  /* ---------- SHADOWS (Refined, subtle) ---------- */
-  --shadow-lux-xs: 0 1px 2px 0 rgba(26, 26, 26, 0.04);
-  --shadow-lux-sm: 0 2px 8px -2px rgba(26, 26, 26, 0.06);
-  --shadow-lux: 0 8px 24px -4px rgba(26, 26, 26, 0.08);
-  --shadow-lux-lg: 0 20px 40px -8px rgba(26, 26, 26, 0.12);
-  --shadow-lux-xl: 0 32px 64px -12px rgba(26, 26, 26, 0.16);
-  --shadow-gold: 0 8px 24px -4px rgba(184, 134, 11, 0.24);
+  /* ---------- SHADOWS ---------- */
+  --shadow-glass: 0 8px 32px 0 rgba(0, 0, 0, 0.37);
+  --shadow-gold-glow: 0 0 20px rgba(212, 175, 55, 0.3), 0 0 40px rgba(212, 175, 55, 0.15);
+  --shadow-gold-glow-strong: 0 0 30px rgba(212, 175, 55, 0.5), 0 0 60px rgba(212, 175, 55, 0.25);
 
   /* ---------- ANIMATIONS ---------- */
-  --animate-fade-up: fadeUp 0.6s cubic-bezier(0.16, 1, 0.3, 1) both;
-  --animate-fade-in: fadeIn 0.5s ease-out both;
-  --animate-scale-in: scaleIn 0.4s cubic-bezier(0.16, 1, 0.3, 1) both;
-  --animate-shimmer: shimmer 2.5s linear infinite;
-  --animate-slide-right: slideRight 0.4s cubic-bezier(0.16, 1, 0.3, 1) both;
-
-  @keyframes fadeUp {
-    0% { opacity: 0; transform: translateY(24px); }
-    100% { opacity: 1; transform: translateY(0); }
-  }
-  @keyframes fadeIn {
-    0% { opacity: 0; }
-    100% { opacity: 1; }
-  }
-  @keyframes scaleIn {
-    0% { opacity: 0; transform: scale(0.96); }
-    100% { opacity: 1; transform: scale(1); }
-  }
-  @keyframes shimmer {
-    0% { background-position: -1000px 0; }
-    100% { background-position: 1000px 0; }
-  }
-  @keyframes slideRight {
-    0% { opacity: 0; transform: translateX(-12px); }
-    100% { opacity: 1; transform: translateX(0); }
-  }
+  --animate-fade-up: fadeUp 0.8s cubic-bezier(0.16, 1, 0.3, 1) both;
+  --animate-fade-in: fadeIn 0.6s ease-out both;
+  --animate-float: float 6s ease-in-out infinite;
 }
 
 /* ============================================
-   BASE STYLES
+   LIGHT MODE — WARM IVORY PALETTE
+============================================ */
+:root[data-theme="light"] {
+  --color-obsidian-50:  #1A1410 !important;
+  --color-obsidian-100: #2E2419 !important;
+  --color-obsidian-200: #4A3D2E !important;
+  --color-obsidian-300: #6B5B48 !important;
+  --color-obsidian-400: #8B7D6B !important;
+  --color-obsidian-500: #A89A87 !important;
+  --color-obsidian-600: #C9BFA8 !important;
+  --color-obsidian-700: #D9CEB6 !important;
+  --color-obsidian-800: #E5DCC9 !important;
+  --color-obsidian-900: #EDE5D3 !important;
+  --color-obsidian-950: #F5EFE1 !important;
+
+  color-scheme: light;
+}
+
+/* ============================================
+   KEYFRAMES
+============================================ */
+@keyframes fadeUp {
+  0% { opacity: 0; transform: translateY(30px); }
+  100% { opacity: 1; transform: translateY(0); }
+}
+@keyframes fadeIn {
+  0% { opacity: 0; }
+  100% { opacity: 1; }
+}
+@keyframes float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-10px); }
+}
+@keyframes liquidShimmer {
+  0%, 100% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+}
+
+/* ============================================
+   BASE
 ============================================ */
 @layer base {
   * {
@@ -114,249 +173,467 @@
 
   html {
     scroll-behavior: smooth;
+    transition: background-color 400ms ease, color 400ms ease;
   }
 
   body {
-    @apply bg-ivory-100 text-ink-800 font-sans;
-    /* tnum = tabular numbers globally (aligned digits) */
-    font-feature-settings: 'kern' 1, 'liga' 1, 'calt' 1, 'tnum' 1;
+    background-color: var(--color-obsidian-900);
+    color: var(--color-obsidian-100);
+    font-family: var(--font-sans);
+    font-feature-settings: 'kern' 1, 'liga' 1, 'tnum' 1;
     letter-spacing: -0.01em;
+    transition: background-color 400ms ease, color 400ms ease;
   }
 
   h1, h2, h3, h4, h5, h6 {
-    @apply font-serif text-ink-900;
+    font-family: var(--font-serif);
+    color: var(--color-obsidian-50);
     letter-spacing: -0.02em;
-    line-height: 1.15;
-    font-feature-settings: 'kern' 1, 'liga' 1;
+    line-height: 1.1;
   }
 
-  h1 { @apply text-[2.75rem] md:text-6xl lg:text-7xl font-bold; }
-  h2 { @apply text-3xl md:text-4xl lg:text-5xl font-bold; }
-  h3 { @apply text-2xl md:text-3xl font-semibold; }
-  h4 { @apply text-xl md:text-2xl font-semibold; }
-
-  /* Numbers inside headings — keep them aligned too */
-  h1, h2, h3, h4, h5, h6 {
-    font-variant-numeric: tabular-nums;
-  }
-
-  a, button { @apply transition-all duration-300; }
-
-  /* Code / SKU / order numbers */
-  code, .font-mono {
-    font-variant-numeric: tabular-nums;
-    font-feature-settings: 'tnum' 1;
-  }
-
-  /* Tabular numbers for all digits by default */
-  .tabular-nums,
-  [class*="tabular-nums"] {
-    font-variant-numeric: tabular-nums;
-  }
+  a, button { transition: all 0.3s ease; }
 
   ::selection {
-    @apply bg-gold-200 text-ink-900;
+    background: rgba(212, 175, 55, 0.3);
+    color: #FDF9E7;
+  }
+  :root[data-theme="light"] ::selection {
+    background: rgba(212, 175, 55, 0.35);
+    color: #1A1410;
   }
 
-  /* Custom scrollbar */
   ::-webkit-scrollbar { width: 8px; height: 8px; }
-  ::-webkit-scrollbar-track { background: var(--color-ivory-200); }
+  ::-webkit-scrollbar-track { background: #141414; }
   ::-webkit-scrollbar-thumb {
-    background: var(--color-taupe-300);
+    background: linear-gradient(180deg, #B8941F, #7A6010);
     border-radius: 4px;
   }
-  ::-webkit-scrollbar-thumb:hover { background: var(--color-taupe-400); }
+  ::-webkit-scrollbar-thumb:hover {
+    background: linear-gradient(180deg, #D4AF37, #9A7B15);
+  }
+  :root[data-theme="light"] ::-webkit-scrollbar-track { background: #E5DCC9; }
+
+  input:-webkit-autofill,
+  input:-webkit-autofill:focus {
+    -webkit-text-fill-color: var(--color-obsidian-50);
+    -webkit-box-shadow: 0 0 0 1000px var(--color-obsidian-800) inset;
+    transition: background-color 5000s ease-in-out 0s;
+  }
 }
 
 /* ============================================
-   COMPONENT UTILITIES
+   COMPONENTS
 ============================================ */
 @layer components {
-  /* ---------- CONTAINER ---------- */
   .container-lux {
-    @apply mx-auto w-full max-w-[1400px] px-5 sm:px-8 lg:px-12;
+    @apply mx-auto w-full max-w-[1440px] px-5 sm:px-8 lg:px-16;
   }
 
-  .container-narrow {
-    @apply mx-auto w-full max-w-4xl px-5 sm:px-8;
+  /* ---------- LIQUID GOLD BUTTON ---------- */
+  .btn-liquid-gold {
+    @apply relative inline-flex items-center justify-center gap-2
+           px-8 py-3.5 rounded-full font-semibold
+           transition-all duration-500 overflow-hidden cursor-pointer;
+    color: #1A1410;
+    background: linear-gradient(135deg, #F5D76E 0%, #D4AF37 50%, #B8860B 100%);
+    background-size: 200% 200%;
+    box-shadow: 0 0 20px rgba(212, 175, 55, 0.4), 0 0 40px rgba(212, 175, 55, 0.15);
+  }
+  .btn-liquid-gold:hover {
+    background-position: 100% 50%;
+    box-shadow: 0 0 30px rgba(212, 175, 55, 0.6), 0 0 60px rgba(212, 175, 55, 0.3);
+    transform: translateY(-2px);
+  }
+  .btn-liquid-gold:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+    transform: none;
   }
 
-  /* ---------- SECTION HEADERS ---------- */
-  .section-eyebrow {
-    @apply text-[11px] font-semibold uppercase tracking-[0.28em] text-gold-500 mb-3;
+  /* ---------- GLASS BUTTON ---------- */
+  .btn-glass {
+    @apply relative inline-flex items-center justify-center gap-2
+           px-8 py-3.5 rounded-full font-medium
+           transition-all duration-500 cursor-pointer;
+    color: var(--color-obsidian-50);
+    background: rgba(255, 255, 255, 0.05);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+  }
+  .btn-glass:hover {
+    background: rgba(255, 255, 255, 0.1);
+    border-color: rgba(212, 175, 55, 0.4);
+    box-shadow: 0 0 20px rgba(212, 175, 55, 0.15);
+  }
+  :root[data-theme="light"] .btn-glass {
+    background: rgba(245, 239, 225, 0.6) !important;
+    border: 1px solid rgba(26, 20, 16, 0.12) !important;
+  }
+  :root[data-theme="light"] .btn-glass:hover {
+    background: rgba(245, 239, 225, 0.95) !important;
+    border-color: rgba(212, 175, 55, 0.5) !important;
+    box-shadow: 0 0 20px rgba(212, 175, 55, 0.2) !important;
   }
 
-  .section-title {
-    @apply font-serif text-3xl md:text-4xl lg:text-5xl font-bold text-ink-900 leading-[1.1];
+  /* ---------- GLASS CARD ---------- */
+  .glass-card {
+    @apply relative overflow-hidden rounded-2xl;
+    background: rgba(255, 255, 255, 0.04);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37);
+    transition: all 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  .glass-card:hover {
+    background: rgba(255, 255, 255, 0.06);
+    border-color: rgba(212, 175, 55, 0.3);
+    box-shadow: 0 0 30px rgba(212, 175, 55, 0.15), 0 8px 32px 0 rgba(0, 0, 0, 0.5);
+    transform: translateY(-4px);
+  }
+  :root[data-theme="light"] .glass-card {
+    background: rgba(250, 246, 236, 0.7) !important;
+    border: 1px solid rgba(26, 20, 16, 0.1) !important;
+    box-shadow: 0 8px 32px 0 rgba(26, 20, 16, 0.06) !important;
+  }
+  :root[data-theme="light"] .glass-card:hover {
+    background: rgba(250, 246, 236, 0.95) !important;
+    border-color: rgba(212, 175, 55, 0.45) !important;
+    box-shadow: 0 0 30px rgba(212, 175, 55, 0.15), 0 8px 32px 0 rgba(26, 20, 16, 0.1) !important;
   }
 
-  .section-subtitle {
-    @apply text-taupe-500 text-base md:text-lg mt-4 max-w-2xl leading-relaxed;
+  .glass-card-gold {
+    border-color: rgba(212, 175, 55, 0.3) !important;
+    box-shadow: 0 0 30px rgba(212, 175, 55, 0.15), 0 8px 32px 0 rgba(0, 0, 0, 0.37) !important;
+  }
+  :root[data-theme="light"] .glass-card-gold {
+    border-color: rgba(212, 175, 55, 0.55) !important;
+    box-shadow: 0 0 30px rgba(212, 175, 55, 0.2), 0 8px 32px 0 rgba(26, 20, 16, 0.1) !important;
   }
 
-  /* ---------- BUTTONS ---------- */
-  .btn {
-    @apply inline-flex items-center justify-center gap-2 font-medium
-           transition-all duration-300 focus:outline-none
-           focus-visible:ring-2 focus-visible:ring-gold-400 focus-visible:ring-offset-2
-           disabled:opacity-40 disabled:cursor-not-allowed
-           disabled:hover:transform-none;
+  /* ---------- GLASS PANEL ---------- */
+  .glass-panel {
+    @apply relative overflow-hidden rounded-2xl;
+    background: rgba(10, 10, 10, 0.7);
+    backdrop-filter: blur(24px);
+    -webkit-backdrop-filter: blur(24px);
+    border: 1px solid rgba(255, 255, 255, 0.06);
+  }
+  :root[data-theme="light"] .glass-panel {
+    background: rgba(250, 246, 236, 0.88) !important;
+    border: 1px solid rgba(26, 20, 16, 0.1) !important;
+    box-shadow: 0 8px 32px 0 rgba(26, 20, 16, 0.06) !important;
   }
 
-  .btn-primary {
-    @apply bg-ink-900 text-ivory-100 px-8 py-4
-           hover:bg-ink-800 hover:-translate-y-0.5 hover:shadow-lux-lg
-           active:translate-y-0 active:shadow-lux;
+  /* ---------- STICKY GLASS NAVBAR ---------- */
+  .glass-navbar {
+    background: rgba(10, 10, 10, 0.72);
+    backdrop-filter: blur(24px) saturate(180%);
+    -webkit-backdrop-filter: blur(24px) saturate(180%);
+    border-bottom: 1px solid rgba(212, 175, 55, 0.18);
+    box-shadow:
+      0 10px 40px -10px rgba(0, 0, 0, 0.6),
+      0 0 30px -5px rgba(212, 175, 55, 0.15);
+  }
+  :root[data-theme="light"] .glass-navbar {
+    background: rgba(250, 246, 236, 0.85) !important;
+    border-bottom: 1px solid rgba(212, 175, 55, 0.3) !important;
+    box-shadow:
+      0 10px 40px -10px rgba(26, 20, 16, 0.1),
+      0 0 30px -5px rgba(212, 175, 55, 0.2) !important;
   }
 
-  .btn-gold {
-    @apply bg-gold-500 text-white px-8 py-4
-           hover:bg-gold-600 hover:-translate-y-0.5 hover:shadow-gold
-           active:translate-y-0;
+  .glass-navbar::after {
+    content: '';
+    position: absolute;
+    bottom: -1px;
+    left: 0;
+    right: 0;
+    height: 1px;
+    background: linear-gradient(
+      90deg,
+      transparent 0%,
+      rgba(212, 175, 55, 0.6) 50%,
+      transparent 100%
+    );
+    pointer-events: none;
   }
 
-  .btn-outline {
-    @apply border border-ink-900 text-ink-900 px-8 py-4 bg-transparent
-           hover:bg-ink-900 hover:text-ivory-100 hover:-translate-y-0.5
-           active:translate-y-0;
+  /* ---------- TYPOGRAPHY ---------- */
+  .eyebrow {
+    @apply text-[10px] font-semibold uppercase tracking-[0.3em];
+    color: #D4AF37;
+  }
+  :root[data-theme="light"] .eyebrow {
+    color: #9A7B15 !important;
   }
 
-  .btn-ghost {
-    @apply text-ink-700 px-4 py-2 hover:bg-ivory-200;
+  .text-gradient-gold {
+    background: linear-gradient(135deg, #F5D76E 0%, #D4AF37 50%, #B8860B 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+  :root[data-theme="light"] .text-gradient-gold {
+    background: linear-gradient(135deg, #C9A227 0%, #9A7B15 50%, #6B4E0A 100%) !important;
+    -webkit-background-clip: text !important;
+    -webkit-text-fill-color: transparent !important;
+    background-clip: text !important;
   }
 
-  /* ---------- INPUTS ---------- */
-  .input-lux {
-    @apply w-full bg-transparent border-b border-taupe-300 px-0 py-3
-           text-ink-800 placeholder-taupe-400
-           focus:outline-none focus:border-gold-500
-           transition-colors duration-300;
+  /* ---------- BADGES ---------- */
+  .badge-jade {
+    @apply inline-flex items-center gap-1.5 px-3 py-1 rounded-full
+           text-[10px] font-semibold uppercase tracking-[0.15em];
+    background: rgba(16, 185, 129, 0.15);
+    border: 1px solid rgba(16, 185, 129, 0.3);
+    color: #6EE7B7;
+  }
+  :root[data-theme="light"] .badge-jade {
+    background: rgba(16, 185, 129, 0.12) !important;
+    border-color: rgba(5, 150, 105, 0.4) !important;
+    color: #047857 !important;
   }
 
-  .input-boxed {
-    @apply w-full bg-white border border-taupe-200 px-4 py-3
-           text-ink-800 placeholder-taupe-400
-           focus:outline-none focus:border-gold-400 focus:ring-1 focus:ring-gold-400;
+  .badge-gold {
+    @apply inline-flex items-center gap-1.5 px-3 py-1 rounded-full
+           text-[10px] font-semibold uppercase tracking-[0.15em];
+    background: rgba(212, 175, 55, 0.15);
+    border: 1px solid rgba(212, 175, 55, 0.3);
+    color: #F5D76E;
+  }
+  :root[data-theme="light"] .badge-gold {
+    background: rgba(212, 175, 55, 0.14) !important;
+    border-color: rgba(154, 123, 21, 0.45) !important;
+    color: #6B4E0A !important;
   }
 
-  .label-lux {
-    @apply block text-[11px] font-semibold uppercase tracking-[0.18em]
-           text-taupe-500 mb-2;
+  .badge-ruby {
+    @apply inline-flex items-center gap-1.5 px-3 py-1 rounded-full
+           text-[10px] font-semibold uppercase tracking-[0.15em];
+    background: rgba(239, 68, 68, 0.15);
+    border: 1px solid rgba(239, 68, 68, 0.3);
+    color: #FCA5A5;
   }
-
-  /* ---------- CARDS ---------- */
-  .card-lux {
-    @apply bg-white transition-all duration-500;
-  }
-
-  .card-hover {
-    @apply hover:shadow-lux-lg hover:-translate-y-1;
+  :root[data-theme="light"] .badge-ruby {
+    background: rgba(239, 68, 68, 0.12) !important;
+    border-color: rgba(185, 28, 28, 0.45) !important;
+    color: #B91C1C !important;
   }
 
   /* ---------- DIVIDER ---------- */
-  .divider-lux {
-    @apply h-px bg-gradient-to-r from-transparent via-taupe-200 to-transparent;
+  .divider-glow {
+    height: 1px;
+    background: linear-gradient(90deg, transparent, rgba(212, 175, 55, 0.5), transparent);
+    border: none;
   }
 
-  .divider-short {
-    @apply w-16 h-px bg-gold-400;
+  /* ---------- GLOW ORB ---------- */
+  .glow-orb {
+    position: absolute;
+    border-radius: 9999px;
+    pointer-events: none;
+    filter: blur(80px);
+    opacity: 0.4;
+  }
+  :root[data-theme="light"] .glow-orb {
+    opacity: 0.15 !important;
   }
 
-  /* ---------- LINK UNDERLINE ---------- */
-  .link-lux {
-    @apply relative inline-block text-ink-800;
+  /* ---------- INPUT ---------- */
+  .input-glass {
+    @apply w-full px-4 py-3 rounded-xl transition-all duration-300;
+    color: var(--color-obsidian-50);
+    background: rgba(255, 255, 255, 0.04);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border: 1px solid rgba(255, 255, 255, 0.08);
   }
-
-  .link-lux::after {
-    content: '';
-    @apply absolute left-0 bottom-0 w-full h-px bg-ink-800
-           origin-right scale-x-0
-           transition-transform duration-500 ease-out;
+  .input-glass::placeholder { color: var(--color-obsidian-400); }
+  .input-glass:focus {
+    outline: none;
+    border-color: rgba(212, 175, 55, 0.5);
+    box-shadow: 0 0 20px rgba(212, 175, 55, 0.15);
+    background: rgba(255, 255, 255, 0.06);
   }
-
-  .link-lux:hover::after {
-    @apply origin-left scale-x-100;
+  :root[data-theme="light"] .input-glass {
+    background: rgba(250, 246, 236, 0.85) !important;
+    border: 1px solid rgba(26, 20, 16, 0.15) !important;
   }
-
-  /* ---------- BADGE ---------- */
-  .badge-lux {
-    @apply inline-flex items-center gap-1.5 px-3 py-1
-           text-[10px] font-semibold uppercase tracking-[0.16em];
-  }
-
-  /* ---------- NO SCROLLBAR ---------- */
-  .no-scrollbar::-webkit-scrollbar { display: none; }
-  .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
-
-  /* ============================================
-     NUMBER TYPOGRAPHY — clean sans-serif digits
-     Use these classes for stats, prices, IDs, counts.
-     Serif (font-serif) is ONLY for headings & prose.
-  ============================================ */
-
-  /* Big stat numbers — dashboard cards */
-  .number-lux {
-    @apply font-sans font-semibold text-ink-900 leading-none;
-    font-variant-numeric: tabular-nums;
-    letter-spacing: -0.02em;
-  }
-
-  /* Display numbers — hero stats, big totals */
-  .number-display {
-    @apply font-sans font-bold text-ink-900;
-    font-variant-numeric: tabular-nums;
-    letter-spacing: -0.03em;
-    line-height: 1;
-  }
-
-  /* Money / prices */
-  .number-money {
-    @apply font-sans font-semibold text-ink-900 leading-none;
-    font-variant-numeric: tabular-nums;
-    letter-spacing: -0.015em;
-  }
-
-  /* Table cell numbers — counts, quantities */
-  .number-table {
-    @apply font-sans font-medium text-ink-900;
-    font-variant-numeric: tabular-nums;
-  }
-
-  /* Inline metric — e.g., "₹2,500" in a card */
-  .number-inline {
-    @apply font-sans font-semibold text-ink-900;
-    font-variant-numeric: tabular-nums;
-  }
-
-  /* Percentage change badges (+12%, -4%) */
-  .number-change {
-    @apply font-sans font-semibold text-xs;
-    font-variant-numeric: tabular-nums;
+  :root[data-theme="light"] .input-glass:focus {
+    background: #FAF6EC !important;
+    border-color: rgba(212, 175, 55, 0.65) !important;
+    box-shadow: 0 0 20px rgba(212, 175, 55, 0.2) !important;
   }
 }
 
 /* ============================================
-   UTILITY OVERRIDES
+   UTILITIES
 ============================================ */
 @layer utilities {
   .text-balance { text-wrap: balance; }
   .text-pretty { text-wrap: pretty; }
-
-  .animate-fade-up { animation: var(--animate-fade-up); }
-  .animate-fade-in { animation: var(--animate-fade-in); }
-  .animate-scale-in { animation: var(--animate-scale-in); }
-
-  /* Force tabular numbers anywhere */
+  .animate-float { animation: float 6s ease-in-out infinite; }
+  .animate-liquid { animation: liquidShimmer 4s ease-in-out infinite; }
+  .bg-liquid-gold {
+    background: linear-gradient(135deg, #F5D76E 0%, #D4AF37 50%, #B8860B 100%);
+    background-size: 200% 200%;
+  }
   .force-tabular { font-variant-numeric: tabular-nums; }
-
-  /* Force proportional numbers (for hero displays where alignment doesn't matter) */
-  .force-proportional { font-variant-numeric: proportional-nums; }
 }
 
 /* ============================================
-   PRINT
+   LIGHT MODE — UTILITY SWAPS
 ============================================ */
+:root[data-theme="light"] [class*="border-white/"] {
+  border-color: rgba(26, 20, 16, 0.1) !important;
+}
+:root[data-theme="light"] .border-white\/5  { border-color: rgba(26, 20, 16, 0.08) !important; }
+:root[data-theme="light"] .border-white\/8  { border-color: rgba(26, 20, 16, 0.1) !important; }
+:root[data-theme="light"] .border-white\/10 { border-color: rgba(26, 20, 16, 0.12) !important; }
+:root[data-theme="light"] .border-white\/15 { border-color: rgba(26, 20, 16, 0.14) !important; }
+:root[data-theme="light"] .border-white\/20 { border-color: rgba(26, 20, 16, 0.18) !important; }
+:root[data-theme="light"] .border-white\/30 { border-color: rgba(26, 20, 16, 0.25) !important; }
+
+:root[data-theme="light"] [class*="divide-white/"] > :not([hidden]) ~ :not([hidden]) {
+  border-color: rgba(26, 20, 16, 0.1) !important;
+}
+
+:root[data-theme="light"] .bg-white\/5  { background-color: rgba(26, 20, 16, 0.04) !important; }
+:root[data-theme="light"] .bg-white\/8  { background-color: rgba(26, 20, 16, 0.05) !important; }
+:root[data-theme="light"] .bg-white\/10 { background-color: rgba(26, 20, 16, 0.06) !important; }
+
+:root[data-theme="light"] .hover\:bg-white\/5:hover  { background-color: rgba(26, 20, 16, 0.06) !important; }
+:root[data-theme="light"] .hover\:bg-white\/8:hover  { background-color: rgba(26, 20, 16, 0.08) !important; }
+:root[data-theme="light"] .hover\:bg-white\/10:hover { background-color: rgba(26, 20, 16, 0.09) !important; }
+:root[data-theme="light"] .hover\:bg-white\/20:hover { background-color: rgba(26, 20, 16, 0.12) !important; }
+
+:root[data-theme="light"] .text-white\/70 { color: rgba(26, 20, 16, 0.7) !important; }
+:root[data-theme="light"] .text-white\/80 { color: rgba(26, 20, 16, 0.8) !important; }
+:root[data-theme="light"] .text-white\/90 { color: rgba(26, 20, 16, 0.9) !important; }
+
+/* ============================================
+   TAWK.TO CHAT WIDGET — GOLD + SMALL + NO LABEL
+   - Gold gradient bubble
+   - 48px size (down from default 60px)
+   - Hides the "We Are Here!" label
+   - Full panel colors are set in the Tawk.to dashboard
+============================================ */
+
+/* ---------- 1. SHRINK THE OUTER IFRAME WRAPPER ---------- */
+iframe[title="chat widget"],
+iframe[title="Chat Widget"],
+iframe[title*="Chat Widget"],
+iframe[title*="chat widget"],
+iframe#tawkchat-minified-container,
+iframe#tawkchat-iframe-container,
+iframe[id*="tawkchat"] {
+  width: 48px !important;
+  height: 48px !important;
+  max-width: 48px !important;
+  max-height: 48px !important;
+  min-width: 48px !important;
+  min-height: 48px !important;
+  bottom: 16px !important;
+  right: 16px !important;
+  z-index: 9999 !important;
+}
+
+/* ---------- 2. BUBBLE BUTTON — GOLD + SMALL ---------- */
+#tawk-bubble-button,
+.tawk-bubble-button,
+button[class*="tawk"] {
+  width: 48px !important;
+  height: 48px !important;
+  min-width: 48px !important;
+  min-height: 48px !important;
+  max-width: 48px !important;
+  max-height: 48px !important;
+  background: linear-gradient(135deg, #F5D76E 0%, #D4AF37 50%, #B8860B 100%) !important;
+  box-shadow:
+    0 0 20px rgba(212, 175, 55, 0.5),
+    0 0 40px rgba(212, 175, 55, 0.25) !important;
+  transition: all 0.35s ease !important;
+  border-radius: 9999px !important;
+  padding: 0 !important;
+}
+
+#tawk-bubble-button:hover,
+.tawk-bubble-button:hover {
+  transform: scale(1.08) !important;
+  box-shadow:
+    0 0 30px rgba(212, 175, 55, 0.75),
+    0 0 60px rgba(212, 175, 55, 0.4) !important;
+}
+
+/* ---------- 3. ICON INSIDE THE BUBBLE ---------- */
+#tawk-bubble-button svg,
+#tawk-bubble-button img,
+.tawk-bubble-button svg,
+.tawk-bubble-button img {
+  width: 22px !important;
+  height: 22px !important;
+  max-width: 22px !important;
+  max-height: 22px !important;
+}
+
+/* ---------- 4. UNREAD BADGE ---------- */
+#tawk-bubble-button .tawk-badge,
+.tawk-badge,
+[id*="tawk"] [class*="badge"] {
+  background-color: #0A0A0A !important;
+  color: #D4AF37 !important;
+  border: 1px solid #D4AF37 !important;
+  font-weight: 700 !important;
+}
+
+/* ---------- 5. HIDE THE "WE ARE HERE!" LABEL ---------- */
+#tawk-bubble-label,
+.tawk-bubble-label,
+[id*="tawk"][class*="label"],
+[id*="tawk"][class*="greeting"],
+[id*="tawk"][class*="bubble-text"],
+[id*="tawk"][class*="attention"],
+[class*="tawk-bubble-label"],
+[class*="tawk-label"] {
+  display: none !important;
+  visibility: hidden !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+  width: 0 !important;
+  height: 0 !important;
+  overflow: hidden !important;
+}
+
+/* ---------- 6. LIGHT MODE GOLD ---------- */
+:root[data-theme="light"] #tawk-bubble-button,
+:root[data-theme="light"] .tawk-bubble-button {
+  background: linear-gradient(135deg, #C9A227 0%, #9A7B15 50%, #6B4E0A 100%) !important;
+  box-shadow:
+    0 0 20px rgba(154, 123, 21, 0.4),
+    0 0 40px rgba(154, 123, 21, 0.2) !important;
+}
+
+:root[data-theme="light"] #tawk-bubble-button .tawk-badge,
+:root[data-theme="light"] .tawk-badge {
+  background-color: #1A1410 !important;
+  color: #F5D76E !important;
+  border-color: #F5D76E !important;
+}
+/* ---------- Print (order receipt / order detail) ---------- */
 @media print {
-  .no-print { display: none !important; }
-  body { background: white; }
+  @page { margin: 14mm; }
+  html, body { background: #fff !important; color: #111 !important; }
+  header, footer, nav, .glow-orb, .print\:hidden, [data-toast], #toaster { display: none !important; }
+  .glass-panel, .glass-card {
+    background: #fff !important; box-shadow: none !important; backdrop-filter: none !important;
+    border: 1px solid #ddd !important; break-inside: avoid;
+  }
+  .text-gradient-gold { background: none !important; -webkit-text-fill-color: #111 !important; color: #111 !important; }
+  [class*="text-obsidian-"], [class*="text-gold-"] { color: #222 !important; }
+  button { display: none !important; }
+  a { color: #111 !important; text-decoration: none !important; }
+  img { max-width: 100% !important; }
 }

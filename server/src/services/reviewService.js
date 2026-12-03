@@ -60,6 +60,8 @@ class ReviewService {
   }
 
   async getProductReviews(productId, page = 1, limit = 10) {
+    page = Math.max(1, parseInt(page) || 1);
+    limit = Math.min(50, Math.max(1, parseInt(limit) || 10));
     const skip = (page - 1) * limit;
 
     const [reviews, total] = await Promise.all([
@@ -87,10 +89,12 @@ class ReviewService {
       _count: true,
     });
 
-    const averageRating =
-      reviews.length > 0
-        ? reviews.reduce((sum, r) => sum + r.rating, 0) / reviews.length
-        : 0;
+    // Average across ALL reviews of the product, not just the current page
+    const agg = await prisma.review.aggregate({
+      where: { productId },
+      _avg: { rating: true },
+    });
+    const averageRating = agg._avg.rating || 0;
 
     return {
       reviews,
@@ -143,7 +147,9 @@ class ReviewService {
   }
 
   async getAllReviews(query) {
-    const { page = 1, limit = 10, productId, userId } = query;
+    const { productId, userId } = query;
+    const page = Math.max(1, parseInt(query.page) || 1);
+    const limit = Math.min(50, Math.max(1, parseInt(query.limit) || 10));
 
     const where = {};
     if (productId) where.productId = productId;

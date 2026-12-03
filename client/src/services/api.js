@@ -25,10 +25,14 @@ api.interceptors.request.use(
 api.interceptors.response.use(
   (response) => response,
   (error) => {
-    if (error.response?.status === 401) {
+    const url = error.config?.url || "";
+    const isAuthAttempt = /\/auth\/(login|register|admin\/login)$/.test(url);
+    if (error.response?.status === 401 && !isAuthAttempt) {
       localStorage.removeItem("token");
       localStorage.removeItem("user");
-      window.location.href = "/login";
+      window.location.href = window.location.pathname.startsWith("/admin")
+        ? "/admin/login"
+        : "/login";
     }
     return Promise.reject(error);
   },

@@ -23,7 +23,6 @@ const CollectionsPage = () => {
       const response = await productService.getCollections();
 
       if (response.success) {
-        // Only show active collections
         const active = response.data.filter((c) => c.isActive !== false);
         setCollections(active);
       } else {
@@ -40,7 +39,7 @@ const CollectionsPage = () => {
   if (loading) {
     return (
       <div className="flex justify-center items-center min-h-[60vh]">
-        <Loader size="lg" text="Loading collections..." />
+        <Loader size="lg" text="Loading collections" />
       </div>
     );
   }
@@ -48,119 +47,119 @@ const CollectionsPage = () => {
   if (error) {
     return (
       <div className="container-lux py-8">
-        <Breadcrumb
-          items={[{ label: 'Home', link: '/' }, { label: 'Collections' }]}
-        />
-        <ErrorState
-          title="Failed to load collections"
-          message={error}
-          onRetry={loadCollections}
-        />
+        <Breadcrumb items={[{ label: 'Home', link: '/' }, { label: 'Collections' }]} />
+        <ErrorState title="Failed to load collections" message={error} onRetry={loadCollections} />
       </div>
     );
   }
 
   return (
-    <div className="container-lux py-8">
-      <Breadcrumb
-        items={[{ label: 'Home', link: '/' }, { label: 'Collections' }]}
-      />
+    <div className="min-h-screen relative">
+      <div className="glow-orb w-[600px] h-[600px] bg-gold-500/10 -top-40 left-1/3" />
 
-      {/* Hero Header */}
-      <div className="text-center mb-14">
-        <div className="inline-flex items-center gap-2 px-4 py-1.5 bg-gold-50 text-gold-600 rounded-full text-xs font-semibold uppercase tracking-wider mb-4">
-          <Sparkles size={12} />
-          Curated for You
-        </div>
-        <h1 className="text-4xl md:text-5xl lg:text-6xl font-serif font-bold text-charcoal-800 mb-4">
-          Our Collections
-        </h1>
-        <p className="text-gray-600 max-w-2xl mx-auto text-lg">
-          Handpicked selections of fine jewelry — from timeless classics to modern statements.
-        </p>
-      </div>
+      <div className="container-lux py-8 lg:py-12 relative">
+        <Breadcrumb items={[{ label: 'Home', link: '/' }, { label: 'Collections' }]} />
 
-      {collections.length === 0 ? (
-        <EmptyState
-          icon={FolderOpen}
-          title="No collections yet"
-          description="Collections will appear here once they're added."
-        />
-      ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 lg:gap-8">
-          {collections.map((collection, index) => (
-            <Link
-              key={collection.id}
-              to={`/collections/${collection.slug}`}
-              className="group relative overflow-hidden rounded-2xl shadow-md hover:shadow-2xl transition-all duration-500 block bg-white"
-              style={{ animationDelay: `${index * 50}ms` }}
-            >
-              {/* Image */}
-              <div className="relative aspect-[4/3] overflow-hidden bg-gradient-to-br from-charcoal-800 to-charcoal-900">
-                {collection.image ? (
-                  <img
-                    src={collection.image}
-                    alt={collection.name}
-                    className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700"
-                    loading="lazy"
-                    onError={(e) => {
-                      e.target.style.display = 'none';
-                    }}
-                  />
-                ) : (
-                  <div className="w-full h-full flex items-center justify-center">
-                    <FolderOpen size={64} className="text-gold-500/60" />
-                  </div>
-                )}
-
-                {/* Dark gradient for text readability */}
-                <div className="absolute inset-0 bg-gradient-to-t from-charcoal-900/90 via-charcoal-900/40 to-transparent" />
-
-                {/* Product count badge */}
-                <div className="absolute top-4 right-4 flex items-center gap-1 px-3 py-1.5 bg-white/95 backdrop-blur-sm rounded-full text-xs font-semibold text-charcoal-800 shadow-md">
-                  <Package size={12} />
-                  {collection._count?.products || 0} items
-                </div>
-
-                {/* Content overlay */}
-                <div className="absolute bottom-0 left-0 right-0 p-5 text-white">
-                  <h3 className="text-2xl font-serif font-bold mb-1.5">
-                    {collection.name}
-                  </h3>
-                  {collection.description && (
-                    <p className="text-sm text-gray-300 line-clamp-2 mb-3">
-                      {collection.description}
-                    </p>
-                  )}
-                  <div className="inline-flex items-center text-gold-400 font-semibold text-sm group-hover:text-gold-300 transition-colors">
-                    Explore Collection
-                    <ArrowRight
-                      size={16}
-                      className="ml-1 group-hover:translate-x-1 transition-transform"
-                    />
-                  </div>
-                </div>
-              </div>
-            </Link>
-          ))}
-        </div>
-      )}
-
-      {/* Bottom CTA */}
-      {collections.length > 0 && (
-        <div className="mt-16 text-center">
-          <p className="text-gray-500 mb-4">
-            Looking for something specific?
+        {/* Hero Header */}
+        <div className="text-center mb-16 mt-8">
+          <div className="inline-flex items-center gap-2 px-4 py-1.5 glass-card !rounded-full !py-1.5 mb-6">
+            <Sparkles size={12} className="text-gold-400" />
+            <span className="text-[10px] font-semibold uppercase tracking-[0.24em] text-gold-300">
+              Curated for You
+            </span>
+          </div>
+          <h1 className="font-serif text-5xl md:text-6xl lg:text-7xl font-bold text-obsidian-50 leading-[1.05] mb-4">
+            Our <span className="text-gradient-gold italic font-normal">Collections</span>
+          </h1>
+          <p className="text-obsidian-400 max-w-2xl mx-auto text-lg leading-relaxed">
+            Handpicked selections of fine jewelry — from timeless classics to modern statements.
           </p>
-          <Link
-            to="/products"
-            className="inline-flex items-center gap-2 px-8 py-4 bg-gold-500 hover:bg-gold-600 text-white rounded-lg font-semibold transition-all duration-300 shadow-md hover:shadow-lux"
-          >
-            Shop All Products
-            <ArrowRight size={18} />
-          </Link>
         </div>
-      )}
+
+        {collections.length === 0 ? (
+          <EmptyState
+            icon={FolderOpen}
+            title="No collections yet"
+            description="Collections will appear here once they're added."
+          />
+        ) : (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 lg:gap-8">
+            {collections.map((collection, index) => (
+              <Link
+                key={collection.id}
+                to={`/collections/${collection.slug}`}
+                className="group relative overflow-hidden rounded-2xl block glass-card !p-0"
+                style={{ animationDelay: `${index * 50}ms` }}
+              >
+                {/* Image */}
+                <div className="relative aspect-[4/3] overflow-hidden bg-obsidian-800">
+                  {collection.image ? (
+                    <img
+                      src={collection.image}
+                      alt={collection.name}
+                      className="w-full h-full object-cover opacity-80 group-hover:opacity-60 group-hover:scale-110 transition-all duration-700"
+                      loading="lazy"
+                      onError={(e) => {
+                        e.target.style.display = 'none';
+                      }}
+                    />
+                  ) : (
+                    <div className="w-full h-full flex items-center justify-center">
+                      <FolderOpen size={64} className="text-gold-400/30" />
+                    </div>
+                  )}
+
+                  {/* Dark gradient */}
+                  <div className="absolute inset-0 bg-gradient-to-t from-obsidian-950 via-obsidian-900/40 to-transparent" />
+
+                  {/* Gold border glow on hover */}
+                  <div className="absolute inset-0 border-2 border-transparent group-hover:border-gold-400/40 rounded-2xl transition-all duration-500 group-hover:shadow-gold-glow" />
+
+                  {/* Product count badge */}
+                  <div className="absolute top-4 right-4 flex items-center gap-1.5 px-3 py-1.5 glass-card !rounded-full !p-0 !py-1.5 !px-3">
+                    <Package size={12} className="text-gold-400" />
+                    <span className="text-[10px] font-semibold uppercase tracking-[0.15em] text-obsidian-100 tabular-nums">
+                      {collection._count?.products || 0} items
+                    </span>
+                  </div>
+
+                  {/* Content overlay */}
+                  <div className="absolute bottom-0 left-0 right-0 p-6">
+                    <h3 className="font-serif text-2xl md:text-3xl text-obsidian-50 mb-2">
+                      {collection.name}
+                    </h3>
+                    {collection.description && (
+                      <p className="text-sm text-obsidian-300 line-clamp-2 mb-4 leading-relaxed">
+                        {collection.description}
+                      </p>
+                    )}
+                    <div className="inline-flex items-center text-gold-400 text-[10px] uppercase tracking-[0.24em] font-semibold group-hover:text-gold-300 transition-colors">
+                      Explore Collection
+                      <ArrowRight
+                        size={14}
+                        className="ml-2 group-hover:translate-x-1 transition-transform"
+                      />
+                    </div>
+                  </div>
+                </div>
+              </Link>
+            ))}
+          </div>
+        )}
+
+        {/* Bottom CTA */}
+        {collections.length > 0 && (
+          <div className="mt-20 text-center">
+            <p className="text-obsidian-400 mb-6">
+              Looking for something specific?
+            </p>
+            <Link to="/products" className="btn-liquid-gold inline-flex group">
+              Shop All Products
+              <ArrowRight size={18} className="group-hover:translate-x-1 transition-transform" />
+            </Link>
+          </div>
+        )}
+      </div>
     </div>
   );
 };

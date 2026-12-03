@@ -1,18 +1,27 @@
 import { useState, useEffect } from 'react';
 import { adminService } from '../../services/adminService';
 import Loader from '../../components/common/Loader';
+import ChartCard from '../../components/admin/charts/ChartCard';
+import SalesChart from '../../components/admin/charts/SalesChart';
+import TopProductsChart from '../../components/admin/charts/TopProductsChart';
+import CategoryPerformanceChart from '../../components/admin/charts/CategoryPerformanceChart';
+import CustomerGrowthChart from '../../components/admin/charts/CustomerGrowthChart';
+import OrderStatusChart, {
+  STATUS_COLORS,
+} from '../../components/admin/charts/OrderStatusChart';
 import {
-  IndianRupee, ShoppingCart, Users, Package, BarChart3, Calendar,
-  ArrowUpRight, ArrowDownRight, TrendingUp, Crown, Award, Medal
+  IndianRupee, ShoppingCart, Users, TrendingUp, BarChart3, Calendar,
+  ArrowUpRight, ArrowDownRight, Package, Layers, UserPlus,
 } from 'lucide-react';
-import toast from 'react-hot-toast';
 
 const AdminAnalytics = () => {
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [range, setRange] = useState('30d');
 
-  useEffect(() => { loadAnalytics(); }, [range]);
+  useEffect(() => {
+    loadAnalytics();
+  }, [range]);
 
   const loadAnalytics = async () => {
     try {
@@ -32,8 +41,9 @@ const AdminAnalytics = () => {
         ordersChange: 0,
         customersChange: 0,
         revenueByDay: [],
+        orderStatusDistribution: [],
         topProducts: [],
-        topCategories: []
+        topCategories: [],
       });
     } finally {
       setLoading(false);
@@ -55,7 +65,7 @@ const AdminAnalytics = () => {
     totalCustomers: data?.totalCustomers || 0,
     revenueChange: data?.revenueChange || 0,
     ordersChange: data?.ordersChange || 0,
-    customersChange: data?.customersChange || 0
+    customersChange: data?.customersChange || 0,
   };
 
   const statCards = [
@@ -63,249 +73,204 @@ const AdminAnalytics = () => {
       label: 'Total Revenue',
       value: `₹${Number(stats.totalRevenue).toLocaleString('en-IN')}`,
       change: stats.revenueChange,
-      icon: IndianRupee
+      icon: IndianRupee,
     },
     {
       label: 'Total Orders',
       value: stats.totalOrders.toString(),
       change: stats.ordersChange,
-      icon: ShoppingCart
+      icon: ShoppingCart,
     },
     {
       label: 'Avg Order Value',
-      value: `₹${Number(stats.avgOrderValue).toLocaleString('en-IN')}`,
+      value: `₹${Number(stats.avgOrderValue).toFixed(0).toLocaleString('en-IN')}`,
       change: 0,
-      icon: TrendingUp
+      icon: TrendingUp,
     },
     {
-      label: 'Total Customers',
+      label: 'New Customers',
       value: stats.totalCustomers.toString(),
       change: stats.customersChange,
-      icon: Users
-    }
+      icon: Users,
+    },
   ];
 
   const revenueByDay = data?.revenueByDay || [];
-  const maxRevenue = Math.max(...revenueByDay.map((d) => d.revenue || 0), 1);
+  const orderStatusDistribution = (data?.orderStatusDistribution || []).filter(
+    (s) => s.count > 0
+  );
   const topProducts = data?.topProducts || [];
   const topCategories = data?.topCategories || [];
-  const maxCategoryRevenue = Math.max(...topCategories.map((c) => c.revenue || 0), 1);
-
-  const rankIcons = [Crown, Award, Medal];
 
   return (
     <div className="p-6 lg:p-10 max-w-[1600px] mx-auto">
-      {/* ==========================================
-          HEADER
-      ========================================== */}
+      {/* Header */}
       <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-6 mb-10">
         <div>
-          <p className="text-[11px] font-semibold uppercase tracking-[0.28em] text-gold-500 mb-3">
-            Insights
-          </p>
-          <h1 className="font-serif text-4xl lg:text-5xl font-bold text-ink-900">
-            Analytics
+          <p className="eyebrow mb-3">Insights</p>
+          <h1 className="font-serif text-4xl lg:text-5xl font-bold text-obsidian-50">
+            Analy<span className="text-gradient-gold italic font-normal">tics</span>
           </h1>
-          <p className="text-taupe-500 mt-2">
+          <p className="text-obsidian-400 mt-2">
             Business insights and performance metrics
           </p>
         </div>
 
         <div className="flex items-center gap-3 self-start md:self-auto">
-          <Calendar size={14} className="text-taupe-500" />
+          <Calendar size={14} className="text-gold-400" />
           <select
             value={range}
             onChange={(e) => setRange(e.target.value)}
-            className="appearance-none bg-white border border-taupe-200 px-5 py-2.5 text-sm
-                       focus:outline-none focus:border-gold-500 cursor-pointer"
+            className="input-glass !w-auto !py-2.5 !px-5 cursor-pointer text-sm"
           >
-            <option value="7d">Last 7 days</option>
-            <option value="30d">Last 30 days</option>
-            <option value="90d">Last 90 days</option>
-            <option value="1y">Last year</option>
+            <option value="7d" className="bg-obsidian-800">
+              Last 7 days
+            </option>
+            <option value="30d" className="bg-obsidian-800">
+              Last 30 days
+            </option>
+            <option value="90d" className="bg-obsidian-800">
+              Last 90 days
+            </option>
+            <option value="1y" className="bg-obsidian-800">
+              Last year
+            </option>
           </select>
         </div>
       </div>
 
-      {/* ==========================================
-          STAT CARDS
-      ========================================== */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 mb-10">
+      {/* Stat cards */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 mb-8">
         {statCards.map((stat) => (
-          <div key={stat.label} className="bg-white p-6 hover:shadow-lux-sm transition-shadow">
+          <div key={stat.label} className="glass-card p-6">
             <div className="flex items-start justify-between mb-5">
-              <div className="w-11 h-11 bg-ivory-200 flex items-center justify-center">
-                <stat.icon size={18} className="text-ink-700" strokeWidth={1.5} />
+              <div className="w-11 h-11 rounded-xl bg-gradient-to-br from-gold-500/20 to-gold-700/10 border border-gold-400/30 flex items-center justify-center">
+                <stat.icon size={18} className="text-gold-400" strokeWidth={1.5} />
               </div>
               {stat.change !== 0 && (
-                <div className={`flex items-center gap-1 text-xs font-semibold ${
-                  stat.change > 0 ? 'text-sage-600' : 'text-blush-500'
-                }`}>
-                  {stat.change > 0 ? <ArrowUpRight size={12} /> : <ArrowDownRight size={12} />}
+                <div
+                  className={`flex items-center gap-1 text-xs font-semibold px-2 py-1 rounded-full ${
+                    stat.change > 0
+                      ? 'text-jade-300 bg-jade-500/10 border border-jade-500/30'
+                      : 'text-ruby-300 bg-ruby-500/10 border border-ruby-500/30'
+                  }`}
+                >
+                  {stat.change > 0 ? (
+                    <ArrowUpRight size={12} />
+                  ) : (
+                    <ArrowDownRight size={12} />
+                  )}
                   {Math.abs(stat.change)}%
                 </div>
               )}
             </div>
-            <p className="font-sans text-[28px] leading-none font-semibold text-ink-900 tabular-nums tracking-tight mb-2">
+            <p className="font-sans text-[28px] leading-none font-semibold text-obsidian-50 tabular-nums tracking-tight mb-2">
               {stat.value}
             </p>
-            <p className="text-[10px] uppercase tracking-[0.2em] text-taupe-500">
+            <p className="text-[10px] uppercase tracking-[0.24em] text-gold-400/80">
               {stat.label}
             </p>
           </div>
         ))}
       </div>
 
-      {/* ==========================================
-          REVENUE CHART
-      ========================================== */}
-      <div className="bg-white p-6 lg:p-8 mb-6">
-        <div className="flex items-center justify-between mb-8">
-          <div>
-            <div className="flex items-center gap-3 mb-1">
-              <BarChart3 size={16} className="text-gold-500" strokeWidth={1.75} />
-              <h2 className="font-serif text-xl text-ink-900">Revenue Over Time</h2>
-            </div>
-            <p className="text-xs text-taupe-500 ml-7">
-              Daily revenue breakdown for the selected period
-            </p>
-          </div>
-        </div>
-
+      {/* Sales trend */}
+      <ChartCard
+        title="Revenue & Orders"
+        subtitle="Daily breakdown for the selected period"
+        icon={BarChart3}
+        className="mb-6"
+      >
         {revenueByDay.length === 0 ? (
-          <div className="text-center py-16">
-            <BarChart3 size={48} className="mx-auto text-taupe-300 mb-4" strokeWidth={1.5} />
-            <p className="text-taupe-500 text-sm">No revenue data for this period</p>
-          </div>
+          <p className="py-16 text-center text-obsidian-400 text-sm">
+            No data for this period
+          </p>
         ) : (
-          <div className="flex items-end gap-1 h-56">
-            {revenueByDay.map((day, i) => {
-              const heightPct = (day.revenue / maxRevenue) * 100;
-              return (
-                <div key={i} className="flex-1 flex flex-col items-center group relative">
-                  {/* Tooltip */}
-                  <div className="absolute -top-9 left-1/2 -translate-x-1/2 bg-ink-900 text-ivory-100 text-[10px] font-medium px-2.5 py-1.5 
-                                  opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap z-10 pointer-events-none">
-                    ₹{Number(day.revenue).toLocaleString('en-IN')}
-                  </div>
-
-                  {/* Bar */}
-                  <div
-                    className="w-full bg-gradient-to-t from-gold-500 to-gold-400 transition-all duration-300 
-                               group-hover:from-gold-600 group-hover:to-gold-500"
-                    style={{ height: `${Math.max(heightPct, 2)}%`, minHeight: '4px' }}
-                  />
-                </div>
-              );
-            })}
-          </div>
+          <SalesChart data={revenueByDay} height={360} />
         )}
+      </ChartCard>
+
+      {/* Top products + categories */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
+        <ChartCard
+          title="Top Selling Products"
+          subtitle="Best performers by revenue"
+          icon={Package}
+        >
+          {topProducts.length === 0 ? (
+            <p className="py-16 text-center text-obsidian-400 text-sm">
+              No sales data yet
+            </p>
+          ) : (
+            <TopProductsChart data={topProducts} />
+          )}
+        </ChartCard>
+
+        <ChartCard
+          title="Category Performance"
+          subtitle="Revenue share across categories"
+          icon={Layers}
+        >
+          {topCategories.length === 0 ? (
+            <p className="py-16 text-center text-obsidian-400 text-sm">
+              No category data yet
+            </p>
+          ) : (
+            <CategoryPerformanceChart data={topCategories} />
+          )}
+        </ChartCard>
       </div>
 
-      {/* ==========================================
-          TOP PRODUCTS + TOP CATEGORIES
-      ========================================== */}
+      {/* Customer growth + status */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {/* TOP PRODUCTS */}
-        <div className="bg-white">
-          <div className="p-6 border-b border-taupe-100">
-            <div className="flex items-center gap-3 mb-1">
-              <Package size={16} className="text-gold-500" strokeWidth={1.75} />
-              <h2 className="font-serif text-xl text-ink-900">Top Selling Products</h2>
-            </div>
-            <p className="text-xs text-taupe-500 ml-7">
-              Best performers by revenue
-            </p>
-          </div>
-
-          {topProducts.length === 0 ? (
-            <p className="p-10 text-center text-taupe-500 text-sm">No sales data yet</p>
+        <ChartCard
+          title="Customer Growth"
+          subtitle="New customers over time"
+          icon={UserPlus}
+        >
+          {revenueByDay.length === 0 ? (
+            <p className="py-16 text-center text-obsidian-400 text-sm">No data</p>
           ) : (
-            <div className="divide-y divide-taupe-100">
-              {topProducts.slice(0, 5).map((product, i) => {
-                const RankIcon = rankIcons[i];
-                return (
-                  <div key={product.id} className="p-5 flex items-center gap-4 hover:bg-ivory-100/50 transition-colors">
-                    {/* Rank */}
-                    <div className={`w-9 h-9 flex items-center justify-center flex-shrink-0 ${
-                      i === 0 ? 'bg-gold-500 text-white' :
-                      i === 1 ? 'bg-ink-300 text-white' :
-                      i === 2 ? 'bg-amber-600/70 text-white' :
-                      'bg-ivory-200 text-taupe-500'
-                    }`}>
-                      {i < 3 && RankIcon ? (
-                        <RankIcon size={16} strokeWidth={1.75} />
-                      ) : (
-                        <span className="font-sans text-xs font-bold tabular-nums">
-                          {i + 1}
-                        </span>
-                      )}
-                    </div>
+            <CustomerGrowthChart data={revenueByDay} />
+          )}
+        </ChartCard>
 
-                    {/* Info */}
-                    <div className="flex-1 min-w-0">
-                      <p className="text-sm font-medium text-ink-900 truncate">
-                        {product.name}
-                      </p>
-                      <p className="text-[10px] uppercase tracking-[0.15em] text-taupe-500 mt-0.5">
-                        {product.soldCount || 0} units sold
-                      </p>
-                    </div>
-
-                    {/* Revenue */}
-                    <p className="font-sans text-sm font-semibold text-ink-900 tabular-nums whitespace-nowrap">
-                      ₹{Number(product.revenue || 0).toLocaleString('en-IN')}
-                    </p>
+        <ChartCard
+          title="Order Status"
+          subtitle="Distribution across statuses"
+          icon={ShoppingCart}
+        >
+          {orderStatusDistribution.length === 0 ? (
+            <p className="py-16 text-center text-obsidian-400 text-sm">
+              No orders yet
+            </p>
+          ) : (
+            <div className="grid grid-cols-2 gap-6 items-center">
+              <OrderStatusChart
+                data={orderStatusDistribution}
+                height={220}
+              />
+              <div className="space-y-2">
+                {orderStatusDistribution.map((s) => (
+                  <div key={s.status} className="flex items-center gap-2">
+                    <span
+                      className="w-2.5 h-2.5 rounded-full flex-shrink-0"
+                      style={{
+                        backgroundColor: STATUS_COLORS[s.status] || '#6B7280',
+                      }}
+                    />
+                    <span className="text-[10px] uppercase tracking-[0.2em] text-obsidian-400 truncate">
+                      {s.status}
+                    </span>
+                    <span className="ml-auto text-xs font-semibold text-obsidian-100 tabular-nums">
+                      {s.count}
+                    </span>
                   </div>
-                );
-              })}
+                ))}
+              </div>
             </div>
           )}
-        </div>
-
-        {/* TOP CATEGORIES */}
-        <div className="bg-white">
-          <div className="p-6 border-b border-taupe-100">
-            <div className="flex items-center gap-3 mb-1">
-              <TrendingUp size={16} className="text-gold-500" strokeWidth={1.75} />
-              <h2 className="font-serif text-xl text-ink-900">Category Performance</h2>
-            </div>
-            <p className="text-xs text-taupe-500 ml-7">
-              Revenue share across categories
-            </p>
-          </div>
-
-          {topCategories.length === 0 ? (
-            <p className="p-10 text-center text-taupe-500 text-sm">No category data yet</p>
-          ) : (
-            <div className="p-6 space-y-5">
-              {topCategories.slice(0, 5).map((cat, i) => {
-                const pct = ((cat.revenue || 0) / maxCategoryRevenue) * 100;
-                return (
-                  <div key={cat.id || i}>
-                    <div className="flex items-center justify-between mb-2">
-                      <span className="text-sm font-medium text-ink-900">
-                        {cat.name}
-                      </span>
-                      <span className="font-sans text-sm font-semibold text-ink-900 tabular-nums">
-                        ₹{Number(cat.revenue || 0).toLocaleString('en-IN')}
-                      </span>
-                    </div>
-                    <div className="h-1.5 bg-ivory-200 overflow-hidden">
-                      <div
-                        className="h-full bg-gradient-to-r from-gold-400 to-gold-600 transition-all duration-700"
-                        style={{ width: `${pct}%` }}
-                      />
-                    </div>
-                    <p className="text-[10px] uppercase tracking-[0.15em] text-taupe-500 mt-1.5">
-                      {pct.toFixed(1)}% of total
-                    </p>
-                  </div>
-                );
-              })}
-            </div>
-          )}
-        </div>
+        </ChartCard>
       </div>
     </div>
   );

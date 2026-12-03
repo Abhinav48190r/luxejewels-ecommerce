@@ -14,6 +14,8 @@ router.use(requireAdmin);
 const validateFolder = (req, res, next) => {
   const allowedFolders = [
     "products",
+    "variants", // 🆕 Added for per-variant images
+    "kits", // 🆕 Added for kit images
     "categories",
     "collections",
     "banners",

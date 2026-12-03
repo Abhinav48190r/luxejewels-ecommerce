@@ -1,0 +1,202 @@
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
+import toast from 'react-hot-toast';
+import { Save, RefreshCw, Calculator } from 'lucide-react';
+import Loader from '../../../components/common/Loader';
+import pricingEngineService, { inr } from '../../../services/pricingEngineService';
+import { setIn, Card, Grid, Field, NumIn, Sel, Table, Tag, Note } from '../../../components/admin/pricing/ui';
+import RatesSection from '../../../components/admin/pricing/RatesSection';
+import { MetalsSection, SizesSection, TypesSection, ListsSection, TaxSection } from '../../../components/admin/pricing/CatalogSections';
+import { StonesSection, StonePricesSection, MakingSection } from '../../../components/admin/pricing/StoneMakingSections';
+
+const TABS = [
+  ['rates', "Today's rates"], ['metals', 'Metals & purities'], ['stones', 'Stones'], ['prices', 'Stone prices'],
+  ['making', 'Making & charges'], ['sizes', 'Sizes'], ['types', 'Jewellery types'], ['lists', 'Catalogue lists'],
+  ['tax', 'Tax & rules'], ['check', 'Price check'], ['history', 'Rate history'],
+];
+
+// ------------------------------------------------------------ price check
+function PriceCheck({ M }) {
+  const firstCat = M.cats[0];
+  const [pc, setPc] = useState({ cat: 'ring', metal: 'gold', pur: '18K', col: '', size: '', w: 3, wPur: '18K', complexity: 'Standard', stone: '', q: '', mm: 5.2, pcs: 1, disc: 0 });
+  const [res, setRes] = useState(null);
+  const c = M.cats.find((x) => x.id === pc.cat) || firstCat;
+  const m = M.metals.find((x) => x.id === pc.metal) || M.metals[0];
+  const ch = M.sizes.find((s) => s.id === c.chart);
+  const jp = m.purities.filter((p) => p.use === 'jewellery');
+  const pur = jp.some((p) => p.k === pc.pur) ? pc.pur : (jp[0] || m.purities[0] || {}).k;
+  const col = m.colours.includes(pc.col) ? pc.col : m.colours[0] || '';
+  const size = ch ? (ch.sizes.some((s) => s.l === pc.size) ? pc.size : ch.base) : '';
+  const types = M.stones.types.filter((t) => t.on && t.family !== 'gemstone');
+  const st = types.find((t) => t.id === pc.stone);
+  const spec = useMemo(() => ({
+    cat: c.id, complexity: pc.complexity,
+    metals: { [m.id]: { on: true, purities: [pur], colours: [col] } },
+    wt: { [m.id]: { w: pc.w, pur: m.purities.some((p) => p.k === pc.wPur) ? pc.wPur : pur, step: '' } },
+    sizes: ch ? ch.sizes.map((s) => s.l) : [], baseSize: ch ? ch.base : '', overrides: {},
+    stones: st ? { has: true, groups: [{ pos: 'Centre stone', role: 'centre', shape: 'Round', mm: pc.mm, pcs: pc.pcs, setting: '4-prong', price: 'choice' }], offer: { [st.id]: { on: true, clarity: st.clarity, colour: st.colour, parcel: st.parcel, grades: st.grades } }, natural: { on: false, list: [] } } : { has: false, groups: [], offer: {}, natural: { on: false, list: [] } },
+    variants: {}, extras: [], lab: '', makingRule: '', makingMode: '', makingOv: '', wastOv: '', gstOv: '',
+  }), [c.id, pc, m.id, pur, col, ch, st]);
+  const run = async () => {
+    try {
+      const r = await pricingEngineService.preview({ kind: 'product', spec, master: M, selection: { v: `${m.id}:${pur}`, col, sz: size || '—', opt: st ? `${st.id}-${pc.q || (st.clarity.includes('VS1') ? 'VS1-G' : '')}` : undefined }, discount: pc.disc ? { type: 'pct', value: pc.disc } : null });
+      setRes(r.data);
+    } catch (e) { toast.error(e.response?.data?.message || 'Could not price'); }
+  };
+  useEffect(() => { const t = setTimeout(run, 350); return () => clearTimeout(t); }, [spec, size, pc.q, pc.disc, M]); // eslint-disable-line react-hooks/exhaustive-deps
+  const p = res?.price;
+  const set = (k, v) => setPc((x) => ({ ...x, [k]: v }));
+  return (
+    <div className="grid xl:grid-cols-2 gap-5 items-start">
+      <Card title="Build a piece" hint="Uses your unsaved Master Panel edits, so you can see their effect before saving.">
+        <Grid cols="md:grid-cols-2">
+          <Field label="Jewellery type"><Sel value={c.id} onChange={(v) => set('cat', v)} options={M.cats.map((x) => [x.id, x.name])} /></Field>
+          <Field label="Metal"><Sel value={m.id} onChange={(v) => set('metal', v)} options={M.metals.map((x) => [x.id, x.name])} /></Field>
+          <Field label="Purity"><Sel value={pur} onChange={(v) => set('pur', v)} options={jp.map((p) => p.k)} /></Field>
+          <Field label="Colour"><Sel value={col} onChange={(v) => set('col', v)} options={m.colours} /></Field>
+          {ch && <Field label="Size" hint={`Base size ${ch.base}`}><Sel value={size} onChange={(v) => set('size', v)} options={ch.sizes.map((s) => s.l)} /></Field>}
+          <Field label={`Net weight at base size (g)${c.sold === 'pair' ? ', both pieces' : ''}`}><NumIn value={pc.w} onChange={(v) => set('w', v)} /></Field>
+          <Field label="That weight is in"><Sel value={pc.wPur} onChange={(v) => set('wPur', v)} options={m.purities.map((p) => p.k)} /></Field>
+          <Field label="Design complexity"><Sel value={pc.complexity} onChange={(v) => set('complexity', v)} options={M.making.complexity.map((x) => [x.name, `${x.name}${Number(x.pct) ? ` (+${x.pct}%)` : ''}`])} /></Field>
+          <Field label="Centre stone"><Sel value={pc.stone} onChange={(v) => set('stone', v)} options={[['', 'No stone'], ...types.map((t) => [t.id, t.name])]} /></Field>
+          {st && <Field label="Quality"><Sel value={pc.q || 'VS1-G'} onChange={(v) => set('q', v)} options={st.clarity.flatMap((cl) => st.colour.map((co) => `${cl}-${co}`))} /></Field>}
+          {st && <Field label="Stone size (mm)"><Sel value={String(pc.mm)} onChange={(v) => set('mm', Number(v))} options={M.stones.mm.filter((r) => r.shape === 'Round').map((r) => [String(r.mm), `${r.mm} mm ≈ ${r.ct} ct`])} /></Field>}
+          <Field label="Discount (% off making)"><NumIn value={pc.disc} onChange={(v) => set('disc', v)} /></Field>
+        </Grid>
+      </Card>
+      <Card title="Result">
+        {!p ? <Loader /> : p.error ? <Note tone="bad">{p.error}</Note> : (
+          <>
+            <div className="grid grid-cols-3 gap-3">
+              <div className="glass-card p-4"><div className="text-xs text-obsidian-400">Customer pays</div><div className="font-serif text-2xl text-gold-300 tabular-nums">{inr(p.total)}</div></div>
+              <div className="glass-card p-4"><div className="text-xs text-obsidian-400">Margin before GST</div><div className={`font-serif text-2xl tabular-nums ${p.belowFloor ? 'text-ruby-400' : 'text-jade-400'}`}>{p.marginPct}%</div><div className="text-[11px] text-obsidian-500">floor {p.floorPct}%</div></div>
+              <div className="glass-card p-4"><div className="text-xs text-obsidian-400">Net weight</div><div className="font-serif text-2xl tabular-nums text-obsidian-50">{p.weight} g</div></div>
+            </div>
+            {(res.errors || []).concat(p.warnings || []).map((w, i) => <Note key={i} tone="warn">{w}</Note>)}
+            <Table head={['Line (admin view)', { t: 'Price', r: 1 }]}>
+              {p.lines.map((l, i) => (<tr key={i}><td className="whitespace-normal"><b className="text-obsidian-100">{l.label}</b>{l.how && <div className="text-xs text-obsidian-500">{l.how}</div>}</td><td className="text-right tabular-nums">{inr(l.value)}</td></tr>))}
+              <tr><td className="font-semibold">Price before discount</td><td className="text-right font-semibold tabular-nums">{inr(p.pre)}</td></tr>
+              {p.discount > 0 && <tr><td>Discount on making{p.discountNote && <div className="text-xs text-amber-400">{p.discountNote}</div>}</td><td className="text-right tabular-nums">− {inr(p.discount)}</td></tr>}
+              <tr><td>GST {p.gstPct}% on {inr(p.taxable)}</td><td className="text-right tabular-nums">{inr(p.gst)}</td></tr>
+              <tr><td>Rounding</td><td className="text-right tabular-nums">{p.rounding >= 0 ? '+' : ''}{inr(p.rounding, 2)}</td></tr>
+              <tr><td className="font-semibold">Customer pays</td><td className="text-right font-semibold text-gold-300 tabular-nums">{inr(p.total)}</td></tr>
+            </Table>
+            <h3 className="text-sm text-obsidian-200 mt-5">What the customer sees</h3>
+            <Table head={['', { t: '', r: 1 }]}>
+              {p.customer.map((l) => (<tr key={l.label}><td>{l.label}</td><td className="text-right tabular-nums">{inr(l.value)}</td></tr>))}
+              <tr><td>GST</td><td className="text-right tabular-nums">{inr(p.gst)}</td></tr>
+              <tr><td className="font-semibold">Total</td><td className="text-right font-semibold tabular-nums">{inr(p.total)}</td></tr>
+            </Table>
+          </>
+        )}
+      </Card>
+    </div>
+  );
+}
+
+// ------------------------------------------------------------ rate history
+function RateHistory() {
+  const [rows, setRows] = useState(null);
+  useEffect(() => { pricingEngineService.rateHistory(200).then((r) => setRows(r.data)).catch(() => setRows([])); }, []);
+  if (!rows) return <Loader />;
+  return (
+    <Card title="Rate history" hint="Every base-rate change: typed, fetched or approved.">
+      <Table head={['When', 'Metal', { t: 'Old', r: 1 }, { t: 'New', r: 1 }, { t: 'Change', r: 1 }, 'Source']}>
+        {rows.length ? rows.map((h) => {
+          const o = Number(h.oldRate), n = Number(h.newRate), pct = o ? ((n - o) / o) * 100 : 0;
+          return (<tr key={h.id}><td className="whitespace-nowrap">{new Date(h.createdAt).toLocaleString('en-IN')}</td><td>{h.metal} {h.purity} <span className="text-xs text-obsidian-500">{h.unit}</span></td><td className="text-right tabular-nums">{inr(o)}</td><td className="text-right tabular-nums font-semibold">{inr(n)}</td><td className={`text-right tabular-nums ${pct >= 0 ? 'text-jade-400' : 'text-ruby-400'}`}>{pct >= 0 ? '+' : ''}{pct.toFixed(2)}%</td><td>{h.source}</td></tr>);
+        }) : <tr><td colSpan={6} className="text-obsidian-500">No rate changes yet</td></tr>}
+      </Table>
+    </Card>
+  );
+}
+
+// ------------------------------------------------------------ page
+export default function PricingMasterPage() {
+  const [params, setParams] = useSearchParams();
+  const tab = TABS.some(([k]) => k === params.get('tab')) ? params.get('tab') : 'rates';
+  const [state, setState] = useState(null); // { version, data, updatedAt }
+  const [draft, setDraft] = useState(null);
+  const [saving, setSaving] = useState(false);
+  const dirty = state && draft && draft !== state.data;
+
+  const load = useCallback(async (keepDraft = false) => {
+    const r = await pricingEngineService.getMaster();
+    setState(r.data);
+    setDraft((d) => {
+      if (!keepDraft || !d) return r.data.data;
+      // keep unsaved edits but take fresh rates / pending approval from the server
+      let n = d;
+      r.data.data.metals.forEach((m) => { const i = n.metals.findIndex((x) => x.id === m.id); if (i >= 0) { n = setIn(n, ['metals', i, 'rate'], m.rate); n = setIn(n, ['metals', i, 'updated'], m.updated); } });
+      return setIn(n, ['rates', 'pending'], r.data.data.rates.pending);
+    });
+  }, []);
+  useEffect(() => { load().catch(() => toast.error('Could not load the Master Panel')); }, [load]);
+  useEffect(() => {
+    if (!dirty) return undefined;
+    const h = (e) => { e.preventDefault(); e.returnValue = ''; };
+    window.addEventListener('beforeunload', h);
+    return () => window.removeEventListener('beforeunload', h);
+  }, [dirty]);
+
+  const set = useCallback((path, v) => setDraft((d) => setIn(d, path, v)), []);
+  const save = async () => {
+    setSaving(true);
+    try {
+      const r = await pricingEngineService.saveMaster(draft, state.version);
+      toast.success('Master Panel saved — every price now uses it');
+      setState({ ...state, version: r.data.version, data: draft });
+      await load();
+    } catch (e) {
+      toast.error(e.response?.data?.message || 'Not saved');
+    }
+    setSaving(false);
+  };
+
+  if (!draft) return <div className="p-10"><Loader size="lg" /></div>;
+  const M = draft;
+  const gold = M.metals.find((m) => m.id === 'gold') || M.metals[0];
+  const stale = M.metals.filter((m) => !(m.updated && String(m.updated).slice(0, 10) === new Date().toISOString().slice(0, 10)));
+  const body = {
+    rates: <RatesSection M={M} set={set} reload={() => load(true)} />, metals: <MetalsSection M={M} set={set} />, stones: <StonesSection M={M} set={set} />,
+    prices: <StonePricesSection M={M} set={set} />, making: <MakingSection M={M} set={set} />, sizes: <SizesSection M={M} set={set} />,
+    types: <TypesSection M={M} set={set} />, lists: <ListsSection M={M} set={set} />, tax: <TaxSection M={M} set={set} />,
+    check: <PriceCheck M={M} />, history: <RateHistory />,
+  }[tab];
+
+  return (
+    <div className="p-6 lg:p-10 max-w-[1400px] mx-auto">
+      <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-5 mb-6">
+        <div>
+          <p className="eyebrow mb-3">Configuration</p>
+          <h1 className="font-serif text-4xl lg:text-5xl font-bold text-obsidian-50">Master <span className="text-gradient-gold italic font-normal">Panel</span></h1>
+          <p className="text-obsidian-400 mt-2 max-w-2xl">Every number a price depends on. The product form, set form, storefront, cart and orders all read from here.</p>
+        </div>
+        <div className="flex gap-3 flex-wrap items-center">
+          {dirty && <Tag tone="warn">Unsaved changes</Tag>}
+          <button type="button" className="btn-glass !px-5 !py-3" onClick={() => (dirty && !window.confirm('Discard unsaved changes?') ? null : load())}><RefreshCw size={14} /> Reload</button>
+          <button type="button" className="btn-liquid-gold" disabled={!dirty || saving} onClick={save}><Save size={14} /> {saving ? 'Saving…' : 'Save Master Panel'}</button>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-6">
+        <div className="glass-card p-4"><div className="text-xs text-obsidian-400">{gold.name} {gold.base} rate</div><div className="font-serif text-2xl text-gold-300 tabular-nums">{inr(gold.rate)}</div><div className="text-[11px] text-obsidian-500">{gold.unit === '10g' ? 'per 10 g' : gold.unit === 'kg' ? 'per kg' : 'per g'} · {stale.length ? <span className="text-amber-400">{stale.length} metal(s) not updated today</span> : 'all updated today'}</div></div>
+        <div className="glass-card p-4"><div className="text-xs text-obsidian-400">Stone prices</div><div className="font-serif text-2xl text-obsidian-50">{M.stones.rows.filter((r) => Number(r.cost)).length}</div><div className="text-[11px] text-obsidian-500">rate-list rows</div></div>
+        <div className="glass-card p-4"><div className="text-xs text-obsidian-400">Making rules</div><div className="font-serif text-2xl text-obsidian-50">{M.making.rules.filter((r) => r.on !== false).length}</div><div className="text-[11px] text-obsidian-500">active</div></div>
+        <div className="glass-card p-4"><div className="text-xs text-obsidian-400">Jewellery types</div><div className="font-serif text-2xl text-obsidian-50">{M.cats.length}</div><div className="text-[11px] text-obsidian-500">templates · v{state.version}</div></div>
+      </div>
+
+      <nav className="flex flex-wrap gap-2 mb-6" aria-label="Master Panel sections">
+        {TABS.map(([k, l]) => (
+          <button key={k} type="button" onClick={() => setParams({ tab: k })}
+            className={`min-h-[38px] px-4 rounded-full border text-xs font-semibold tracking-wide transition ${tab === k ? 'bg-gold-400/15 border-gold-400/60 text-gold-300' : 'border-white/10 text-obsidian-300 hover:border-white/25'}`}>
+            {k === 'check' && <Calculator size={12} className="inline mr-1 -mt-0.5" />}{l}
+            {k === 'rates' && M.rates.pending && <span className="ml-1.5 inline-block w-2 h-2 rounded-full bg-amber-400" />}
+          </button>
+        ))}
+      </nav>
+
+      {body}
+    </div>
+  );
+}

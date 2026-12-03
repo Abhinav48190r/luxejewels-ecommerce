@@ -17,7 +17,7 @@ const CouponInput = ({ subtotal, onCouponApplied }) => {
       const response = await couponService.getAvailableCoupons();
       if (response.success) setAvailableCoupons(response.data);
     } catch {
-      // Silent fail
+      // silent
     }
   };
 
@@ -29,9 +29,10 @@ const CouponInput = ({ subtotal, onCouponApplied }) => {
       if (response.success) {
         setAppliedCoupon(response.data.coupon);
         setCouponCode(response.data.coupon.code);
-        onCouponApplied(response.data.discount);
+        // pass the code + server totals so checkout shows (and the order uses) exactly this
+        onCouponApplied(response.data.discount, response.data.coupon.code, response.data.totals);
         setShowSuggestions(false);
-        toast.success(`Coupon applied — save ₹${response.data.discount.toLocaleString('en-IN')}`);
+        toast.success(`Coupon applied — save ₹${Math.round(response.data.discount).toLocaleString('en-IN')}${response.data.note ? ` (${response.data.note})` : ''}`);
       }
     } catch (error) {
       toast.error(error.response?.data?.message || 'Invalid coupon');
@@ -45,16 +46,16 @@ const CouponInput = ({ subtotal, onCouponApplied }) => {
   const handleRemove = () => {
     setAppliedCoupon(null);
     setCouponCode('');
-    onCouponApplied(0);
+    onCouponApplied(0, '', null);
     setShowSuggestions(true);
     toast.success('Coupon removed');
   };
 
+  // Coupons reduce making charges only; the exact saving is worked out by the server on apply.
   const calculateSavings = (coupon) => {
     if (coupon.discountType === 'PERCENTAGE') {
-      let d = (subtotal * parseFloat(coupon.discountValue)) / 100;
-      if (coupon.maximumDiscount) d = Math.min(d, parseFloat(coupon.maximumDiscount));
-      return Math.round(d);
+      const cap = coupon.maximumDiscount ? parseFloat(coupon.maximumDiscount) : null;
+      return cap ? Math.round(cap) : Math.round(parseFloat(coupon.discountValue));
     }
     return Math.round(parseFloat(coupon.discountValue));
   };
@@ -65,40 +66,44 @@ const CouponInput = ({ subtotal, onCouponApplied }) => {
   };
 
   // ============================================
-  // APPLIED STATE
+  // APPLIED STATE — Glass + jade glow
   // ============================================
   if (appliedCoupon) {
     return (
-      <div className="flex items-center justify-between p-5 bg-sage-100/60 border-l-2 border-sage-500">
-        <div className="flex items-center gap-4">
-          <div className="w-10 h-10 bg-sage-500 flex items-center justify-center flex-shrink-0">
-            <Check size={18} className="text-white" strokeWidth={2.5} />
-          </div>
-          <div>
-            <div className="flex items-center gap-3">
-              <code className="font-mono text-base font-bold text-ink-900 tracking-wider">
-                {appliedCoupon.code}
-              </code>
-              <span className="text-[9px] bg-sage-500 text-white px-2 py-0.5 uppercase tracking-[0.15em] font-semibold">
-                Applied
-              </span>
+      <div className="glass-card p-5 border-l-2 !border-l-jade-400 relative overflow-hidden">
+        <div className="absolute top-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-jade-400/50 to-transparent" />
+
+        <div className="flex items-center justify-between gap-4">
+          <div className="flex items-center gap-4 min-w-0">
+            <div className="w-11 h-11 rounded-xl bg-jade-500/15 border border-jade-400/40 flex items-center justify-center flex-shrink-0 shadow-[0_0_15px_rgba(16,185,129,0.3)]">
+              <Check size={18} className="text-jade-400" strokeWidth={2.5} />
             </div>
-            <p className="text-sm text-taupe-600 mt-1">
-              {appliedCoupon.discountType === 'PERCENTAGE'
-                ? `${parseFloat(appliedCoupon.discountValue)}% off`
-                : `₹${parseFloat(appliedCoupon.discountValue)} off`}
-              {appliedCoupon.maximumDiscount &&
-                ` · up to ₹${parseFloat(appliedCoupon.maximumDiscount).toLocaleString('en-IN')}`}
-            </p>
+            <div className="min-w-0">
+              <div className="flex items-center gap-3 flex-wrap">
+                <code className="font-mono text-base font-bold text-obsidian-50 tracking-wider">
+                  {appliedCoupon.code}
+                </code>
+                <span className="badge-jade">
+                  Applied
+                </span>
+              </div>
+              <p className="text-sm text-obsidian-400 mt-1">
+                {appliedCoupon.discountType === 'PERCENTAGE'
+                  ? `${parseFloat(appliedCoupon.discountValue)}% off`
+                  : `₹${parseFloat(appliedCoupon.discountValue)} off`}
+                {appliedCoupon.maximumDiscount &&
+                  ` · up to ₹${parseFloat(appliedCoupon.maximumDiscount).toLocaleString('en-IN')}`}
+              </p>
+            </div>
           </div>
+          <button
+            onClick={handleRemove}
+            className="w-9 h-9 rounded-full flex items-center justify-center text-obsidian-400 hover:text-ruby-400 hover:bg-ruby-500/10 transition-colors flex-shrink-0"
+            title="Remove"
+          >
+            <X size={16} />
+          </button>
         </div>
-        <button
-          onClick={handleRemove}
-          className="p-2 text-taupe-500 hover:text-blush-500 hover:bg-blush-100/40 transition-colors"
-          title="Remove"
-        >
-          <X size={16} />
-        </button>
       </div>
     );
   }
@@ -110,21 +115,22 @@ const CouponInput = ({ subtotal, onCouponApplied }) => {
     <div className="space-y-6">
       {/* Manual entry */}
       <div>
-        <label className="label-lux">Have a code?</label>
+        <label className="block text-[10px] font-semibold uppercase tracking-[0.24em] text-gold-400/80 mb-2">
+          Have a code?
+        </label>
         <div className="flex gap-2">
           <input
             type="text"
             value={couponCode}
             onChange={(e) => setCouponCode(e.target.value.toUpperCase())}
             onKeyDown={(e) => e.key === 'Enter' && handleApply()}
-            placeholder="Enter code"
-            className="flex-1 input-lux font-mono uppercase tracking-wider"
+            placeholder="ENTER CODE"
+            className="input-glass flex-1 font-mono uppercase tracking-wider"
           />
           <button
             onClick={handleApply}
             disabled={loading || !couponCode.trim()}
-            className="px-6 bg-ink-900 text-ivory-100 text-xs uppercase tracking-[0.15em] font-semibold
-                       hover:bg-ink-800 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+            className="btn-liquid-gold !px-6 !py-3 !text-xs"
           >
             {loading ? '...' : 'Apply'}
           </button>
@@ -135,13 +141,13 @@ const CouponInput = ({ subtotal, onCouponApplied }) => {
       {showSuggestions && availableCoupons.length > 0 && (
         <div>
           <div className="flex items-center gap-2 mb-4">
-            <Sparkles size={14} className="text-gold-500" strokeWidth={1.75} />
-            <p className="text-[11px] uppercase tracking-[0.2em] font-semibold text-taupe-500">
+            <Sparkles size={14} className="text-gold-400" strokeWidth={1.75} />
+            <p className="text-[10px] uppercase tracking-[0.24em] font-semibold text-gold-400/80">
               Available Offers
             </p>
           </div>
 
-          <div className="space-y-2.5">
+          <div className="space-y-3">
             {availableCoupons.map((coupon) => {
               const eligible = isEligible(coupon);
               const savings = eligible ? calculateSavings(coupon) : 0;
@@ -151,66 +157,82 @@ const CouponInput = ({ subtotal, onCouponApplied }) => {
                   key={coupon.id}
                   onClick={() => eligible && applyCouponByCode(coupon.code)}
                   disabled={!eligible}
-                  className={`w-full text-left p-4 transition-all relative overflow-hidden group border ${
+                  className={`relative w-full text-left p-4 rounded-2xl transition-all duration-300 overflow-hidden group border ${
                     eligible
-                      ? 'bg-white border-taupe-200 hover:border-gold-500 cursor-pointer'
-                      : 'bg-ivory-100 border-taupe-100 opacity-70 cursor-not-allowed'
+                      ? 'bg-white/[0.03] border-white/10 hover:border-gold-400/40 hover:bg-gold-400/5 cursor-pointer'
+                      : 'bg-white/[0.01] border-white/5 opacity-50 cursor-not-allowed'
                   }`}
                 >
+                  {/* Top gold shimmer on hover */}
+                  {eligible && (
+                    <div className="absolute top-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-gold-400/0 to-transparent group-hover:via-gold-400/60 transition-all duration-500" />
+                  )}
+
                   <div className="flex items-center gap-4">
-                    <div className={`w-10 h-10 flex items-center justify-center flex-shrink-0 transition-colors ${
-                      eligible ? 'bg-gold-500' : 'bg-taupe-300'
-                    }`}>
-                      <Tag size={16} className="text-white" strokeWidth={1.75} />
+                    <div
+                      className={`w-11 h-11 rounded-xl flex items-center justify-center flex-shrink-0 transition-all ${
+                        eligible
+                          ? 'bg-gradient-to-br from-gold-500/20 to-gold-700/10 border border-gold-400/30 shadow-gold-glow'
+                          : 'bg-white/5 border border-white/8'
+                      }`}
+                    >
+                      <Tag
+                        size={16}
+                        className={eligible ? 'text-gold-400' : 'text-obsidian-500'}
+                        strokeWidth={1.75}
+                      />
                     </div>
 
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-3 flex-wrap">
-                        <code className="font-mono font-bold text-sm text-ink-900 tracking-wider">
+                        <code className="font-mono font-bold text-sm text-obsidian-50 tracking-wider">
                           {coupon.code}
                         </code>
                         {eligible && savings > 0 && (
-                          <span className="text-[9px] bg-sage-100 text-sage-600 px-2 py-0.5 uppercase tracking-[0.15em] font-semibold">
-                            Save ₹{savings.toLocaleString('en-IN')}
+                          <span className="badge-jade !py-0.5">
+                            {coupon.discountType === 'PERCENTAGE' && !coupon.maximumDiscount
+                              ? `${savings}% off making`
+                              : `Up to ₹${savings.toLocaleString('en-IN')} off making`}
                           </span>
                         )}
                       </div>
-                      <p className={`text-xs mt-1 ${eligible ? 'text-taupe-600' : 'text-taupe-400'}`}>
+                      <p className={`text-xs mt-1.5 ${eligible ? 'text-obsidian-300' : 'text-obsidian-500'}`}>
                         {coupon.discountType === 'PERCENTAGE'
-                          ? `${parseFloat(coupon.discountValue)}% off${coupon.maximumDiscount
-                              ? ` up to ₹${parseFloat(coupon.maximumDiscount).toLocaleString('en-IN')}`
-                              : ''
+                          ? `${parseFloat(coupon.discountValue)}% off making${
+                              coupon.maximumDiscount
+                                ? ` up to ₹${parseFloat(coupon.maximumDiscount).toLocaleString('en-IN')}`
+                                : ''
                             }`
                           : `₹${parseFloat(coupon.discountValue).toLocaleString('en-IN')} off`}
                       </p>
                       {coupon.minimumOrderAmount && (
-                        <p className={`text-[10px] mt-1 ${
-                          eligible ? 'text-taupe-500' : 'text-blush-500 font-medium'
-                        }`}>
+                        <p
+                          className={`text-[10px] mt-1 ${
+                            eligible ? 'text-obsidian-500' : 'text-ruby-400 font-medium'
+                          }`}
+                        >
                           {eligible
                             ? `Min. order ₹${parseFloat(coupon.minimumOrderAmount).toLocaleString('en-IN')}`
-                            : `Add ₹${(parseFloat(coupon.minimumOrderAmount) - subtotal).toLocaleString('en-IN')} more to unlock`}
+                            : `Add ₹${(
+                                Math.ceil(parseFloat(coupon.minimumOrderAmount) - subtotal)
+                              ).toLocaleString('en-IN')} more to unlock`}
                         </p>
                       )}
                     </div>
 
                     {eligible && (
-                      <div className="flex items-center gap-1.5 text-[10px] uppercase tracking-[0.15em] font-semibold text-gold-600 opacity-0 group-hover:opacity-100 transition-opacity flex-shrink-0">
+                      <div className="flex items-center gap-1.5 text-[10px] uppercase tracking-[0.15em] font-semibold text-gold-400 opacity-0 group-hover:opacity-100 transition-opacity flex-shrink-0">
                         <Copy size={11} />
                         Apply
                       </div>
                     )}
                   </div>
-
-                  {/* Ticket notches */}
-                  <div className="absolute -left-1.5 top-1/2 -translate-y-1/2 w-3 h-3 bg-ivory-100 rounded-full" />
-                  <div className="absolute -right-1.5 top-1/2 -translate-y-1/2 w-3 h-3 bg-ivory-100 rounded-full" />
                 </button>
               );
             })}
           </div>
 
-          <p className="text-[10px] text-center text-taupe-400 mt-4">
+          <p className="text-[10px] text-center text-obsidian-500 mt-4">
             One coupon per order
           </p>
         </div>

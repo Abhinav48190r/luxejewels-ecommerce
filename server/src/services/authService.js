@@ -55,12 +55,16 @@ class AuthService {
   // ============================================
   // LOGIN — with brute-force protection
   // ============================================
-  async login(email, password) {
+  // requiredRole: "CUSTOMER" for the storefront login, "ADMIN" for the admin portal.
+  // A wrong-role account gets the same generic error as an unknown email,
+  // so neither page reveals which emails belong to admins.
+  async login(email, password, requiredRole = "CUSTOMER") {
     const user = await prisma.user.findUnique({
       where: { email: email.toLowerCase().trim() },
     });
 
     if (!user) throw new Error("Invalid email or password");
+    if (user.role !== requiredRole) throw new Error("Invalid email or password");
     if (!user.isActive) throw new Error("Your account has been deactivated");
 
     // Check lockout

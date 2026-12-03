@@ -3,7 +3,7 @@ import { adminService } from '../../services/adminService';
 import Loader from '../../components/common/Loader';
 import {
   Activity, Search, User, Package, ShoppingCart, Tag,
-  FolderOpen, Ticket, Star, Shield, Settings, RefreshCw
+  FolderOpen, Ticket, Star, Shield, Settings, RefreshCw,
 } from 'lucide-react';
 
 const AdminActivity = () => {
@@ -12,7 +12,9 @@ const AdminActivity = () => {
   const [search, setSearch] = useState('');
   const [filter, setFilter] = useState('all');
 
-  useEffect(() => { loadActivity(); }, [filter]);
+  useEffect(() => {
+    loadActivity();
+  }, [filter]);
 
   const loadActivity = async () => {
     try {
@@ -28,33 +30,41 @@ const AdminActivity = () => {
 
   const getIcon = (type) => {
     const map = {
-      product: Package, order: ShoppingCart, customer: User,
-      category: Tag, collection: FolderOpen, coupon: Ticket,
-      review: Star, staff: Shield, settings: Settings
+      product: Package,
+      order: ShoppingCart,
+      customer: User,
+      category: Tag,
+      collection: FolderOpen,
+      coupon: Ticket,
+      review: Star,
+      staff: Shield,
+      settings: Settings,
     };
     return map[type] || Activity;
   };
 
-  const getColor = (type) => {
+  // Dark luxury accent per activity type
+  const getAccent = (type) => {
     const map = {
-      product: 'text-gold-600 bg-gold-50',
-      order: 'text-sage-600 bg-sage-100',
-      customer: 'text-ink-800 bg-ivory-200',
-      category: 'text-gold-600 bg-gold-50',
-      collection: 'text-ink-800 bg-ivory-200',
-      coupon: 'text-blush-500 bg-blush-100',
-      review: 'text-gold-600 bg-gold-50',
-      staff: 'text-blush-500 bg-blush-100',
-      settings: 'text-taupe-500 bg-taupe-100'
+      product: { icon: 'text-gold-400', bg: 'from-gold-500/20 to-gold-700/10', border: 'border-gold-400/30' },
+      order: { icon: 'text-jade-400', bg: 'from-jade-500/20 to-jade-700/10', border: 'border-jade-400/30' },
+      customer: { icon: 'text-obsidian-100', bg: 'from-white/10 to-white/5', border: 'border-white/15' },
+      category: { icon: 'text-gold-400', bg: 'from-gold-500/20 to-gold-700/10', border: 'border-gold-400/30' },
+      collection: { icon: 'text-obsidian-100', bg: 'from-white/10 to-white/5', border: 'border-white/15' },
+      coupon: { icon: 'text-ruby-400', bg: 'from-ruby-500/20 to-ruby-700/10', border: 'border-ruby-400/30' },
+      review: { icon: 'text-gold-400', bg: 'from-gold-500/20 to-gold-700/10', border: 'border-gold-400/30' },
+      staff: { icon: 'text-ruby-400', bg: 'from-ruby-500/20 to-ruby-700/10', border: 'border-ruby-400/30' },
+      settings: { icon: 'text-obsidian-300', bg: 'from-white/8 to-white/3', border: 'border-white/12' },
     };
-    return map[type] || 'text-taupe-500 bg-taupe-100';
+    return map[type] || { icon: 'text-obsidian-300', bg: 'from-white/8 to-white/3', border: 'border-white/12' };
   };
 
-  const filtered = activities.filter((a) =>
-    !search
-    || a.action?.toLowerCase().includes(search.toLowerCase())
-    || a.user?.name?.toLowerCase().includes(search.toLowerCase())
-    || a.description?.toLowerCase().includes(search.toLowerCase())
+  const filtered = activities.filter(
+    (a) =>
+      !search ||
+      a.action?.toLowerCase().includes(search.toLowerCase()) ||
+      a.user?.name?.toLowerCase().includes(search.toLowerCase()) ||
+      a.description?.toLowerCase().includes(search.toLowerCase())
   );
 
   const tabs = [
@@ -62,7 +72,7 @@ const AdminActivity = () => {
     { key: 'product', label: 'Products' },
     { key: 'order', label: 'Orders' },
     { key: 'customer', label: 'Customers' },
-    { key: 'coupon', label: 'Coupons' }
+    { key: 'coupon', label: 'Coupons' },
   ];
 
   return (
@@ -70,35 +80,33 @@ const AdminActivity = () => {
       {/* Header */}
       <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-6 mb-10">
         <div>
-          <p className="text-[11px] font-semibold uppercase tracking-[0.28em] text-gold-500 mb-3">
-            System
-          </p>
-          <h1 className="font-serif text-4xl lg:text-5xl font-bold text-ink-900">
-            Activity Log
+          <p className="eyebrow mb-3">System</p>
+          <h1 className="font-serif text-4xl lg:text-5xl font-bold text-obsidian-50">
+            Activity <span className="text-gradient-gold italic font-normal">Log</span>
           </h1>
-          <p className="text-taupe-500 mt-2">
+          <p className="text-obsidian-400 mt-2">
             Audit trail of admin actions across the store
           </p>
         </div>
-        <button
-          onClick={loadActivity}
-          className="group inline-flex items-center gap-2 self-start md:self-auto px-5 py-3 border border-taupe-200 hover:bg-white transition-colors text-xs uppercase tracking-[0.15em] font-semibold"
-        >
-          <RefreshCw size={14} className="group-hover:rotate-180 transition-transform duration-500" />
+        <button onClick={loadActivity} className="group btn-glass self-start md:self-auto">
+          <RefreshCw
+            size={14}
+            className="group-hover:rotate-180 transition-transform duration-500"
+          />
           Refresh
         </button>
       </div>
 
       {/* Filters */}
-      <div className="flex gap-1 mb-6 overflow-x-auto no-scrollbar pb-1">
+      <div className="flex gap-2 mb-6 overflow-x-auto no-scrollbar pb-1">
         {tabs.map((tab) => (
           <button
             key={tab.key}
             onClick={() => setFilter(tab.key)}
-            className={`px-5 py-2.5 text-[11px] uppercase tracking-[0.15em] font-semibold whitespace-nowrap transition-colors ${
+            className={`px-5 py-2.5 text-[10px] uppercase tracking-[0.24em] font-semibold whitespace-nowrap rounded-full border transition-all duration-300 ${
               filter === tab.key
-                ? 'bg-ink-900 text-ivory-100'
-                : 'bg-white text-taupe-600 hover:text-ink-900'
+                ? 'bg-gold-400/10 text-gold-300 border-gold-400/40 shadow-gold-glow'
+                : 'bg-white/[0.02] text-obsidian-400 border-white/8 hover:text-obsidian-100 hover:border-white/20'
             }`}
           >
             {tab.label}
@@ -107,64 +115,85 @@ const AdminActivity = () => {
       </div>
 
       {/* Search */}
-      <div className="bg-white p-5 mb-6">
+      <div className="glass-panel p-5 mb-6">
         <div className="relative">
-          <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-taupe-400" size={16} />
+          <Search
+            className="absolute left-4 top-1/2 -translate-y-1/2 text-obsidian-500"
+            size={16}
+          />
           <input
             type="text"
             placeholder="Search activity..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="w-full pl-11 pr-4 py-3 bg-ivory-100 border border-taupe-200 text-sm
-                       focus:outline-none focus:border-gold-500 transition-colors"
+            className="input-glass pl-11"
           />
         </div>
       </div>
 
       {/* List */}
       {loading ? (
-        <div className="flex justify-center items-center py-20 bg-white">
+        <div className="flex justify-center items-center py-20 glass-panel">
           <Loader size="lg" />
         </div>
       ) : filtered.length === 0 ? (
-        <div className="bg-white p-16 text-center">
-          <Activity size={48} className="text-taupe-300 mx-auto mb-6" strokeWidth={1.5} />
-          <h2 className="font-serif text-2xl text-ink-900 mb-3">No activity recorded</h2>
-          <p className="text-taupe-500 max-w-md mx-auto leading-relaxed">
+        <div className="glass-panel p-16 text-center">
+          <div className="relative mb-6 inline-block">
+            <div className="absolute inset-0 rounded-full bg-gold-400/20 blur-2xl" />
+            <div className="relative w-20 h-20 rounded-full bg-gradient-to-br from-gold-500/15 to-gold-700/5 border border-gold-400/25 flex items-center justify-center shadow-gold-glow">
+              <Activity size={32} className="text-gold-400" strokeWidth={1.5} />
+            </div>
+          </div>
+          <h2 className="font-serif text-2xl text-obsidian-50 mb-3">No activity recorded</h2>
+          <p className="text-obsidian-400 max-w-md mx-auto leading-relaxed">
             Admin actions will be logged here as they happen. Add the ActivityLog
             model to your Prisma schema to enable full tracking.
           </p>
         </div>
       ) : (
-        <div className="bg-white overflow-hidden">
-          <div className="divide-y divide-taupe-100">
+        <div className="glass-panel overflow-hidden">
+          <div className="divide-y divide-white/5">
             {filtered.map((activity) => {
               const Icon = getIcon(activity.type);
-              const colorClass = getColor(activity.type);
+              const accent = getAccent(activity.type);
               return (
-                <div key={activity.id} className="p-6 flex items-start gap-5 hover:bg-ivory-100/50 transition-colors">
-                  <div className={`w-11 h-11 flex items-center justify-center flex-shrink-0 ${colorClass}`}>
-                    <Icon size={16} strokeWidth={1.75} />
+                <div
+                  key={activity.id}
+                  className="p-6 flex items-start gap-5 hover:bg-white/[0.02] transition-colors"
+                >
+                  <div
+                    className={`w-11 h-11 rounded-xl bg-gradient-to-br ${accent.bg} border ${accent.border} flex items-center justify-center flex-shrink-0`}
+                  >
+                    <Icon size={16} className={accent.icon} strokeWidth={1.75} />
                   </div>
 
                   <div className="flex-1 min-w-0">
-                    <p className="text-sm text-ink-900 leading-relaxed">
-                      <span className="font-medium">{activity.user?.name || 'System'}</span>
-                      {' '}
-                      <span className="text-taupe-600">{activity.action || 'performed an action'}</span>
+                    <p className="text-sm text-obsidian-100 leading-relaxed">
+                      <span className="font-medium text-obsidian-50">
+                        {activity.user?.name || 'System'}
+                      </span>{' '}
+                      <span className="text-obsidian-300">
+                        {activity.action || 'performed an action'}
+                      </span>
                       {activity.target && (
-                        <span className="font-medium text-gold-600"> {activity.target}</span>
+                        <span className="font-medium text-gold-300">
+                          {' '}
+                          {activity.target}
+                        </span>
                       )}
                     </p>
                     {activity.description && (
-                      <p className="text-xs text-taupe-500 mt-1.5 leading-relaxed">
+                      <p className="text-xs text-obsidian-400 mt-1.5 leading-relaxed">
                         {activity.description}
                       </p>
                     )}
-                    <p className="text-[10px] uppercase tracking-[0.15em] text-taupe-400 mt-2">
+                    <p className="text-[10px] uppercase tracking-[0.2em] text-obsidian-500 mt-2">
                       {new Date(activity.createdAt).toLocaleString('en-IN', {
-                        day: 'numeric', month: 'short', year: 'numeric',
-                        hour: '2-digit', minute: '2-digit'
+                        day: 'numeric',
+                        month: 'short',
+                        year: 'numeric',
+                        hour: '2-digit',
+                        minute: '2-digit',
                       })}
                     </p>
                   </div>

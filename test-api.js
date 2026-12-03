@@ -89,7 +89,7 @@ async function testAPI() {
 
   // 6. Login as Admin
   console.log('6. Login as Admin');
-  const loginResponse = await makeRequest('POST', '/api/auth/login', {
+  const loginResponse = await makeRequest('POST', '/api/auth/admin/login', {
     email: 'admin@luxejewels.com',
     password: 'admin123'
   });

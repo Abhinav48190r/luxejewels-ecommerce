@@ -1,27 +1,20 @@
 import { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { adminService } from '../../services/adminService';
 import { uploadService } from '../../services/uploadService';
 import Loader from '../../components/common/Loader';
-import Modal from '../../components/common/Modal';
-import ImageUpload from '../../components/common/ImageUpload';
-import {
-  Plus, Edit, Trash2, FolderOpen, Search, Eye, EyeOff, Package, Check
-} from 'lucide-react';
+import { Plus, Edit, Trash2, FolderOpen, Search, Eye, EyeOff, Package } from 'lucide-react';
 import toast from 'react-hot-toast';
 
 const AdminCollections = () => {
+  const navigate = useNavigate();
   const [collections, setCollections] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [saving, setSaving] = useState(false);
-  const [showModal, setShowModal] = useState(false);
-  const [editingCollection, setEditingCollection] = useState(null);
   const [search, setSearch] = useState('');
 
-  const [formData, setFormData] = useState({
-    name: '', description: '', image: '', publicId: '', isActive: true
-  });
-
-  useEffect(() => { loadCollections(); }, []);
+  useEffect(() => {
+    loadCollections();
+  }, []);
 
   const loadCollections = async () => {
     try {
@@ -33,25 +26,6 @@ const AdminCollections = () => {
     } finally {
       setLoading(false);
     }
-  };
-
-  const resetForm = () => {
-    setFormData({ name: '', description: '', image: '', publicId: '', isActive: true });
-    setEditingCollection(null);
-  };
-
-  const handleAdd = () => { resetForm(); setShowModal(true); };
-
-  const handleEdit = (collection) => {
-    setEditingCollection(collection);
-    setFormData({
-      name: collection.name || '',
-      description: collection.description || '',
-      image: collection.image || '',
-      publicId: collection.publicId || '',
-      isActive: collection.isActive !== false
-    });
-    setShowModal(true);
   };
 
   const handleDelete = async (id) => {
@@ -81,43 +55,6 @@ const AdminCollections = () => {
     }
   };
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    setSaving(true);
-    try {
-      if (!formData.name.trim()) {
-        toast.error('Name is required');
-        setSaving(false);
-        return;
-      }
-
-      const payload = {
-        name: formData.name.trim(),
-        description: formData.description.trim() || null,
-        image: formData.image || null,
-        publicId: formData.publicId || null,
-        isActive: formData.isActive
-      };
-
-      const response = editingCollection
-        ? await adminService.updateCollection(editingCollection.id, payload)
-        : await adminService.createCollection(payload);
-
-      if (response.success) {
-        toast.success(editingCollection ? 'Updated' : 'Created');
-        setShowModal(false);
-        resetForm();
-        loadCollections();
-      } else {
-        toast.error(response.message || 'Operation failed');
-      }
-    } catch (error) {
-      toast.error(error.response?.data?.message || 'Operation failed');
-    } finally {
-      setSaving(false);
-    }
-  };
-
   const filtered = collections.filter((c) =>
     c.name.toLowerCase().includes(search.toLowerCase())
   );
@@ -135,49 +72,58 @@ const AdminCollections = () => {
       {/* Header */}
       <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-6 mb-10">
         <div>
-          <p className="text-[11px] font-semibold uppercase tracking-[0.28em] text-gold-500 mb-3">
-            Catalog
-          </p>
-          <h1 className="font-serif text-4xl lg:text-5xl font-bold text-ink-900">
-            Collections
+          <p className="eyebrow mb-3">Catalog</p>
+          <h1 className="font-serif text-4xl lg:text-5xl font-bold text-obsidian-50">
+            Collec<span className="text-gradient-gold italic font-normal">tions</span>
           </h1>
-          <p className="text-taupe-500 mt-2">
+          <p className="text-obsidian-400 mt-2 tabular-nums">
             {collections.length} {collections.length === 1 ? 'collection' : 'collections'}
           </p>
         </div>
-        <button onClick={handleAdd} className="btn btn-primary self-start md:self-auto">
+        <button
+          onClick={() => navigate('/admin/collections/new')}
+          className="btn-liquid-gold self-start md:self-auto"
+        >
           <Plus size={16} />
           Add Collection
         </button>
       </div>
 
       {/* Search */}
-      <div className="bg-white p-5 mb-6">
+      <div className="glass-panel p-5 mb-6">
         <div className="relative">
-          <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-taupe-400" size={16} />
+          <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-obsidian-500" size={16} />
           <input
             type="text"
             placeholder="Search collections..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="w-full pl-11 pr-4 py-3 bg-ivory-100 border border-taupe-200 text-sm
-                       focus:outline-none focus:border-gold-500 transition-colors"
+            className="input-glass pl-11"
           />
         </div>
       </div>
 
-      {/* Grid */}
       {filtered.length === 0 ? (
-        <div className="bg-white p-16 text-center">
-          <FolderOpen size={48} className="text-taupe-300 mx-auto mb-6" strokeWidth={1.5} />
-          <h2 className="font-serif text-2xl text-ink-900 mb-3">
+        <div className="glass-panel p-16 text-center">
+          <div className="relative mb-6 inline-block">
+            <div className="absolute inset-0 rounded-full bg-gold-400/20 blur-2xl" />
+            <div className="relative w-20 h-20 rounded-full bg-gradient-to-br from-gold-500/15 to-gold-700/5 border border-gold-400/25 flex items-center justify-center shadow-gold-glow">
+              <FolderOpen size={32} className="text-gold-400" strokeWidth={1.5} />
+            </div>
+          </div>
+          <h2 className="font-serif text-2xl text-obsidian-50 mb-3">
             {search ? 'No matching collections' : 'No collections yet'}
           </h2>
-          <p className="text-taupe-500 mb-8">
-            {search ? 'Try a different search.' : 'Group products into collections like "New Arrivals" or "Best Sellers".'}
+          <p className="text-obsidian-400 mb-8">
+            {search
+              ? 'Try a different search.'
+              : 'Group products into collections like "New Arrivals" or "Best Sellers".'}
           </p>
           {!search && (
-            <button onClick={handleAdd} className="btn btn-primary inline-flex">
+            <button
+              onClick={() => navigate('/admin/collections/new')}
+              className="btn-liquid-gold inline-flex"
+            >
               <Plus size={16} />
               Add Collection
             </button>
@@ -186,70 +132,75 @@ const AdminCollections = () => {
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
           {filtered.map((collection) => (
-            <div key={collection.id} className="group bg-white overflow-hidden transition-all hover:shadow-lux">
-              {/* Image */}
-              <div className="relative aspect-[4/3] bg-ink-900 overflow-hidden">
+            <div key={collection.id} className="group glass-card overflow-hidden !p-0">
+              <div className="relative aspect-[4/3] bg-obsidian-800 overflow-hidden">
                 {collection.image ? (
                   <img
                     src={uploadService.getOptimizedUrl(collection.image, 600)}
                     alt={collection.name}
-                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700"
+                    className="w-full h-full object-cover opacity-90 group-hover:opacity-75 group-hover:scale-105 transition-all duration-700"
                     onError={(e) => { e.target.style.display = 'none'; }}
                   />
                 ) : (
-                  <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-ink-800 to-ink-900">
-                    <FolderOpen size={32} className="text-gold-400/60" strokeWidth={1.5} />
+                  <div className="w-full h-full flex items-center justify-center">
+                    <FolderOpen size={32} className="text-gold-400/30" strokeWidth={1.5} />
                   </div>
                 )}
 
-                <div className="absolute inset-0 bg-gradient-to-t from-ink-900/80 via-transparent to-transparent" />
+                <div className="absolute inset-0 bg-gradient-to-t from-obsidian-950 via-obsidian-950/30 to-transparent pointer-events-none" />
+                <div className="absolute inset-0 border-2 border-transparent group-hover:border-gold-400/30 transition-all duration-500" />
 
-                {/* Status */}
-                <div className={`absolute top-3 right-3 px-2.5 py-1 text-[9px] uppercase tracking-[0.2em] font-semibold ${
-                  collection.isActive
-                    ? 'bg-sage-500 text-white'
-                    : 'bg-ink-900/90 text-ivory-100'
-                }`}>
-                  {collection.isActive ? 'Active' : 'Inactive'}
+                <div className="absolute top-3 right-3">
+                  <span className={collection.isActive ? 'badge-jade' : 'badge-ruby'}>
+                    {collection.isActive ? 'Active' : 'Inactive'}
+                  </span>
                 </div>
 
-                {/* Product count */}
-                <div className="absolute bottom-3 left-3 flex items-center gap-1.5 px-2.5 py-1 bg-ivory-100/95 backdrop-blur text-[10px] font-medium text-ink-900">
-                  <Package size={10} />
-                  {collection._count?.products || 0} items
+                <div className="absolute bottom-3 left-3 flex items-center gap-1.5 px-3 py-1.5 glass-card !rounded-full !p-0 !py-1.5 !px-3">
+                  <Package size={10} className="text-gold-400" />
+                  <span className="text-[10px] font-semibold uppercase tracking-[0.15em] text-obsidian-100 tabular-nums">
+                    {collection._count?.products || 0} items
+                  </span>
                 </div>
               </div>
 
-              {/* Content */}
               <div className="p-5">
-                <h3 className="font-serif text-lg text-ink-900 mb-1 truncate">
+                <h3 className="font-serif text-lg text-obsidian-50 mb-1 truncate">
                   {collection.name}
                 </h3>
-                <p className="text-xs text-taupe-500 line-clamp-2 mb-4 h-8">
+                <p className="text-xs text-obsidian-400 line-clamp-2 mb-4 h-8">
                   {collection.description || 'No description'}
                 </p>
 
-                <div className="flex gap-1 pt-4 border-t border-taupe-100">
+                <div className="flex gap-1 pt-4 border-t border-obsidian-700/30">
                   <button
-                    onClick={() => handleEdit(collection)}
-                    className="flex-1 inline-flex items-center justify-center gap-1.5 py-2 text-[10px] uppercase tracking-[0.15em] font-semibold text-taupe-600 hover:text-gold-600 transition-colors"
+                    onClick={() => navigate(`/admin/collections/${collection.id}/edit`)}
+                    className="flex-1 inline-flex items-center justify-center gap-1.5 py-2 text-[10px] uppercase tracking-[0.2em] font-semibold text-obsidian-300 hover:text-gold-500 hover:bg-gold-400/5 rounded-lg transition-colors"
                   >
                     <Edit size={12} />
                     Edit
                   </button>
                   <button
                     onClick={() => handleToggleActive(collection)}
-                    className={`flex-1 inline-flex items-center justify-center gap-1.5 py-2 text-[10px] uppercase tracking-[0.15em] font-semibold transition-colors ${
+                    className={`flex-1 inline-flex items-center justify-center gap-1.5 py-2 text-[10px] uppercase tracking-[0.2em] font-semibold rounded-lg transition-colors ${
                       collection.isActive
-                        ? 'text-taupe-600 hover:text-gold-600'
-                        : 'text-sage-600'
+                        ? 'text-obsidian-300 hover:text-gold-500 hover:bg-gold-400/5'
+                        : 'text-jade-400 hover:bg-jade-500/5'
                     }`}
                   >
-                    {collection.isActive ? <><EyeOff size={12} /> Hide</> : <><Eye size={12} /> Show</>}
+                    {collection.isActive ? (
+                      <>
+                        <EyeOff size={12} /> Hide
+                      </>
+                    ) : (
+                      <>
+                        <Eye size={12} /> Show
+                      </>
+                    )}
                   </button>
                   <button
                     onClick={() => handleDelete(collection.id)}
-                    className="p-2 text-taupe-500 hover:text-blush-500 transition-colors"
+                    className="p-2 rounded-lg text-obsidian-400 hover:text-ruby-400 hover:bg-ruby-500/10 transition-colors"
                   >
                     <Trash2 size={13} />
                   </button>
@@ -259,79 +210,6 @@ const AdminCollections = () => {
           ))}
         </div>
       )}
-
-      {/* Modal */}
-      <Modal
-        isOpen={showModal}
-        onClose={() => { setShowModal(false); resetForm(); }}
-        title={editingCollection ? 'Edit Collection' : 'Add Collection'}
-        size="lg"
-      >
-        <form onSubmit={handleSubmit} className="space-y-6">
-          <div>
-            <label className="label-lux">Collection Name *</label>
-            <input
-              type="text"
-              value={formData.name}
-              onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-              placeholder="e.g., New Arrivals"
-              className="input-lux"
-              required
-              autoFocus
-            />
-          </div>
-
-          <div>
-            <label className="label-lux">Description</label>
-            <textarea
-              value={formData.description}
-              onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-              rows={3}
-              placeholder="Briefly describe this collection..."
-              className="input-lux resize-none"
-            />
-          </div>
-
-          <ImageUpload
-            folder="collections"
-            label="Cover Image"
-            currentImage={formData.image}
-            onUpload={(img) => setFormData({
-              ...formData,
-              image: img.url || '',
-              publicId: img.publicId || ''
-            })}
-          />
-
-          <label className="flex items-center gap-3 cursor-pointer">
-            <span className={`w-4 h-4 border flex items-center justify-center transition-colors ${
-              formData.isActive ? 'border-gold-500 bg-gold-500' : 'border-taupe-300'
-            }`}>
-              {formData.isActive && (
-                <svg width="10" height="10" viewBox="0 0 10 10" fill="none">
-                  <path d="M1 5l3 3 5-6" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-                </svg>
-              )}
-            </span>
-            <input
-              type="checkbox"
-              checked={formData.isActive}
-              onChange={(e) => setFormData({ ...formData, isActive: e.target.checked })}
-              className="hidden"
-            />
-            <span className="text-sm text-taupe-600">Active on storefront</span>
-          </label>
-
-          <div className="flex justify-end gap-3 pt-6 border-t border-taupe-200">
-            <button type="button" onClick={() => { setShowModal(false); resetForm(); }} className="btn btn-outline">
-              Cancel
-            </button>
-            <button type="submit" disabled={saving} className="btn btn-primary">
-              {saving ? 'Saving...' : editingCollection ? 'Update' : 'Create'}
-            </button>
-          </div>
-        </form>
-      </Modal>
     </div>
   );
 };

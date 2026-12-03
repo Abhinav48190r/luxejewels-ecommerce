@@ -17,8 +17,18 @@ class AuthController {
   async login(req, res, next) {
     try {
       const { email, password } = req.body;
-      const { user, token } = await authService.login(email, password);
+      const { user, token } = await authService.login(email, password, "CUSTOMER");
       sendSuccess(res, "Login successful", { user, token });
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  async adminLogin(req, res, next) {
+    try {
+      const { email, password } = req.body;
+      const { user, token } = await authService.login(email, password, "ADMIN");
+      sendSuccess(res, "Admin login successful", { user, token });
     } catch (error) {
       next(error);
     }

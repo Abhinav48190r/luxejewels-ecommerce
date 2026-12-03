@@ -11,6 +11,11 @@ export const authService = {
     return response.data;
   },
 
+  adminLogin: async (data) => {
+    const response = await api.post("/auth/admin/login", data);
+    return response.data;
+  },
+
   getCurrentUser: async () => {
     const response = await api.get("/auth/me");
     return response.data;

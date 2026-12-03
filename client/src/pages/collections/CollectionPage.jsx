@@ -6,7 +6,7 @@ import Loader from '../../components/common/Loader';
 import ErrorState from '../../components/common/ErrorState';
 import EmptyState from '../../components/common/EmptyState';
 import Breadcrumb from '../../components/common/Breadcrumb';
-import { Package, ArrowLeft, Grid3x3, List, SlidersHorizontal } from 'lucide-react';
+import { Package, ArrowLeft, ArrowRight, SlidersHorizontal, ChevronDown } from 'lucide-react';
 
 const CollectionPage = () => {
   const { slug } = useParams();
@@ -25,7 +25,6 @@ const CollectionPage = () => {
       setLoading(true);
       setError(null);
 
-      // Fetch products in this collection
       const response = await productService.getProducts({
         collection: slug,
         limit: 24,
@@ -35,14 +34,12 @@ const CollectionPage = () => {
       if (response.success) {
         setProducts(response.data);
 
-        // Try to fetch collection metadata
         try {
           const collectionResponse = await productService.getCollectionBySlug(slug);
           if (collectionResponse.success) {
             setCollection(collectionResponse.data);
           }
         } catch (collectionErr) {
-          // Collection metadata is optional, don't fail the whole page
           console.warn('Could not load collection metadata:', collectionErr);
         }
       } else {
@@ -56,7 +53,6 @@ const CollectionPage = () => {
     }
   };
 
-  // Reload when sort changes
   useEffect(() => {
     if (!loading) {
       loadCollection();
@@ -64,28 +60,41 @@ const CollectionPage = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sortBy]);
 
-  // Format slug into readable title
   const displayName =
     collection?.name ||
     slug.replace(/-/g, ' ').replace(/\b\w/g, (l) => l.toUpperCase());
 
-  // ============================================
-  // LOADING STATE
-  // ============================================
   if (loading) {
     return (
       <div className="flex justify-center items-center min-h-[60vh]">
-        <Loader size="lg" text="Loading collection..." />
+        <Loader size="lg" text="Loading collection" />
       </div>
     );
   }
 
-  // ============================================
-  // ERROR STATE
-  // ============================================
   if (error) {
     return (
-      <div className="container-lux py-8">
+      <div className="min-h-screen relative">
+        <div className="glow-orb w-[500px] h-[500px] bg-gold-500/8 -top-40 -left-40" />
+        <div className="container-lux py-8 lg:py-12 relative">
+          <Breadcrumb
+            items={[
+              { label: 'Home', link: '/' },
+              { label: 'Collections', link: '/collections' },
+              { label: displayName },
+            ]}
+          />
+          <ErrorState title="Failed to load collection" message={error} onRetry={loadCollection} />
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-screen relative">
+      <div className="glow-orb w-[500px] h-[500px] bg-gold-500/8 -top-40 -right-40" />
+
+      <div className="container-lux py-8 lg:py-12 relative">
         <Breadcrumb
           items={[
             { label: 'Home', link: '/' },
@@ -93,144 +102,125 @@ const CollectionPage = () => {
             { label: displayName },
           ]}
         />
-        <ErrorState
-          title="Failed to load collection"
-          message={error}
-          onRetry={loadCollection}
-        />
-      </div>
-    );
-  }
 
-  // ============================================
-  // MAIN RENDER
-  // ============================================
-  return (
-    <div className="container-lux py-8">
-      {/* Breadcrumb */}
-      <Breadcrumb
-        items={[
-          { label: 'Home', link: '/' },
-          { label: 'Collections', link: '/collections' },
-          { label: displayName },
-        ]}
-      />
+        {/* Back link */}
+        <Link
+          to="/collections"
+          className="inline-flex items-center gap-2 text-[10px] uppercase tracking-[0.24em] text-obsidian-300 hover:text-gold-300 font-semibold mb-8 transition-colors group"
+        >
+          <ArrowLeft size={14} className="group-hover:-translate-x-1 transition-transform" />
+          All Collections
+        </Link>
 
-      {/* Back link */}
-      <Link
-        to="/collections"
-        className="inline-flex items-center gap-1.5 text-sm text-gold-600 hover:text-gold-700 font-semibold mb-6 transition-colors"
-      >
-        <ArrowLeft size={16} />
-        All Collections
-      </Link>
+        {/* Header — Glass Panel */}
+        <div className="glass-panel p-8 md:p-10 mb-10 relative overflow-hidden">
+          <div className="absolute top-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-gold-400/50 to-transparent" />
+          <div className="absolute inset-0 glow-orb w-[400px] h-[400px] bg-gold-500/10 -top-40 -right-40" />
 
-      {/* Header */}
-      <div className="bg-gradient-to-br from-charcoal-50 to-white rounded-2xl p-8 md:p-10 mb-8 border border-gray-100">
-        <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
-          <div>
-            <h1 className="text-3xl md:text-4xl lg:text-5xl font-serif font-bold text-charcoal-800 mb-2">
-              {displayName}
-            </h1>
-            {collection?.description && (
-              <p className="text-gray-600 max-w-2xl">
-                {collection.description}
+          <div className="relative flex flex-col md:flex-row md:items-center md:justify-between gap-6">
+            <div className="min-w-0">
+              <p className="eyebrow mb-3">Collection</p>
+              <h1 className="font-serif text-4xl md:text-5xl lg:text-6xl font-bold text-obsidian-50 leading-[1.05] mb-3">
+                {displayName}
+              </h1>
+              {collection?.description && (
+                <p className="text-obsidian-300 max-w-2xl leading-relaxed">
+                  {collection.description}
+                </p>
+              )}
+              <p className="text-sm text-obsidian-400 mt-4 tabular-nums">
+                {products.length} {products.length === 1 ? 'piece' : 'pieces'} in this collection
               </p>
-            )}
-            <p className="text-sm text-gray-500 mt-3">
-              {products.length} product{products.length !== 1 ? 's' : ''} in this collection
+            </div>
+
+            <div className="hidden md:flex items-center justify-center w-24 h-24 rounded-2xl bg-gradient-to-br from-gold-500/20 to-gold-700/10 border border-gold-400/30 flex-shrink-0 shadow-gold-glow">
+              <Package size={40} className="text-gold-400" strokeWidth={1.5} />
+            </div>
+          </div>
+        </div>
+
+        {/* Toolbar — Sort */}
+        {products.length > 0 && (
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-8 pb-6 border-b border-white/5">
+            <p className="text-sm text-obsidian-400">
+              Showing{' '}
+              <span className="font-semibold text-obsidian-100 tabular-nums">
+                {products.length}
+              </span>{' '}
+              {products.length === 1 ? 'piece' : 'pieces'}
             </p>
-          </div>
 
-          {/* Product count icon decoration */}
-          <div className="hidden md:flex items-center justify-center w-24 h-24 bg-gold-50 rounded-2xl flex-shrink-0">
-            <Package size={40} className="text-gold-500" />
+            <div className="flex items-center gap-3">
+              <div className="flex items-center gap-2">
+                <SlidersHorizontal size={14} className="text-gold-400" />
+                <label className="text-[10px] uppercase tracking-[0.24em] text-gold-400/80 font-semibold hidden sm:inline">
+                  Sort by
+                </label>
+              </div>
+              <div className="relative">
+                <select
+                  value={sortBy}
+                  onChange={(e) => setSortBy(e.target.value)}
+                  className="appearance-none input-glass !w-auto !py-2.5 !pl-4 !pr-10 cursor-pointer text-sm"
+                >
+                  <option value="newest" className="bg-obsidian-800">Newest First</option>
+                  <option value="price-asc" className="bg-obsidian-800">Price: Low to High</option>
+                  <option value="price-desc" className="bg-obsidian-800">Price: High to Low</option>
+                  <option value="name-asc" className="bg-obsidian-800">Name: A to Z</option>
+                  <option value="name-desc" className="bg-obsidian-800">Name: Z to A</option>
+                  <option value="popularity" className="bg-obsidian-800">Most Popular</option>
+                  <option value="rating" className="bg-obsidian-800">Top Rated</option>
+                </select>
+                <ChevronDown
+                  size={14}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none text-gold-400"
+                />
+              </div>
+            </div>
           </div>
-        </div>
+        )}
+
+        {/* Products Grid */}
+        {products.length === 0 ? (
+          <EmptyState
+            icon={Package}
+            title="No products in this collection"
+            description="This collection is empty for now. Explore other collections or browse all products."
+            action={
+              <div className="flex flex-col sm:flex-row gap-3 justify-center">
+                <Link to="/collections" className="btn-glass inline-flex">
+                  <ArrowLeft size={16} />
+                  Back to Collections
+                </Link>
+                <Link to="/products" className="btn-liquid-gold inline-flex">
+                  Browse All Products
+                </Link>
+              </div>
+            }
+          />
+        ) : (
+          <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-6">
+            {products.map((product) => (
+              <ProductCard key={product.id} product={product} />
+            ))}
+          </div>
+        )}
+
+        {/* Bottom Navigation */}
+        {products.length > 0 && (
+          <div className="mt-20 pt-8 border-t border-white/5 flex flex-col sm:flex-row items-center justify-between gap-4">
+            <Link to="/collections" className="btn-glass">
+              <ArrowLeft size={16} />
+              All Collections
+            </Link>
+
+            <Link to="/products" className="btn-liquid-gold group">
+              View All Products
+              <ArrowRight size={16} className="group-hover:translate-x-1 transition-transform" />
+            </Link>
+          </div>
+        )}
       </div>
-
-      {/* Toolbar — Sort */}
-      {products.length > 0 && (
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
-          <p className="text-sm text-gray-600">
-            Showing <span className="font-semibold text-charcoal-800">{products.length}</span> products
-          </p>
-
-          <div className="flex items-center gap-3">
-            <div className="flex items-center gap-2">
-              <SlidersHorizontal size={16} className="text-gray-500" />
-              <label className="text-sm text-gray-600 hidden sm:inline">
-                Sort by:
-              </label>
-            </div>
-            <select
-              value={sortBy}
-              onChange={(e) => setSortBy(e.target.value)}
-              className="px-4 py-2 border border-gray-200 rounded-lg text-sm bg-white focus:outline-none focus:ring-2 focus:ring-gold-500 focus:border-transparent transition-all"
-            >
-              <option value="newest">Newest First</option>
-              <option value="price-asc">Price: Low to High</option>
-              <option value="price-desc">Price: High to Low</option>
-              <option value="name-asc">Name: A to Z</option>
-              <option value="name-desc">Name: Z to A</option>
-              <option value="popularity">Most Popular</option>
-              <option value="rating">Top Rated</option>
-            </select>
-          </div>
-        </div>
-      )}
-
-      {/* Products Grid */}
-      {products.length === 0 ? (
-        <EmptyState
-          icon={Package}
-          title="No products in this collection"
-          description="This collection is empty for now. Explore other collections or browse all products."
-          action={
-            <div className="flex flex-col sm:flex-row gap-3 justify-center">
-              <Link
-                to="/collections"
-                className="inline-flex items-center gap-2 px-6 py-3 border border-gold-500 text-gold-600 rounded-lg hover:bg-gold-50 font-semibold transition-colors"
-              >
-                <ArrowLeft size={18} />
-                Back to Collections
-              </Link>
-              <Link
-                to="/products"
-                className="inline-flex items-center gap-2 px-6 py-3 bg-gold-500 text-white rounded-lg hover:bg-gold-600 font-semibold transition-colors"
-              >
-                Browse All Products
-              </Link>
-            </div>
-          }
-        />
-      ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-          {products.map((product) => (
-            <ProductCard key={product.id} product={product} />
-          ))}
-        </div>
-      )}
-
-      {/* Bottom Navigation */}
-      {products.length > 0 && (
-        <div className="mt-16 pt-8 border-t border-gray-100 flex flex-col sm:flex-row items-center justify-between gap-4">
-          <Link
-            to="/collections"
-            className="inline-flex items-center gap-2 px-5 py-2.5 border border-gray-200 text-charcoal-700 rounded-lg hover:bg-gray-50 font-semibold transition-colors"
-          >
-            <ArrowLeft size={16} />
-            All Collections
-          </Link>
-
-          <Link
-            to="/products"
-            className="inline-flex items-center gap-2 px-6 py-3 bg-gold-500 hover:bg-gold-600 text-white rounded-lg font-semibold transition-colors"
-          >
-            View All Products
-          </Link>
-        </div>
-      )}
     </div>
   );
 };

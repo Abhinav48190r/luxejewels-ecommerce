@@ -1,0 +1,75 @@
+import {
+  ResponsiveContainer,
+  BarChart,
+  Bar,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  Tooltip,
+  Cell,
+} from "recharts";
+import { CustomTooltip } from "./ChartCard";
+
+const TopProductsChart = ({ data = [], height = 340 }) => {
+  const formatted = data.slice(0, 8).map((p) => ({
+    name: p.name?.length > 24 ? `${p.name.slice(0, 24)}…` : p.name,
+    revenue: p.revenue,
+    soldCount: p.soldCount,
+  }));
+
+  return (
+    <div style={{ width: "100%", height }}>
+      <ResponsiveContainer>
+        <BarChart
+          data={formatted}
+          layout="vertical"
+          margin={{ top: 5, right: 20, left: 0, bottom: 5 }}
+        >
+          <CartesianGrid
+            strokeDasharray="3 3"
+            stroke="rgba(255,255,255,0.06)"
+            horizontal={false}
+          />
+
+          <XAxis
+            type="number"
+            tick={{ fill: "#9ca3af", fontSize: 11 }}
+            axisLine={false}
+            tickLine={false}
+            tickFormatter={(v) =>
+              v >= 1000 ? `₹${(v / 1000).toFixed(0)}k` : `₹${v}`
+            }
+          />
+
+          <YAxis
+            type="category"
+            dataKey="name"
+            tick={{ fill: "#9ca3af", fontSize: 11 }}
+            axisLine={false}
+            tickLine={false}
+            width={150}
+          />
+
+          <Tooltip
+            content={
+              <CustomTooltip
+                formatter={(v) => `₹${Number(v).toLocaleString("en-IN")}`}
+              />
+            }
+          />
+
+          <Bar dataKey="revenue" name="Revenue" radius={[0, 6, 6, 0]}>
+            {formatted.map((_, i) => (
+              <Cell
+                key={i}
+                fill={`rgba(212,175,55,${Math.max(1 - i * 0.1, 0.25)})`}
+              />
+            ))}
+          </Bar>
+        </BarChart>
+      </ResponsiveContainer>
+    </div>
+  );
+};
+
+export default TopProductsChart;

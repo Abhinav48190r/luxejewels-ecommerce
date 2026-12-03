@@ -2,40 +2,30 @@ import { Router } from "express";
 import productController from "../controllers/productController.js";
 import { requireAuth, requireAdmin } from "../middleware/authMiddleware.js";
 import validate from "../middleware/validationMiddleware.js";
-import {
-  createProductSchema,
-  updateProductSchema,
-  productQuerySchema,
-} from "../validators/productValidator.js";
+import { productQuerySchema } from "../validators/productValidator.js";
 
 const router = Router();
 
 // ============================================
-// PUBLIC ROUTES
+// ADMIN ROUTES — MUST COME FIRST
 // ============================================
-router.get("/", validate(productQuerySchema), productController.getAllProducts);
-router.get("/featured", productController.getFeaturedProducts);
-router.get("/new-arrivals", productController.getNewArrivals);
-router.get("/best-sellers", productController.getBestSellers);
 
-// ============================================
-// ADMIN ROUTES
-// ============================================
-router.post(
-  "/",
+// 🆕 Form metadata — pulls all masters in one call
+router.get(
+  "/admin/form-metadata",
   requireAuth,
   requireAdmin,
-  validate(createProductSchema),
-  productController.createProduct,
+  productController.getFormMetadata,
 );
 
-router.put(
-  "/:id",
+router.get(
+  "/admin/:id",
   requireAuth,
   requireAdmin,
-  validate(updateProductSchema),
-  productController.updateProduct,
+  productController.getProductById,
 );
+
+// Products are created/edited with the 6-step editor: /api/admin/products/spec
 
 router.delete(
   "/:id",
@@ -58,12 +48,13 @@ router.patch(
   productController.toggleProductActive,
 );
 
-router.get(
-  "/admin/:id",
-  requireAuth,
-  requireAdmin,
-  productController.getProductById,
-);
+// ============================================
+// PUBLIC ROUTES
+// ============================================
+router.get("/", validate(productQuerySchema), productController.getAllProducts);
+router.get("/featured", productController.getFeaturedProducts);
+router.get("/new-arrivals", productController.getNewArrivals);
+router.get("/best-sellers", productController.getBestSellers);
 
 // Public slug route MUST be last (catch-all)
 router.get("/:slug", productController.getProductBySlug);
