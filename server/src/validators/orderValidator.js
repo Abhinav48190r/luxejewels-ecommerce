@@ -28,6 +28,9 @@ export const updateOrderStatusSchema = z.object({
       ])
       .optional(),
     paymentStatus: z.enum(["PENDING", "PAID", "FAILED", "REFUNDED"]).optional(),
+    trackingNumber: z.string().max(60).optional().nullable(),
+    trackingCompany: z.string().max(60).optional().nullable(),
+    estimatedDays: z.coerce.number().int().min(0).max(60).optional().nullable(),
   }),
   params: z.object({
     id: z.string().min(1),

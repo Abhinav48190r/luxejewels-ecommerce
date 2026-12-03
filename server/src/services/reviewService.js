@@ -148,12 +148,24 @@ class ReviewService {
 
   async getAllReviews(query) {
     const { productId, userId } = query;
+    const rating = parseInt(query.rating);
+    const search = String(query.search || "").trim();
     const page = Math.max(1, parseInt(query.page) || 1);
     const limit = Math.min(50, Math.max(1, parseInt(query.limit) || 10));
 
     const where = {};
     if (productId) where.productId = productId;
     if (userId) where.userId = userId;
+    if (rating >= 1 && rating <= 5) where.rating = rating;
+    if (query.verified === "true") where.verifiedPurchase = true;
+    if (search) {
+      where.OR = [
+        { comment: { contains: search, mode: "insensitive" } },
+        { title: { contains: search, mode: "insensitive" } },
+        { user: { name: { contains: search, mode: "insensitive" } } },
+        { product: { name: { contains: search, mode: "insensitive" } } },
+      ];
+    }
 
     const skip = (page - 1) * limit;
 
@@ -183,6 +195,12 @@ class ReviewService {
       prisma.review.count({ where }),
     ]);
 
+    // stats over ALL reviews (not just this page), for the admin header cards
+    const [agg, verified] = await Promise.all([
+      prisma.review.aggregate({ _avg: { rating: true }, _count: { _all: true } }),
+      prisma.review.count({ where: { verifiedPurchase: true } }),
+    ]);
+
     return {
       reviews,
       meta: {
@@ -190,6 +208,7 @@ class ReviewService {
         page,
         limit,
         totalPages: Math.ceil(total / limit),
+        stats: { total: agg._count._all, avgRating: Math.round((agg._avg.rating || 0) * 10) / 10, verified },
       },
     };
   }

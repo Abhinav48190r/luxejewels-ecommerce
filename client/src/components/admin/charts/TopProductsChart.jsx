@@ -1,3 +1,4 @@
+import { useChartTheme } from "./chartTheme";
 import {
   ResponsiveContainer,
   BarChart,
@@ -11,6 +12,9 @@ import {
 import { CustomTooltip } from "./ChartCard";
 
 const TopProductsChart = ({ data = [], height = 340 }) => {
+  const ct = useChartTheme();
+  // phones: a slimmer label column so the bars keep their room
+  const narrow = typeof window !== 'undefined' && window.innerWidth < 640;
   const formatted = data.slice(0, 8).map((p) => ({
     name: p.name?.length > 24 ? `${p.name.slice(0, 24)}…` : p.name,
     revenue: p.revenue,
@@ -27,13 +31,13 @@ const TopProductsChart = ({ data = [], height = 340 }) => {
         >
           <CartesianGrid
             strokeDasharray="3 3"
-            stroke="rgba(255,255,255,0.06)"
+            stroke={ct.grid}
             horizontal={false}
           />
 
           <XAxis
             type="number"
-            tick={{ fill: "#9ca3af", fontSize: 11 }}
+            tick={{ fill: ct.tick, fontSize: 11 }}
             axisLine={false}
             tickLine={false}
             tickFormatter={(v) =>
@@ -44,10 +48,11 @@ const TopProductsChart = ({ data = [], height = 340 }) => {
           <YAxis
             type="category"
             dataKey="name"
-            tick={{ fill: "#9ca3af", fontSize: 11 }}
+            tick={{ fill: ct.tick, fontSize: 11 }}
             axisLine={false}
             tickLine={false}
-            width={150}
+            width={narrow ? 92 : 150}
+            tickFormatter={(v) => (narrow && String(v).length > 14 ? String(v).slice(0, 13) + '…' : v)}
           />
 
           <Tooltip

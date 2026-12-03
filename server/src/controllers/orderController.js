@@ -99,12 +99,8 @@ class OrderController {
 
   async updateOrderStatus(req, res, next) {
     try {
-      const { status, paymentStatus } = req.body;
-      const order = await orderService.updateOrderStatus(
-        req.params.id,
-        status,
-        paymentStatus,
-      );
+      const { status, paymentStatus, trackingNumber, trackingCompany, estimatedDays } = req.body;
+      const order = await orderService.updateOrderStatus(req.params.id, status, paymentStatus, { trackingNumber, trackingCompany, estimatedDays });
       sendSuccess(res, "Order status updated successfully", order);
     } catch (error) {
       next(error);
@@ -113,7 +109,7 @@ class OrderController {
 
   async cancelOrder(req, res, next) {
     try {
-      const order = await orderService.cancelOrder(req.params.id);
+      const order = await orderService.cancelOrder(req.params.id, { byAdmin: true });
       sendSuccess(res, "Order cancelled successfully", order);
     } catch (error) {
       next(error);

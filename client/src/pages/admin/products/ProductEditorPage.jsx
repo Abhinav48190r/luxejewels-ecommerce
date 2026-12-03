@@ -3,6 +3,8 @@ import { useNavigate, useParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { Save, ArrowLeft, ArrowRight, Eye } from 'lucide-react';
 import Loader from '../../../components/common/Loader';
+import { useUnsavedGuard } from '../../../hooks/useUnsavedGuard';
+import ErrorState from '../../../components/common/ErrorState';
 import api from '../../../services/api';
 import { adminService } from '../../../services/adminService';
 import pricingEngineService, { inr } from '../../../services/pricingEngineService';
@@ -41,10 +43,13 @@ export default function ProductEditorPage() {
   const [saving, setSaving] = useState(false);
   const [dirty, setDirty] = useState(false);
   const reqId = useRef(0);
+  const [loadError, setLoadError] = useState('');
+  const [attempt, setAttempt] = useState(0);
 
   // ---------- load ----------
   useEffect(() => {
     (async () => {
+      setLoadError('');
       try {
         const [m, cats, cols] = await Promise.all([pricingEngineService.getMaster(), adminService.getCategories(), adminService.getCollections()]);
         const master = m.data.data;
@@ -64,10 +69,10 @@ export default function ProductEditorPage() {
           else { setLegacy(true); setSpecState(newSpec(master, 'ring')); }
         } else setSpecState(newSpec(master, 'ring'));
       } catch (e) {
-        toast.error(e.response?.data?.message || 'Could not load the product form');
+        setLoadError(e.response?.data?.message || 'Could not load the product form');
       }
     })();
-  }, [id]);
+  }, [id, attempt]);
 
   // ---------- spec editing with side-effects ----------
   const setSpec = useCallback((path, v) => {
@@ -98,12 +103,8 @@ export default function ProductEditorPage() {
     return () => clearTimeout(t);
   }, [spec, calc, M]);
 
-  useEffect(() => {
-    if (!dirty) return undefined;
-    const h = (e) => { e.preventDefault(); e.returnValue = ''; };
-    window.addEventListener('beforeunload', h);
-    return () => window.removeEventListener('beforeunload', h);
-  }, [dirty]);
+  // warn on tab close AND on in-app links (sidebar etc.) while there are unsaved edits
+  useUnsavedGuard(dirty);
 
   // ---------- save ----------
   const save = async () => {
@@ -127,6 +128,7 @@ export default function ProductEditorPage() {
     setSaving(false);
   };
 
+  if (loadError) return <div className="p-6 lg:p-10"><ErrorState title="Couldn't open the product editor" message={loadError} onRetry={() => setAttempt((a) => a + 1)} /></div>;
   if (!M || !spec) return <div className="p-10"><Loader size="lg" /></div>;
 
   const allErrors = preview?.errors || [];
@@ -177,7 +179,7 @@ export default function ProductEditorPage() {
           <div className="flex justify-between mt-2">
             {step > 1 ? <button type="button" className="btn-glass !px-5 !py-3" onClick={() => { setStep(step - 1); window.scrollTo(0, 0); }}><ArrowLeft size={14} /> Back</button> : <span />}
             {step < 6 ? <button type="button" className="btn-liquid-gold" onClick={() => { setStep(step + 1); window.scrollTo(0, 0); }}>Next: {STEPS[step]} <ArrowRight size={14} /></button>
-              : <button type="button" className="btn-liquid-gold" disabled={saving} onClick={save}><Save size={14} /> Save product</button>}
+              : <button type="button" className="btn-liquid-gold" disabled={saving} onClick={save}><Save size={14} /> {saving ? 'Saving…' : 'Save product'}</button>}
           </div>
         </div>
 

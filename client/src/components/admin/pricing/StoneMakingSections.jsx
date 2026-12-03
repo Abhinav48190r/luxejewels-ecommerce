@@ -68,7 +68,7 @@ export function StonesSection({ M, set }) {
           );
           return (
             <div key={t.id} className="mt-3 p-4 rounded-xl border border-white/10">
-              <div className="flex flex-wrap items-center justify-between gap-2"><b className="text-obsidian-100">{t.name}</b><span className="flex gap-2 items-center"><Tag>{FAM_L[t.family]}</Tag><Tag tone={t.nature === 'natural' ? 'ok' : 'gold'}>{NAT_L[t.nature]}</Tag><DelBtn onClick={() => window.confirm(`Remove ${t.name} and its prices?`) && set(['stones'], { ...G, types: G.types.filter((_, x) => x !== i), rows: G.rows.filter((r) => r.st !== t.id) })} /></span></div>
+              <div className="flex flex-wrap items-center justify-between gap-2"><b className="text-obsidian-100">{t.name}</b><span className="flex gap-2 items-center"><Tag>{FAM_L[t.family]}</Tag><Tag tone={t.nature === 'natural' ? 'ok' : 'gold'}>{NAT_L[t.nature]}</Tag><DelBtn confirm={false} onClick={() => window.confirm(`Remove ${t.name} and its prices?`) && set(['stones'], { ...G, types: G.types.filter((_, x) => x !== i), rows: G.rows.filter((r) => r.st !== t.id) })} /></span></div>
               <Grid cols="md:grid-cols-4">
                 <Field label="Name for your team"><TextIn value={t.name} onChange={(v) => set([...b, 'name'], v)} /></Field>
                 <Field label="Name customers see"><TextIn value={t.pub} onChange={(v) => set([...b, 'pub'], v)} /></Field>
@@ -165,6 +165,7 @@ export function StonePricesSection({ M, set }) {
   if (!t) return <Note tone="warn">Add a stone type first.</Note>;
   const gs = groupsOf(M, t.family);
   const g = gs.find((x) => x.id === U.g) || gs[Math.min(5, gs.length - 1)];
+  if (!g) return <Note tone="warn">There are no size groups for {t.family === 'gemstone' ? 'gemstones' : 'this stone family'} yet. Add them under Stones → “Size groups”, then come back to set prices.</Note>;
   const combos = t.family !== 'gemstone' && !g.melee, mk = num(t.markup);
   const rowIdx = (q, shape = U.shape, gid = g.id) => G.rows.findIndex((r) => r.st === t.id && r.shape === shape && r.q === q && r.g === gid);
   const rowOf = (q, shape, gid) => { const i = rowIdx(q, shape, gid); return i >= 0 ? G.rows[i] : null; };
@@ -195,7 +196,7 @@ export function StonePricesSection({ M, set }) {
       if (i >= 0 && num(rows[i].cost) && fill.mode === 'empty') continue;
       if (i >= 0) rows[i] = { ...rows[i], cost: v }; else rows.push({ id: uid('r'), st: t.id, shape: U.shape, q, g: g.id, cost: v, mk: '' }); n++;
     }
-    set(['stones', 'rows'], rows); toast.success(`${n} prices filled`);
+    set(['stones', 'rows'], rows); toast.success(`${n} prices filled — press Save to apply them`);
   };
   const others = gs.filter((x) => x.id !== g.id && !!x.melee === !!g.melee);
   const doCopy = () => {
@@ -205,7 +206,7 @@ export function StonePricesSection({ M, set }) {
       const v = Math.round((num(r.cost) * k) / 100) * 100, i = rows.findIndex((x) => x.st === t.id && x.shape === U.shape && x.q === r.q && x.g === to);
       if (i >= 0) rows[i] = { ...rows[i], cost: v }; else rows.push({ id: uid('r'), st: t.id, shape: U.shape, q: r.q, g: to, cost: v, mk: '' }); n++;
     }
-    set(['stones', 'rows'], rows); toast.success(`${n} prices copied`);
+    set(['stones', 'rows'], rows); toast.success(`${n} prices copied — press Save to apply them`);
   };
   const doImport = () => {
     const lines = csv.split(/\r?\n/).map((l) => l.trim()).filter(Boolean); let n = 0, bad = 0; const rows = [...G.rows];
@@ -218,7 +219,7 @@ export function StonePricesSection({ M, set }) {
       const i = rows.findIndex((r) => r.st === tt.id && r.shape === sh.name && r.q === c[2] && r.g === gg.id);
       if (i >= 0) rows[i] = { ...rows[i], cost: num(c[4]) }; else rows.push({ id: uid('r'), st: tt.id, shape: sh.name, q: c[2], g: gg.id, cost: num(c[4]), mk: '' }); n++;
     }
-    set(['stones', 'rows'], rows); toast.success(`${n} prices imported${bad ? `, ${bad} rows skipped` : ''}`);
+    set(['stones', 'rows'], rows); toast.success(`${n} prices imported${bad ? `, ${bad} rows skipped` : ''} — press Save to apply them`);
   };
   const exportCsv = () => setCsv('stone,shape,quality,group_from_ct,cost\n' + G.rows.filter((r) => r.st === t.id).map((r) => [t.name, r.shape, r.q, (gs.find((x) => x.id === r.g) || {}).from, r.cost].join(',')).join('\n'));
 

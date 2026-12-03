@@ -11,6 +11,12 @@ import {
   Layers, Sparkles, Info,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
+import Modal from '../../components/common/Modal';
+import { inr, formatDateTime, ADMIN_ORDER_STATUS, PAYMENT_STATUS, PAYMENT_METHOD, adminOrderBadge, statusBadgeClass } from '../../utils/format';
+import { nextStatuses, canFulfil, adminCanCancel } from '../../utils/orderRules';
+
+const errMsg = (e, fallback) => e?.response?.data?.message || fallback;
+const COURIERS = ['BlueDart', 'Delhivery', 'DTDC', 'India Post', 'Ecom Express', 'Xpressbees', 'Shiprocket'];
 
 const AdminOrderDetail = () => {
   const { id } = useParams();
@@ -20,6 +26,8 @@ const AdminOrderDetail = () => {
   const [error, setError] = useState(null);
   const [updating, setUpdating] = useState(false);
   const [expandedItems, setExpandedItems] = useState({});
+  const [shipOpen, setShipOpen] = useState(false);
+  const [ship, setShip] = useState({ trackingNumber: '', trackingCompany: 'BlueDart', estimatedDays: '5' });
 
   useEffect(() => {
     loadOrder();
@@ -32,31 +40,58 @@ const AdminOrderDetail = () => {
       const response = await adminService.getOrderById(id);
       if (response.success) setOrder(response.data);
       else setError(response.message || 'Order not found');
-    } catch {
-      setError('Failed to load order');
+    } catch (e) {
+      setError(errMsg(e, 'Failed to load order'));
     } finally {
       setLoading(false);
     }
   };
 
-  const handleStatusChange = async (status) => {
-    if (!window.confirm(`Change status to ${status}?`)) return;
+  const handleStatusChange = async (status, extra = {}) => {
+    if (status === 'SHIPPED' && !extra.trackingNumber) {
+      setShip((p) => ({ ...p, trackingNumber: order.trackingNumber || '', trackingCompany: order.trackingCompany || p.trackingCompany }));
+      setShipOpen(true);
+      return;
+    }
+    if (!extra.trackingNumber && !window.confirm(`Mark order ${order.orderNumber} as "${ADMIN_ORDER_STATUS[status]}"?`)) return;
     setUpdating(true);
     try {
-      const response = await adminService.updateOrderStatus(id, { status });
+      const response = await adminService.updateOrderStatus(id, { status, ...extra });
       if (response.success) {
-        toast.success('Status updated');
+        toast.success(`Marked as ${ADMIN_ORDER_STATUS[status].toLowerCase()}`);
+        setShipOpen(false);
         loadOrder();
       }
-    } catch {
-      toast.error('Failed to update');
+    } catch (e) {
+      toast.error(errMsg(e, 'Could not update the status'));
+    } finally {
+      setUpdating(false);
+    }
+  };
+
+  const submitShip = (e) => {
+    e.preventDefault();
+    if (!ship.trackingNumber.trim()) return toast.error('Enter the tracking number');
+    handleStatusChange('SHIPPED', { trackingNumber: ship.trackingNumber.trim(), trackingCompany: ship.trackingCompany.trim(), estimatedDays: Number(ship.estimatedDays) || undefined });
+  };
+
+  const handleMarkPaid = async () => {
+    if (!window.confirm('Mark this cash-on-delivery order as paid (cash received)?')) return;
+    setUpdating(true);
+    try {
+      const response = await adminService.updateOrderStatus(id, { paymentStatus: 'PAID' });
+      if (response.success) { toast.success('Marked as paid'); loadOrder(); }
+    } catch (e) {
+      toast.error(errMsg(e, 'Could not update the payment'));
     } finally {
       setUpdating(false);
     }
   };
 
   const handleCancel = async () => {
-    if (!window.confirm('Cancel this order? Stock will be restored.')) return;
+    if (!window.confirm(order.paymentStatus === 'PAID'
+      ? 'Cancel this paid order? Stock will be restored, and the refund will then wait for your approval.'
+      : 'Cancel this order? Stock will be restored.')) return;
     setUpdating(true);
     try {
       const response = await adminService.cancelOrder(id);
@@ -64,8 +99,8 @@ const AdminOrderDetail = () => {
         toast.success('Order cancelled');
         loadOrder();
       }
-    } catch {
-      toast.error('Failed to cancel');
+    } catch (e) {
+      toast.error(errMsg(e, 'Could not cancel the order'));
     } finally {
       setUpdating(false);
     }
@@ -73,7 +108,7 @@ const AdminOrderDetail = () => {
 
   // Paid orders that were cancelled wait here until an admin approves the real refund
   const handleRefund = async () => {
-    if (!window.confirm(`Send a refund of ₹${Math.round(Number(order.total)).toLocaleString('en-IN')} to the customer's original payment method? This can't be undone.`)) return;
+    if (!window.confirm(`Send a refund of ${inr(order.total)} to the customer's original payment method? This can't be undone.`)) return;
     setUpdating(true);
     try {
       const response = await paymentService.refundPayment(id);
@@ -112,34 +147,11 @@ const AdminOrderDetail = () => {
       ? JSON.parse(order.shippingAddress)
       : order.shippingAddress;
 
-  const statuses = [
-    'PENDING',
-    'CONFIRMED',
-    'PROCESSING',
-    'PACKED',
-    'SHIPPED',
-    'DELIVERED',
-  ];
+  const canCancel = adminCanCancel(order);
+  const next = nextStatuses(order);
+  const badge = adminOrderBadge(order);
+  const waitingForPayment = !canFulfil(order) && !['CANCELLED', 'REFUNDED'].includes(order.status);
 
-  const statusBadge = {
-    PENDING: 'badge-gold',
-    CONFIRMED: 'badge-jade',
-    PROCESSING: 'badge-gold',
-    PACKED: 'badge-gold',
-    SHIPPED: 'badge-jade',
-    DELIVERED: 'badge-jade',
-    CANCELLED: 'badge-ruby',
-    REFUNDED: 'badge-gold',
-  };
-
-  const canCancel = ['PENDING', 'CONFIRMED'].includes(order.status);
-
-  const fmt = (n) =>
-    parseFloat(n || 0).toLocaleString('en-IN', {
-      minimumFractionDigits: 2,
-      maximumFractionDigits: 2,
-    });
-  const fmtInt = (n) => Math.round(parseFloat(n) || 0).toLocaleString('en-IN');
 
   return (
     <div className="p-6 lg:p-10 max-w-[1400px] mx-auto">
@@ -169,14 +181,7 @@ const AdminOrderDetail = () => {
             {order.orderNumber}
           </h1>
           <p className="text-obsidian-400 mt-3">
-            Placed on{' '}
-            {new Date(order.createdAt).toLocaleString('en-IN', {
-              day: 'numeric',
-              month: 'long',
-              year: 'numeric',
-              hour: '2-digit',
-              minute: '2-digit',
-            })}
+            Placed on {formatDateTime(order.createdAt)} · {PAYMENT_METHOD[order.paymentMethod] || order.paymentMethod || '—'}
           </p>
         </div>
 
@@ -210,7 +215,7 @@ const AdminOrderDetail = () => {
       </div>
 
       {order.status === 'CANCELLED' && order.paymentStatus === 'PAID' && (
-        <div className="glass-panel p-4 mb-6 border border-amber-500/30 text-sm text-amber-300" role="status">
+        <div className="glass-panel p-4 mb-6 border border-amber-500/40 text-sm text-amber-500" role="status">
           This order was cancelled after payment. The customer is waiting for a refund — press <b>Approve refund</b> to send it through Razorpay.
         </div>
       )}
@@ -220,35 +225,34 @@ const AdminOrderDetail = () => {
         <div className="absolute top-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-gold-400/50 to-transparent" />
 
         <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-5">
-          <div className="flex items-center gap-4 flex-wrap">
-            <span className={statusBadge[order.status]}>
-              Status: {order.status}
-            </span>
-            <span className="text-obsidian-600 hidden md:inline">·</span>
-            <span
-              className={
-                order.paymentStatus === 'PAID' ? 'badge-jade' : 'badge-gold'
-              }
-            >
-              Payment: {order.paymentStatus}
-            </span>
+          <div className="flex items-center gap-3 flex-wrap">
+            <span className={`inline-flex items-center px-3 py-1 rounded-full border text-[10px] uppercase tracking-[0.14em] font-semibold ${statusBadgeClass(badge.tone)}`}>{badge.label}</span>
+            <span className={`text-xs font-medium ${order.paymentStatus === 'PAID' ? 'text-jade-400' : 'text-obsidian-300'}`}>{PAYMENT_STATUS[order.paymentStatus] || order.paymentStatus}</span>
+            {order.trackingNumber && (
+              <span className="text-xs text-obsidian-300">· {order.trackingCompany || 'Courier'} <span className="font-mono text-obsidian-100">{order.trackingNumber}</span></span>
+            )}
           </div>
 
-          <div className="flex flex-wrap gap-2">
-            {statuses.map((s) => (
-              <button
-                key={s}
-                onClick={() => handleStatusChange(s)}
-                disabled={updating || order.status === s}
-                className={`px-4 py-2 text-[10px] uppercase tracking-[0.2em] font-semibold rounded-full border transition-all duration-300 ${
-                  order.status === s
-                    ? 'bg-gold-400/10 text-gold-300 border-gold-400/40 shadow-gold-glow'
-                    : 'bg-white/[0.02] text-obsidian-400 border-white/8 hover:text-obsidian-100 hover:border-white/20'
-                } disabled:opacity-40 disabled:cursor-not-allowed`}
-              >
-                {s}
+          <div className="flex flex-wrap items-center gap-2">
+            {waitingForPayment && (
+              <p className="text-xs text-amber-500">Waiting for the customer's online payment — it can't be fulfilled yet.</p>
+            )}
+            {order.paymentMethod === 'COD' && order.paymentStatus !== 'PAID' && !['CANCELLED', 'REFUNDED'].includes(order.status) && (
+              <button type="button" onClick={handleMarkPaid} disabled={updating}
+                className="px-4 py-2.5 text-[10px] uppercase tracking-[0.18em] font-semibold rounded-full border border-jade-500/40 text-jade-400 hover:bg-jade-500/10 disabled:opacity-40">
+                Cash received
+              </button>
+            )}
+            {next.length > 0 && <span className="text-[10px] uppercase tracking-[0.2em] text-obsidian-400 mr-1">Move to</span>}
+            {next.map((st, i) => (
+              <button key={st} type="button" onClick={() => handleStatusChange(st)} disabled={updating}
+                className={`px-4 py-2.5 text-[10px] uppercase tracking-[0.18em] font-semibold rounded-full border transition-all duration-300 disabled:opacity-40 ${i === 0 ? 'bg-gold-400/15 text-gold-600 border-gold-400/50 hover:bg-gold-400/25' : 'text-obsidian-300 border-obsidian-700/50 hover:text-obsidian-50 hover:border-obsidian-600'}`}>
+                {ADMIN_ORDER_STATUS[st]}
               </button>
             ))}
+            {next.length === 0 && !waitingForPayment && (
+              <p className="text-xs text-obsidian-400">No further steps for this order.</p>
+            )}
           </div>
         </div>
       </div>
@@ -317,7 +321,7 @@ const AdminOrderDetail = () => {
                           </ul>
                         )}
                         <p className="text-xs text-obsidian-500 mt-1.5 tabular-nums">
-                          Qty {item.quantity} × ₹{fmtInt(item.price)}
+                          Qty {item.quantity} × {inr(item.price)}
                         </p>
                         {isKit && snapshot.componentCount > 0 && (
                           <p className="text-[10px] text-gold-500 mt-1 flex items-center gap-1">
@@ -326,7 +330,7 @@ const AdminOrderDetail = () => {
                         )}
                       </div>
                       <p className="font-serif text-lg text-gradient-gold whitespace-nowrap tabular-nums">
-                        ₹{fmtInt(item.total)}
+                        {inr(item.total)}
                       </p>
                     </div>
 
@@ -364,7 +368,7 @@ const AdminOrderDetail = () => {
                             <div className="flex justify-between pt-2 mt-2 border-t border-white/10 font-medium">
                               <span className="text-obsidian-300">Subtotal</span>
                               <span className="text-obsidian-50 tabular-nums">
-                                ₹{fmt(bd.subtotal)}
+                                {inr(bd.subtotal)}
                               </span>
                             </div>
                             {bd.discount > 0 && (
@@ -382,7 +386,7 @@ const AdminOrderDetail = () => {
                                 Item total
                               </span>
                               <span className="text-gradient-gold font-semibold tabular-nums">
-                                ₹{fmt(bd.lineTotal || bd.unitTotal)}
+                                {inr(bd.lineTotal || bd.unitTotal)}
                               </span>
                             </div>
 
@@ -409,7 +413,7 @@ const AdminOrderDetail = () => {
                                         </p>
                                       </div>
                                       <span className="text-obsidian-200 tabular-nums whitespace-nowrap">
-                                        ₹{fmtInt(c.lineTotal || c.subtotal)}
+                                        {inr(c.lineTotal || c.subtotal)}
                                       </span>
                                     </div>
                                   ))}
@@ -451,7 +455,7 @@ const AdminOrderDetail = () => {
                           }`}
                         />
                         <p className="font-medium text-obsidian-50 text-sm">
-                          {h.status}
+                          {ADMIN_ORDER_STATUS[h.status] || h.status}
                         </p>
                         {h.note && (
                           <p className="text-xs text-obsidian-400 mt-0.5">
@@ -553,7 +557,7 @@ const AdminOrderDetail = () => {
               <div className="flex justify-between pt-3 border-t border-white/5 font-medium">
                 <span className="text-obsidian-300">Subtotal</span>
                 <span className="text-obsidian-50 tabular-nums">
-                  ₹{fmt(order.subtotal)}
+                  {inr(order.subtotal)}
                 </span>
               </div>
 
@@ -573,14 +577,14 @@ const AdminOrderDetail = () => {
                 >
                   {parseFloat(order.shippingFee) === 0
                     ? 'Free'
-                    : `₹${fmt(order.shippingFee)}`}
+                    : inr(order.shippingFee)}
                 </span>
               </div>
 
               <div className="flex justify-between pt-3 mt-3 border-t border-white/5 font-serif text-lg">
                 <span className="text-obsidian-50">Total</span>
                 <span className="text-gradient-gold font-bold tabular-nums">
-                  ₹{fmt(order.total)}
+                  {inr(order.total)}
                 </span>
               </div>
 
@@ -596,26 +600,40 @@ const AdminOrderDetail = () => {
           </div>
         </div>
       </div>
+
+      <Modal isOpen={shipOpen} onClose={() => setShipOpen(false)} title="Mark as shipped" size="md">
+        <form onSubmit={submitShip} className="space-y-5">
+          <div>
+            <label htmlFor="ship-company" className="block text-[10px] font-semibold uppercase tracking-[0.24em] text-gold-500 mb-2">Courier</label>
+            <input id="ship-company" list="ship-couriers" value={ship.trackingCompany} onChange={(e) => setShip({ ...ship, trackingCompany: e.target.value })} className="input-glass" />
+            <datalist id="ship-couriers">{COURIERS.map((c) => <option key={c} value={c} />)}</datalist>
+          </div>
+          <div>
+            <label htmlFor="ship-tn" className="block text-[10px] font-semibold uppercase tracking-[0.24em] text-gold-500 mb-2">Tracking number *</label>
+            <input id="ship-tn" autoFocus value={ship.trackingNumber} onChange={(e) => setShip({ ...ship, trackingNumber: e.target.value })} className="input-glass font-mono" maxLength={60} />
+          </div>
+          <div>
+            <label htmlFor="ship-days" className="block text-[10px] font-semibold uppercase tracking-[0.24em] text-gold-500 mb-2">Expected delivery in (days)</label>
+            <input id="ship-days" type="number" min="1" max="60" value={ship.estimatedDays} onChange={(e) => setShip({ ...ship, estimatedDays: e.target.value })} className="input-glass" />
+          </div>
+          <div className="flex gap-3 pt-2">
+            <button type="submit" disabled={updating} className="btn-liquid-gold disabled:opacity-50">{updating ? 'Saving…' : 'Mark as shipped'}</button>
+            <button type="button" onClick={() => setShipOpen(false)} className="btn-glass">Cancel</button>
+          </div>
+        </form>
+      </Modal>
     </div>
   );
 };
 
 // Small row helper
 const Row = ({ label, value, green }) => {
-  const isNeg = value < 0;
+  const n = Number(value) || 0;
   return (
     <div className="flex justify-between">
       <span className="text-obsidian-400">{label}</span>
-      <span
-        className={`tabular-nums ${
-          green ? 'text-jade-400' : 'text-obsidian-100'
-        }`}
-      >
-        {isNeg ? '− ' : ''}₹
-        {Math.abs(value).toLocaleString('en-IN', {
-          minimumFractionDigits: 2,
-          maximumFractionDigits: 2,
-        })}
+      <span className={`tabular-nums ${green ? 'text-jade-400' : 'text-obsidian-100'}`}>
+        {n < 0 ? '− ' : ''}{inr(Math.abs(n))}
       </span>
     </div>
   );

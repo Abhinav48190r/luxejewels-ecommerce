@@ -1,15 +1,17 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { adminService } from '../../services/adminService';
+import ErrorState from '../../components/common/ErrorState';
 import { uploadService } from '../../services/uploadService';
 import Loader from '../../components/common/Loader';
-import { Plus, Edit, Trash2, FolderOpen, Search, Eye, EyeOff, Package } from 'lucide-react';
+import { Plus, Edit, Archive, FolderOpen, Search, Eye, EyeOff, Package } from 'lucide-react';
 import toast from 'react-hot-toast';
 
 const AdminCollections = () => {
   const navigate = useNavigate();
   const [collections, setCollections] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState('');
   const [search, setSearch] = useState('');
 
   useEffect(() => {
@@ -19,25 +21,26 @@ const AdminCollections = () => {
   const loadCollections = async () => {
     try {
       setLoading(true);
+      setLoadError('');
       const response = await adminService.getCollections();
       if (response.success) setCollections(response.data);
     } catch (error) {
-      toast.error('Failed to load collections');
+      setLoadError(error?.response?.data?.message || 'Could not load the collections');
     } finally {
       setLoading(false);
     }
   };
 
   const handleDelete = async (id) => {
-    if (!window.confirm('Delete this collection? Products will remain but not belong to it.')) return;
+    if (!window.confirm('Archive this collection? It will be hidden from the store. Its products are not changed, and you can make it active again any time.')) return;
     try {
       const response = await adminService.deleteCollection(id);
       if (response.success) {
-        toast.success('Collection deleted');
+        toast.success('Collection archived');
         loadCollections();
       }
     } catch (error) {
-      toast.error('Failed to delete');
+      toast.error(error?.response?.data?.message || 'Could not archive the collection');
     }
   };
 
@@ -51,7 +54,7 @@ const AdminCollections = () => {
         loadCollections();
       }
     } catch (error) {
-      toast.error('Failed to update');
+      toast.error(error?.response?.data?.message || 'Could not update the collection');
     }
   };
 
@@ -65,6 +68,10 @@ const AdminCollections = () => {
         <Loader size="lg" />
       </div>
     );
+  }
+
+  if (loadError && collections.length === 0) {
+    return <div className="p-6 lg:p-10"><ErrorState title="Couldn't load the collections" message={loadError} onRetry={loadCollections} /></div>;
   }
 
   return (
@@ -96,6 +103,7 @@ const AdminCollections = () => {
           <input
             type="text"
             placeholder="Search collections..."
+              aria-label="Search collections"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             className="input-glass pl-11"
@@ -200,9 +208,11 @@ const AdminCollections = () => {
                   </button>
                   <button
                     onClick={() => handleDelete(collection.id)}
+                    title="Archive"
+                    aria-label={`Archive ${collection.name}`}
                     className="p-2 rounded-lg text-obsidian-400 hover:text-ruby-400 hover:bg-ruby-500/10 transition-colors"
                   >
-                    <Trash2 size={13} />
+                    <Archive size={13} />
                   </button>
                 </div>
               </div>

@@ -2,6 +2,10 @@ import prisma from "../config/database.js";
 import { generateOrderNumber } from "../utils/orderNumber.js";
 import cartService from "./cartService.js";
 import { invalidateProductCache } from "../utils/cache.js";
+import { nextStatuses, canFulfil, CLOSED, adminCanCancel, customerCanCancel } from "./orderRules.js";
+import settingsService from "./settingsService.js";
+
+const httpErr = (m, status) => { const e = new Error(m); e.statusCode = status; return e; };
 
 const round2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
 
@@ -23,6 +27,17 @@ class OrderService {
 
     if (!cart.items || cart.items.length === 0) {
       throw new Error("Cart is empty");
+    }
+    // payment methods switched on in Admin → Settings
+    const { payment, shipping } = await settingsService.get();
+    const method = paymentMethod || "RAZORPAY";
+    if (method === "COD") {
+      if (!payment.codEnabled) throw httpErr("Cash on delivery isn't available right now — please pay online", 400);
+      if (payment.codMaxOrder > 0 && Number(cart.totals?.finalTotal || 0) > payment.codMaxOrder) {
+        throw httpErr(`Cash on delivery is available for orders up to ₹${payment.codMaxOrder.toLocaleString("en-IN")} — please pay online`, 400);
+      }
+    } else if (!payment.razorpayEnabled) {
+      throw httpErr("Online payment isn't available right now — please choose cash on delivery", 400);
     }
     const unavailable = cart.items.filter((i) => i.available === false);
     if (unavailable.length) {
@@ -133,6 +148,8 @@ class OrderService {
           tax: gst,
           shippingFee: round2(shippingFee),
           total,
+          // made to order: latest expected date from Settings, refined when it ships
+          estimatedDelivery: new Date(Date.now() + shipping.deliveryDaysMax * 86400000),
 
           shippingAddress: JSON.stringify(shippingAddress),
           billingAddress: JSON.stringify(billingAddress),
@@ -266,21 +283,28 @@ class OrderService {
   // GET ALL ORDERS (Admin)
   // ============================================
   async getAllOrders(query) {
-    const { status, paymentStatus, search, page = 1, limit = 10 } = query;
+    const { status, paymentStatus, paymentMethod, search, page = 1 } = query;
+    const limit = Math.min(100, Math.max(1, parseInt(query.limit) || 10));
 
     const where = {};
-    if (status) where.status = status;
-    if (paymentStatus) where.paymentStatus = paymentStatus;
+    // "CONFIRMED,PROCESSING" → any of these
+    const list = (v) => String(v).split(",").map((x) => x.trim()).filter(Boolean);
+    if (status) where.status = list(status).length > 1 ? { in: list(status) } : list(status)[0];
+    if (paymentStatus) where.paymentStatus = list(paymentStatus).length > 1 ? { in: list(paymentStatus) } : list(paymentStatus)[0];
+    if (paymentMethod) where.paymentMethod = paymentMethod;
 
-    if (search) {
+    if (search && String(search).trim()) {
+      const q = String(search).trim();
       where.OR = [
-        { orderNumber: { contains: search, mode: "insensitive" } },
-        { user: { email: { contains: search, mode: "insensitive" } } },
-        { user: { name: { contains: search, mode: "insensitive" } } },
+        { orderNumber: { contains: q, mode: "insensitive" } },
+        { trackingNumber: { contains: q, mode: "insensitive" } },
+        { user: { phone: { contains: q } } },
+        { user: { email: { contains: q, mode: "insensitive" } } },
+        { user: { name: { contains: q, mode: "insensitive" } } },
       ];
     }
 
-    const skip = (parseInt(page) - 1) * parseInt(limit);
+    const skip = (Math.max(1, parseInt(page) || 1) - 1) * limit;
 
     const [orders, total] = await Promise.all([
       prisma.order.findMany({
@@ -298,7 +322,7 @@ class OrderService {
         },
         orderBy: { createdAt: "desc" },
         skip,
-        take: parseInt(limit),
+        take: limit,
       }),
       prisma.order.count({ where }),
     ]);
@@ -359,9 +383,32 @@ class OrderService {
   // ============================================
   // UPDATE ORDER STATUS (Admin)
   // ============================================
-  async updateOrderStatus(orderId, status, paymentStatus) {
+  async updateOrderStatus(orderId, status, paymentStatus, tracking = {}) {
     const order = await prisma.order.findUnique({ where: { id: orderId } });
-    if (!order) throw new Error("Order not found");
+    if (!order) throw httpErr("Order not found", 404);
+
+    if (status && status !== order.status) {
+      if (status === "CANCELLED") throw httpErr("Use Cancel order to cancel — it also restores stock", 400);
+      if (status === "REFUNDED") throw httpErr("Use Approve refund to refund a paid order", 400);
+      if (CLOSED.includes(order.status)) throw httpErr(`This order is ${order.status.toLowerCase()} and can't be changed`, 400);
+      if (!canFulfil(order)) throw httpErr("This online order isn't paid yet — it can't be fulfilled until payment is received", 400);
+      if (!nextStatuses(order).includes(status)) throw httpErr(`An order can't go back from ${order.status} to ${status}`, 400);
+      if (status === "SHIPPED" && !String(tracking.trackingNumber || order.trackingNumber || "").trim()) {
+        throw httpErr("Add the tracking number to mark this order as shipped", 400);
+      }
+    }
+    if (paymentStatus && paymentStatus !== order.paymentStatus) {
+      // online payments are set by Razorpay / the refund flow; only cash collected on delivery is marked by hand
+      if (!(order.paymentMethod === "COD" && paymentStatus === "PAID")) {
+        throw httpErr("Only a cash-on-delivery order can be marked as paid by hand", 400);
+      }
+    }
+
+    const tn = tracking.trackingNumber != null ? String(tracking.trackingNumber).trim() : undefined;
+    const tc = tracking.trackingCompany != null ? String(tracking.trackingCompany).trim() : undefined;
+    const days = Number(tracking.estimatedDays) > 0 ? Math.min(60, Math.round(Number(tracking.estimatedDays))) : null;
+    const eta = days ? new Date(Date.now() + days * 86400000) : undefined;
+    const now = new Date();
 
     return await prisma.$transaction(async (tx) => {
       if (status && status !== order.status) {
@@ -369,26 +416,43 @@ class OrderService {
           data: {
             orderId,
             status,
-            note: `Status changed from ${order.status} to ${status}`,
+            note: status === "SHIPPED" && tn ? `Shipped with ${tc || "courier"} · tracking ${tn}` : `Status changed from ${order.status} to ${status}`,
           },
         });
       }
 
+      const codDelivered = status === "DELIVERED" && order.paymentMethod === "COD";
       const updatedOrder = await tx.order.update({
         where: { id: orderId },
         data: {
           ...(status && { status }),
-          ...(paymentStatus && { paymentStatus }),
-          ...(status === "SHIPPED" &&
-            !order.shippedAt && { shippedAt: new Date() }),
-          ...(status === "DELIVERED" &&
-            !order.deliveredAt && { deliveredAt: new Date() }),
+          ...((paymentStatus || codDelivered) && { paymentStatus: codDelivered ? "PAID" : paymentStatus }),
+          ...(tn !== undefined && { trackingNumber: tn || null }),
+          ...(tc !== undefined && { trackingCompany: tc || null }),
+          ...(eta && { estimatedDelivery: eta }),
+          ...(status === "SHIPPED" && !order.shippedAt && { shippedAt: now }),
+          ...(status === "DELIVERED" && !order.deliveredAt && { deliveredAt: now }),
         },
         include: {
           orderItems: true,
           statusHistory: { orderBy: { createdAt: "desc" } },
         },
       });
+
+      if (tn !== undefined || status === "SHIPPED" || status === "DELIVERED") {
+        const info = {
+          ...(tn !== undefined && { trackingNumber: tn || null }),
+          ...(tc !== undefined && { trackingCompany: tc || null }),
+          ...(days && { estimatedDays: days, estimatedDelivery: eta }),
+          ...(status === "SHIPPED" && { shippedAt: updatedOrder.shippedAt }),
+          ...(status === "DELIVERED" && { deliveredAt: updatedOrder.deliveredAt }),
+        };
+        await tx.shippingInfo.upsert({
+          where: { orderId },
+          update: info,
+          create: { orderId, shippingMethod: "STANDARD", ...info },
+        });
+      }
 
       return updatedOrder;
     });
@@ -397,15 +461,15 @@ class OrderService {
   // ============================================
   // CANCEL ORDER
   // ============================================
-  async cancelOrder(orderId) {
+  async cancelOrder(orderId, { byAdmin = false } = {}) {
     const order = await prisma.order.findUnique({
       where: { id: orderId },
       include: { orderItems: true },
     });
 
-    if (!order) throw new Error("Order not found");
-    if (order.status !== "PENDING" && order.status !== "CONFIRMED") {
-      throw new Error("Order cannot be cancelled in current status");
+    if (!order) throw httpErr("Order not found", 404);
+    if (!(byAdmin ? adminCanCancel(order) : customerCanCancel(order))) {
+      throw httpErr(order.status === "CANCELLED" ? "This order is already cancelled" : `A ${order.status.toLowerCase()} order can't be cancelled`, 400);
     }
 
     const cancelled = await prisma.$transaction(async (tx) => {

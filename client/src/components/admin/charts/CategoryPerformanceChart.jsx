@@ -1,3 +1,4 @@
+import { useChartTheme } from "./chartTheme";
 import {
   ResponsiveContainer,
   BarChart,
@@ -11,6 +12,7 @@ import {
 import { CustomTooltip } from "./ChartCard";
 
 const CategoryPerformanceChart = ({ data = [], height = 340 }) => {
+  const ct = useChartTheme();
   const formatted = data.slice(0, 8).map((c) => ({
     name: c.name?.length > 20 ? `${c.name.slice(0, 20)}…` : c.name,
     revenue: c.revenue,
@@ -26,13 +28,13 @@ const CategoryPerformanceChart = ({ data = [], height = 340 }) => {
         >
           <CartesianGrid
             strokeDasharray="3 3"
-            stroke="rgba(255,255,255,0.06)"
+            stroke={ct.grid}
             horizontal={false}
           />
 
           <XAxis
             type="number"
-            tick={{ fill: "#9ca3af", fontSize: 11 }}
+            tick={{ fill: ct.tick, fontSize: 11 }}
             axisLine={false}
             tickLine={false}
             tickFormatter={(v) =>
@@ -43,7 +45,7 @@ const CategoryPerformanceChart = ({ data = [], height = 340 }) => {
           <YAxis
             type="category"
             dataKey="name"
-            tick={{ fill: "#9ca3af", fontSize: 11 }}
+            tick={{ fill: ct.tick, fontSize: 11 }}
             axisLine={false}
             tickLine={false}
             width={120}

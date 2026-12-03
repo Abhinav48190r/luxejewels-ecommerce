@@ -143,6 +143,11 @@
   color-scheme: light;
 }
 
+/* dark theme: native controls (select lists, date pickers, scrollbars) render dark too */
+:root:not([data-theme="light"]) {
+  color-scheme: dark;
+}
+
 /* ============================================
    KEYFRAMES
 ============================================ */
@@ -542,6 +547,38 @@
 :root[data-theme="light"] .text-white\/70:not(.on-dark *) { color: rgba(26, 20, 16, 0.7) !important; }
 :root[data-theme="light"] .text-white\/80:not(.on-dark *) { color: rgba(26, 20, 16, 0.8) !important; }
 :root[data-theme="light"] .text-white\/90:not(.on-dark *) { color: rgba(26, 20, 16, 0.9) !important; }
+
+/* Light mode: bright accent text (made for the dark theme) is too pale on cream — use deeper shades */
+:root[data-theme="light"] .text-gold-300:not(.on-dark *),
+:root[data-theme="light"] .hover\:text-gold-300:hover:not(.on-dark *),
+:root[data-theme="light"] .text-gold-400:not(.on-dark *),
+:root[data-theme="light"] .hover\:text-gold-400:hover:not(.on-dark *),
+:root[data-theme="light"] .text-gold-500:not(.on-dark *),
+:root[data-theme="light"] .hover\:text-gold-500:hover:not(.on-dark *),
+:root[data-theme="light"] .text-gold-600:not(.on-dark *),
+:root[data-theme="light"] .hover\:text-gold-600:hover:not(.on-dark *) { color: #7A6010 !important; }
+:root[data-theme="light"] .text-jade-300:not(.on-dark *),
+:root[data-theme="light"] .hover\:text-jade-300:hover:not(.on-dark *),
+:root[data-theme="light"] .text-jade-400:not(.on-dark *),
+:root[data-theme="light"] .hover\:text-jade-400:hover:not(.on-dark *),
+:root[data-theme="light"] .text-jade-500:not(.on-dark *),
+:root[data-theme="light"] .hover\:text-jade-500:hover:not(.on-dark *) { color: #047857 !important; }
+:root[data-theme="light"] .text-ruby-300:not(.on-dark *),
+:root[data-theme="light"] .hover\:text-ruby-300:hover:not(.on-dark *),
+:root[data-theme="light"] .text-ruby-400:not(.on-dark *),
+:root[data-theme="light"] .hover\:text-ruby-400:hover:not(.on-dark *),
+:root[data-theme="light"] .text-ruby-500:not(.on-dark *),
+:root[data-theme="light"] .hover\:text-ruby-500:hover:not(.on-dark *) { color: #B91C1C !important; }
+:root[data-theme="light"] .text-amber-300:not(.on-dark *),
+:root[data-theme="light"] .hover\:text-amber-300:hover:not(.on-dark *),
+:root[data-theme="light"] .text-amber-400:not(.on-dark *),
+:root[data-theme="light"] .hover\:text-amber-400:hover:not(.on-dark *),
+:root[data-theme="light"] .text-amber-500:not(.on-dark *),
+:root[data-theme="light"] .hover\:text-amber-500:hover:not(.on-dark *) { color: #92400E !important; }
+:root[data-theme="light"] .text-sky-400:not(.on-dark *),
+:root[data-theme="light"] .hover\:text-sky-400:hover:not(.on-dark *),
+:root[data-theme="light"] .text-sky-500:not(.on-dark *),
+:root[data-theme="light"] .hover\:text-sky-500:hover:not(.on-dark *) { color: #0369A1 !important; }
 
 /* ============================================
    TAWK.TO CHAT WIDGET — GOLD + SMALL + NO LABEL

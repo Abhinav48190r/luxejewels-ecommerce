@@ -4,8 +4,10 @@ import { adminService } from '../../services/adminService';
 import Loader from '../../components/common/Loader';
 import { Shield, UserPlus, Search, CheckCircle, XCircle, Trash2, Phone, Calendar } from 'lucide-react';
 import toast from 'react-hot-toast';
+import { useAuth } from '../../context/AuthContext';
 
 const AdminStaff = () => {
+  const { user } = useAuth();
   const navigate = useNavigate();
   const [staff, setStaff] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -31,6 +33,9 @@ const AdminStaff = () => {
     if (member.email === 'admin@luxejewels.com') {
       return toast.error('Cannot deactivate the primary admin');
     }
+    if (member.id === user?.id && member.isActive) {
+      return toast.error("You can't deactivate your own account");
+    }
     if (!window.confirm(`${member.isActive ? 'Deactivate' : 'Activate'} ${member.email}?`)) return;
     try {
       const response = await adminService.updateStaff(member.id, { isActive: !member.isActive });
@@ -38,14 +43,17 @@ const AdminStaff = () => {
         toast.success(member.isActive ? 'Deactivated' : 'Activated');
         loadStaff();
       }
-    } catch {
-      toast.error('Failed to update');
+    } catch (e) {
+      toast.error(e.response?.data?.message || 'Failed to update');
     }
   };
 
   const handleDelete = async (member) => {
     if (member.email === 'admin@luxejewels.com') {
       return toast.error('Cannot delete the primary admin');
+    }
+    if (member.id === user?.id) {
+      return toast.error("You can't remove your own account");
     }
     if (!window.confirm(`Delete ${member.email}? This cannot be undone.`)) return;
     try {
@@ -54,8 +62,8 @@ const AdminStaff = () => {
         toast.success('Staff member removed');
         loadStaff();
       }
-    } catch {
-      toast.error('Failed to delete');
+    } catch (e) {
+      toast.error(e.response?.data?.message || 'Failed to delete');
     }
   };
 
@@ -107,6 +115,7 @@ const AdminStaff = () => {
           <input
             type="text"
             placeholder="Search staff..."
+              aria-label="Search staff"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             className="input-glass pl-11"
@@ -219,6 +228,8 @@ const AdminStaff = () => {
                   </button>
                   <button
                     onClick={() => handleDelete(member)}
+                    aria-label={`Remove ${member.name || member.email}`}
+                    title="Remove"
                     disabled={isPrimary}
                     className={`p-2 rounded-lg transition-colors ${
                       isPrimary

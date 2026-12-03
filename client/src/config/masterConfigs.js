@@ -651,3 +651,8 @@ export const MASTER_ORDER = [
 ];
 
 export const getMasterConfig = (key) => MASTER_CONFIGS[key] || null;
+
+// These lists are now managed in the Pricing Master (/admin/pricing) and no longer drive prices
+export const PRICING_MASTERS = ["jewellery-types", "metals", "material-colors", "making-charges", "stones", "stone-shapes", "sizes", "size-weight-factors"];
+// The lists still edited here ("Store lists")
+export const STORE_LIST_ORDER = MASTER_ORDER.filter((k) => !PRICING_MASTERS.includes(k));

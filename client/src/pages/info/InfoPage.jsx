@@ -5,6 +5,7 @@ import { Mail, Phone, MapPin, Clock, Send } from 'lucide-react';
 import toast from 'react-hot-toast';
 import Breadcrumb from '../../components/common/Breadcrumb';
 import SizeGuideContent from '../../components/common/SizeGuideContent';
+import { useStoreSettings } from '../../hooks/useStoreSettings';
 
 const P = ({ children }) => <p className="text-obsidian-300 leading-relaxed">{children}</p>;
 const H = ({ children }) => <h2 className="font-serif text-2xl md:text-3xl text-obsidian-50 font-bold mt-10 mb-3">{children}</h2>;
@@ -13,6 +14,23 @@ const List = ({ items }) => (
     {items.map((t) => <li key={t} className="flex gap-3 text-obsidian-300"><span className="w-1.5 h-1.5 rounded-full bg-gold-400 mt-2.5 shrink-0" />{t}</li>)}
   </ul>
 );
+
+// contact details come from Admin → Settings → Store
+function ContactDetails() {
+  const { store } = useStoreSettings();
+  const rows = [
+    [Mail, store.email, store.email && `mailto:${store.email}`],
+    [Phone, store.phone, store.phone && `tel:${store.phone.replace(/[^+0-9]/g, '')}`],
+    [MapPin, store.address],
+    [Clock, store.hours],
+  ].filter(([, t]) => t);
+  return rows.map(([I, t, href]) => (
+    <div key={t} className="flex items-center gap-3 text-obsidian-200">
+      <I size={18} className="text-gold-400 shrink-0" aria-hidden="true" />
+      {href ? <a href={href} className="hover:text-gold-400 break-all">{t}</a> : <span>{t}</span>}
+    </div>
+  ));
+}
 
 function ContactForm() {
   const [f, setF] = useState({ name: '', email: '', message: '' });
@@ -60,9 +78,7 @@ const PAGES = {
       <div className="grid md:grid-cols-2 gap-8">
         <div className="space-y-5">
           <P>Questions about a design, sizing, an order or a custom piece? Our concierge team is happy to help.</P>
-          {[[Mail, 'hello@luxejewels.in'], [Phone, '+91 98765 43210'], [MapPin, 'Zaveri Bazaar, Mumbai 400002'], [Clock, 'Mon – Sat, 10 am – 7 pm IST']].map(([I, t]) => (
-            <div key={t} className="flex items-center gap-3 text-obsidian-200"><I size={18} className="text-gold-400" />{t}</div>
-          ))}
+          <ContactDetails />
         </div>
         <ContactForm />
       </div>

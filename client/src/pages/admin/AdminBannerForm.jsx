@@ -6,6 +6,7 @@ import Loader from '../../components/common/Loader';
 import Breadcrumb from '../../components/common/Breadcrumb';
 import { ArrowLeft, Check, RefreshCw, Image as ImageIcon } from 'lucide-react';
 import toast from 'react-hot-toast';
+import { bannerService } from '../../services/bannerService';
 
 const AdminBannerForm = () => {
   const { id } = useParams();
@@ -29,15 +30,13 @@ const AdminBannerForm = () => {
   const [saving, setSaving] = useState(false);
   const [formData, setFormData] = useState(emptyForm);
 
+  // The storefront shows HERO banners (top of the home page). Older banners may carry
+  // another position; keep it selectable so editing them doesn't change it silently.
   const positions = [
-    { value: 'HERO', label: 'Hero Carousel' },
-    { value: 'PROMO', label: 'Promo Strip' },
-    { value: 'CATEGORY', label: 'Category Tiles' },
-    { value: 'NEWSLETTER', label: 'Newsletter Background' }
+    { value: 'HERO', label: 'Home page — top banner' },
+    ...(formData.position && formData.position !== 'HERO' ? [{ value: formData.position, label: `${formData.position} (not shown on the store)` }] : []),
   ];
 
-  const API = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
-  const token = () => localStorage.getItem('token');
 
   useEffect(() => {
     if (isEdit) loadBanner();
@@ -47,10 +46,7 @@ const AdminBannerForm = () => {
   const loadBanner = async () => {
     try {
       setLoading(true);
-      const response = await fetch(`${API}/banners/admin/all`, {
-        headers: { Authorization: `Bearer ${token()}` }
-      });
-      const data = await response.json();
+      const data = await bannerService.getAllBanners();
       if (data.success) {
         const banner = data.data.find((b) => b.id === id);
         if (banner) {
@@ -72,7 +68,7 @@ const AdminBannerForm = () => {
         }
       }
     } catch (error) {
-      toast.error('Failed to load banner');
+      toast.error(error.response?.data?.message || 'Failed to load banner');
     } finally {
       setLoading(false);
     }
@@ -87,21 +83,8 @@ const AdminBannerForm = () => {
 
     setSaving(true);
     try {
-      const url = isEdit ? `${API}/banners/${id}` : `${API}/banners`;
-
-      const response = await fetch(url, {
-        method: isEdit ? 'PUT' : 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${token()}`
-        },
-        body: JSON.stringify({
-          ...formData,
-          sortOrder: parseInt(formData.sortOrder) || 0
-        })
-      });
-
-      const data = await response.json();
+      const payload = { ...formData, sortOrder: parseInt(formData.sortOrder) || 0 };
+      const data = isEdit ? await bannerService.updateBanner(id, payload) : await bannerService.createBanner(payload);
       if (data.success) {
         toast.success(isEdit ? 'Banner updated' : 'Banner created');
         navigate('/admin/banners');
@@ -109,7 +92,7 @@ const AdminBannerForm = () => {
         toast.error(data.message || 'Failed to save banner');
       }
     } catch (error) {
-      toast.error('Failed to save banner');
+      toast.error(error.response?.data?.errors?.[0]?.message || error.response?.data?.message || 'Failed to save banner');
     } finally {
       setSaving(false);
     }
@@ -170,7 +153,8 @@ const AdminBannerForm = () => {
           <ImageUpload
             folder="banners"
             label=""
-            currentImage={formData.image}
+            currentImages={formData.image ? [{ url: formData.image }] : []}
+            onRemove={() => setFormData((f) => ({ ...f, image: '', publicId: '' }))}
             onUpload={(img) =>
               setFormData({
                 ...formData,
@@ -305,7 +289,7 @@ const AdminBannerForm = () => {
 
           <h2 className="font-serif text-xl text-obsidian-50 mb-6">Status</h2>
 
-          <label className="flex items-center gap-3 cursor-pointer">
+          <label className="flex items-center gap-3 cursor-pointer rounded-lg focus-within:ring-2 focus-within:ring-gold-400/60">
             <span
               className={`w-5 h-5 rounded border-2 flex items-center justify-center transition-all ${
                 formData.isActive
@@ -321,7 +305,7 @@ const AdminBannerForm = () => {
               type="checkbox"
               checked={formData.isActive}
               onChange={(e) => setFormData({ ...formData, isActive: e.target.checked })}
-              className="hidden"
+              className="sr-only peer"
             />
             <div>
               <p className="text-sm font-medium text-obsidian-100">Active</p>

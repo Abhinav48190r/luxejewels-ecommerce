@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
-import { Save, ArrowLeft, ArrowRight } from 'lucide-react';
+import { Save, ArrowLeft, ArrowRight, Eye } from 'lucide-react';
 import Loader from '../../../components/common/Loader';
+import { useUnsavedGuard } from '../../../hooks/useUnsavedGuard';
+import ErrorState from '../../../components/common/ErrorState';
 import api from '../../../services/api';
 import { adminService } from '../../../services/adminService';
 import pricingEngineService, { inr } from '../../../services/pricingEngineService';
@@ -32,9 +34,12 @@ export default function SetEditorPage() {
   const [saving, setSaving] = useState(false);
   const [dirty, setDirty] = useState(false);
   const reqId = useRef(0);
+  const [loadError, setLoadError] = useState('');
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     (async () => {
+      setLoadError('');
       try {
         const [m, cats, cols] = await Promise.all([pricingEngineService.getMaster(), adminService.getCategories(), adminService.getCollections()]);
         setM(m.data.data);
@@ -47,13 +52,13 @@ export default function SetEditorPage() {
             name: k.name || '', kitType: k.kitType || 'CUSTOM_BUNDLE', categoryId: k.categoryId || '', description: k.description || '',
             collectionIds: (k.collections || []).map((x) => x.collectionId || x.collection?.id).filter(Boolean),
             images: (k.images || []).map((x) => ({ url: x.url, publicId: x.publicId, isPrimary: x.isPrimary })),
-            isActive: !!k.isActive, isFeatured: !!k.isFeatured,
+            isActive: !!k.isActive, isFeatured: !!k.isFeatured, slug: k.slug,
           });
           if (k.setSpec) setSpecState(k.setSpec); else { setLegacy(true); setSpecState(emptySpec()); }
         } else setSpecState(emptySpec());
-      } catch (e) { toast.error(e.response?.data?.message || 'Could not load the set form'); }
+      } catch (e) { setLoadError(e.response?.data?.message || 'Could not load the set form'); }
     })();
-  }, [id]);
+  }, [id, attempt]);
 
   const setSpec = useCallback((path, v) => { setDirty(true); setSpecState((s) => setIn(s, path, v)); }, []);
   const setFormD = useCallback((f) => { setDirty(true); setForm(f); }, []);
@@ -71,12 +76,8 @@ export default function SetEditorPage() {
     return () => clearTimeout(t);
   }, [spec, sel, M]);
 
-  useEffect(() => {
-    if (!dirty) return undefined;
-    const h = (e) => { e.preventDefault(); e.returnValue = ''; };
-    window.addEventListener('beforeunload', h);
-    return () => window.removeEventListener('beforeunload', h);
-  }, [dirty]);
+  // warn on tab close AND on in-app links (sidebar etc.) while there are unsaved edits
+  useUnsavedGuard(dirty);
 
   const save = async () => {
     setTried(true);
@@ -94,6 +95,7 @@ export default function SetEditorPage() {
     setSaving(false);
   };
 
+  if (loadError) return <div className="p-6 lg:p-10"><ErrorState title="Couldn't open the set editor" message={loadError} onRetry={() => setAttempt((a) => a + 1)} /></div>;
   if (!M || !spec) return <div className="p-10"><Loader size="lg" /></div>;
   const allErrors = preview?.errors || [];
   const showStep = (n) => tried || seen.includes(n);
@@ -140,7 +142,7 @@ export default function SetEditorPage() {
           <div className="flex justify-between mt-2">
             {step > 1 ? <button type="button" className="btn-glass !px-5 !py-3" onClick={() => { setStep(step - 1); window.scrollTo(0, 0); }}><ArrowLeft size={14} /> Back</button> : <span />}
             {step < 6 ? <button type="button" className="btn-liquid-gold" onClick={() => { setStep(step + 1); window.scrollTo(0, 0); }}>Next: {STEPS[step]} <ArrowRight size={14} /></button>
-              : <button type="button" className="btn-liquid-gold" disabled={saving} onClick={save}><Save size={14} /> Save set</button>}
+              : <button type="button" className="btn-liquid-gold" disabled={saving} onClick={save}><Save size={14} /> {saving ? "Saving…" : "Save set"}</button>}
           </div>
         </div>
 
@@ -165,6 +167,7 @@ export default function SetEditorPage() {
                 </ul>
               </Note>
             ) : <Note>Ready to publish.</Note>}
+            {form.slug && <a className="btn-glass !py-2 !px-4 text-xs mt-4 w-full justify-center" href={`/kits/${form.slug}`} target="_blank" rel="noreferrer"><Eye size={13} /> View on store</a>}
           </section>
         </aside>
       </div>

@@ -1,3 +1,4 @@
+import { activeOnly } from "../middleware/activeOnly.js";
 import { Router } from "express";
 import productController from "../controllers/productController.js";
 import { requireAuth, requireAdmin } from "../middleware/authMiddleware.js";
@@ -51,7 +52,7 @@ router.patch(
 // ============================================
 // PUBLIC ROUTES
 // ============================================
-router.get("/", validate(productQuerySchema), productController.getAllProducts);
+router.get("/", validate(productQuerySchema), activeOnly, productController.getAllProducts);
 router.get("/featured", productController.getFeaturedProducts);
 router.get("/new-arrivals", productController.getNewArrivals);
 router.get("/best-sellers", productController.getBestSellers);

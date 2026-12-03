@@ -9,7 +9,7 @@ const MasterField = ({ field, value, onChange }) => {
   if (type === "boolean") {
     return (
       <div className="flex items-center gap-3 pt-2">
-        <label className="flex items-center gap-2 cursor-pointer">
+        <label className="flex items-center gap-2 cursor-pointer rounded-lg focus-within:ring-2 focus-within:ring-gold-400/60">
           <span
             className={`w-4 h-4 rounded border flex items-center justify-center transition-all ${
               value
@@ -23,7 +23,7 @@ const MasterField = ({ field, value, onChange }) => {
             type="checkbox"
             checked={!!value}
             onChange={(e) => onChange(e.target.checked)}
-            className="hidden"
+            className="sr-only peer"
           />
           <span className="text-sm text-obsidian-200">{label}</span>
         </label>

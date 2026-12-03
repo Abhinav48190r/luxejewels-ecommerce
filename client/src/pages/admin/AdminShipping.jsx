@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { adminService } from '../../services/adminService';
+import { ADMIN_ORDER_STATUS, inr, formatDate } from '../../utils/format';
 import Loader from '../../components/common/Loader';
 import Modal from '../../components/common/Modal';
 import {
@@ -22,23 +23,32 @@ const AdminShipping = () => {
     note: '',
   });
 
+  const [query, setQuery] = useState('');
+  // search runs on the server, a moment after typing stops
+  useEffect(() => {
+    const t = setTimeout(() => setQuery(search.trim()), 350);
+    return () => clearTimeout(t);
+  }, [search]);
+
   useEffect(() => {
     loadOrders();
-  }, [filter]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [filter, query]);
 
   const loadOrders = async () => {
     try {
       setLoading(true);
-      const params = { limit: 100 };
-      if (filter === 'pending') params.status = 'CONFIRMED';
+      const params = { limit: 100, search: query || undefined };
+      // "To ship" = paid/confirmed orders still being made or prepared
+      if (filter === 'pending') params.status = 'CONFIRMED,PROCESSING';
       else if (filter === 'packed') params.status = 'PACKED';
       else if (filter === 'shipped') params.status = 'SHIPPED';
       else if (filter === 'delivered') params.status = 'DELIVERED';
 
       const response = await adminService.getOrders(params);
       if (response.success) setOrders(response.data);
-    } catch {
-      toast.error('Failed to load orders');
+    } catch (e) {
+      toast.error(e.response?.data?.message || 'Failed to load orders');
     } finally {
       setLoading(false);
     }
@@ -56,23 +66,24 @@ const AdminShipping = () => {
   };
 
   const handleShip = async () => {
-    if (!form.trackingNumber) {
+    if (!form.trackingNumber.trim()) {
       return toast.error('Tracking number is required');
     }
     setSaving(true);
     try {
       const response = await adminService.updateOrderStatus(selectedOrder.id, {
         status: 'SHIPPED',
-        trackingNumber: form.trackingNumber,
-        trackingCompany: form.trackingCompany,
+        trackingNumber: form.trackingNumber.trim(),
+        trackingCompany: form.trackingCompany.trim(),
+        estimatedDays: Number(form.estimatedDays) || undefined,
       });
       if (response.success) {
         toast.success('Order marked as shipped');
         setShowModal(false);
         loadOrders();
       }
-    } catch {
-      toast.error('Failed to update');
+    } catch (e) {
+      toast.error(e.response?.data?.message || 'Failed to update');
     } finally {
       setSaving(false);
     }
@@ -88,17 +99,12 @@ const AdminShipping = () => {
         toast.success('Marked as delivered');
         loadOrders();
       }
-    } catch {
-      toast.error('Failed to update');
+    } catch (e) {
+      toast.error(e.response?.data?.message || 'Failed to update');
     }
   };
 
-  const filtered = orders.filter(
-    (o) =>
-      !search ||
-      o.orderNumber.toLowerCase().includes(search.toLowerCase()) ||
-      o.user?.email?.toLowerCase().includes(search.toLowerCase())
-  );
+  const filtered = orders;
 
   const tabs = [
     { key: 'pending', label: 'To Ship', icon: Package },
@@ -155,6 +161,7 @@ const AdminShipping = () => {
           <input
             type="text"
             placeholder="Search by order number or customer..."
+              aria-label="Search by order number or customer"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             className="input-glass pl-11"
@@ -212,7 +219,7 @@ const AdminShipping = () => {
                               : 'badge-gold'
                           }
                         >
-                          {order.status}
+                          {ADMIN_ORDER_STATUS[order.status] || order.status}
                         </span>
                       </div>
                       <p className="text-sm text-obsidian-300">{order.user?.name}</p>

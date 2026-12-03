@@ -152,7 +152,7 @@ class ProductService {
             },
           },
           reviews: { select: { rating: true } },
-          _count: { select: { reviews: true } },
+          _count: { select: { reviews: true, variants: { where: { isActive: true } } } },
         },
       }),
     ]);
@@ -164,6 +164,7 @@ class ProductService {
           ? reviews.reduce((sum, r) => sum + r.rating, 0) / reviews.length
           : 0;
       const { reviews: _r, _count, pricingSpec: _spec, ...rest } = p;
+      rest.variantCount = _count?.variants ?? 0;
       const displayPrice = num(rest.basePrice);
       return {
         ...rest,

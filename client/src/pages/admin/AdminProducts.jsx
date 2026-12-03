@@ -1,9 +1,12 @@
 import { useState, useEffect } from 'react';
+import { inr } from '../../utils/format';
 import { useNavigate } from 'react-router-dom';
 import { adminService } from '../../services/adminService';
+import OptimizedImage from '../../components/common/OptimizedImage';
+import ErrorState from '../../components/common/ErrorState';
 import Loader from '../../components/common/Loader';
 import {
-  Plus, Edit, Trash2, Search, Filter, ChevronLeft, ChevronRight,
+  Plus, Edit, Archive, Search, Filter, ChevronLeft, ChevronRight,
   Eye, EyeOff, Package, ExternalLink, // 🆕 ExternalLink import
 } from 'lucide-react';
 import toast from 'react-hot-toast';
@@ -13,6 +16,7 @@ const AdminProducts = () => {
   const [products, setProducts] = useState([]);
   const [categories, setCategories] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState('');
   const [search, setSearch] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('');
@@ -50,12 +54,13 @@ const AdminProducts = () => {
   const loadProducts = async () => {
     try {
       setLoading(true);
+      setLoadError('');
       const r = await adminService.getProducts({
         page,
         limit,
         search: debouncedSearch || undefined,
         category: selectedCategory || undefined,
-        isActive: selectedStatus || undefined,
+        isActive: selectedStatus || 'all',
         sort: selectedSort,
       });
       if (r.success) {
@@ -63,7 +68,7 @@ const AdminProducts = () => {
         setMeta(r.meta || {});
       }
     } catch (e) {
-      toast.error('Failed to load products');
+      setLoadError(e?.response?.data?.message || 'Could not load the products');
     } finally {
       setLoading(false);
     }
@@ -73,15 +78,15 @@ const AdminProducts = () => {
   const handleEdit = (product) => navigate(`/admin/products/${product.id}/edit`);
 
   const handleDelete = async (id) => {
-    if (!window.confirm('Delete this product? (It will be deactivated)')) return;
+    if (!window.confirm('Archive this product? It will be hidden from the store. Past orders keep their details, and you can bring it back any time from the Inactive filter.')) return;
     try {
       const r = await adminService.deleteProduct(id);
       if (r.success) {
-        toast.success('Product deleted');
+        toast.success('Product archived');
         loadProducts();
       }
     } catch (e) {
-      toast.error('Failed to delete');
+      toast.error(e.response?.data?.message || 'Could not archive the product');
     }
   };
 
@@ -91,11 +96,12 @@ const AdminProducts = () => {
         isActive: !product.isActive,
       });
       if (r.success) {
-        toast.success(product.isActive ? 'Deactivated' : 'Activated');
+        toast.success(product.isActive ? 'Hidden from the store' : 'Live on the store');
         loadProducts();
       }
     } catch (e) {
-      toast.error('Failed to update');
+      // e.g. "Can't publish yet: …" — show the real reason
+      toast.error(e.response?.data?.message || 'Could not update the product', { duration: 6000 });
     }
   };
 
@@ -111,21 +117,30 @@ const AdminProducts = () => {
 
   const handleBulkAction = async (action) => {
     if (selectedIds.length === 0) return;
-    if (!window.confirm(`Apply "${action}" to ${selectedIds.length} products?`)) return;
-    try {
-      for (const id of selectedIds) {
+    const words = { activate: 'Publish', deactivate: 'Hide', delete: 'Archive' };
+    if (!window.confirm(`${words[action]} ${selectedIds.length} ${selectedIds.length === 1 ? 'product' : 'products'}?`)) return;
+    // run each one and report the ones that failed (e.g. a product that isn't ready to publish)
+    const failed = [];
+    for (const id of selectedIds) {
+      try {
         if (action === 'activate') await adminService.updateProduct(id, { isActive: true });
-        else if (action === 'deactivate')
-          await adminService.updateProduct(id, { isActive: false });
+        else if (action === 'deactivate') await adminService.updateProduct(id, { isActive: false });
         else if (action === 'delete') await adminService.deleteProduct(id);
+      } catch (e) {
+        const name = products.find((p) => p.id === id)?.name || 'A product';
+        failed.push(`${name}: ${e.response?.data?.message || 'failed'}`);
       }
-      toast.success(`Bulk ${action} done`);
-      setSelectedIds([]);
-      loadProducts();
-    } catch (e) {
-      toast.error('Bulk action failed');
     }
+    const done = selectedIds.length - failed.length;
+    if (done) toast.success(`${words[action]}: ${done} done`);
+    if (failed.length) toast.error(failed.slice(0, 3).join('\n') + (failed.length > 3 ? `\n…and ${failed.length - 3} more` : ''), { duration: 8000 });
+    setSelectedIds([]);
+    loadProducts();
   };
+
+  if (loadError && products.length === 0) {
+    return <div className="p-6 lg:p-10"><ErrorState title="Couldn't load the products" message={loadError} onRetry={loadProducts} /></div>;
+  }
 
   return (
     <div className="p-6 lg:p-10 max-w-[1600px] mx-auto">
@@ -157,6 +172,7 @@ const AdminProducts = () => {
             <input
               type="text"
               placeholder="Search products, SKUs, brands..."
+              aria-label="Search products, SKUs, brands"
               value={search}
               onChange={(e) => {
                 setSearch(e.target.value);
@@ -204,7 +220,7 @@ const AdminProducts = () => {
             </select>
             <select
               value={selectedSort}
-              onChange={(e) => setSelectedSort(e.target.value)}
+              onChange={(e) => { setSelectedSort(e.target.value); setPage(1); }}
               className="input-glass !w-auto cursor-pointer text-sm"
             >
               <option value="newest" className="bg-obsidian-800">Newest</option>
@@ -226,19 +242,20 @@ const AdminProducts = () => {
               onClick={() => handleBulkAction('activate')}
               className="badge-jade !cursor-pointer hover:brightness-125 transition-all"
             >
-              Activate
+              Publish
             </button>
             <button
               onClick={() => handleBulkAction('deactivate')}
               className="badge-gold !cursor-pointer hover:brightness-125 transition-all"
             >
-              Deactivate
+              Hide
             </button>
             <button
               onClick={() => handleBulkAction('delete')}
+              title="Hide from the store and move to Inactive"
               className="badge-ruby !cursor-pointer hover:brightness-125 transition-all"
             >
-              Delete
+              Archive
             </button>
             <button
               onClick={() => setSelectedIds([])}
@@ -280,13 +297,14 @@ const AdminProducts = () => {
                       type="checkbox"
                       checked={selectedIds.length === products.length && products.length > 0}
                       onChange={toggleSelectAll}
+                      aria-label="Select all products on this page"
                       className="rounded border-obsidian-600 bg-obsidian-700/30 text-gold-400 focus:ring-gold-400 cursor-pointer"
                     />
                   </th>
                   <th className="text-left px-5 py-4 text-[10px] font-semibold uppercase tracking-[0.24em] text-gold-500/80">Product</th>
                   <th className="text-left px-5 py-4 text-[10px] font-semibold uppercase tracking-[0.24em] text-gold-500/80">Category</th>
                   <th className="text-left px-5 py-4 text-[10px] font-semibold uppercase tracking-[0.24em] text-gold-500/80">Price</th>
-                  <th className="text-left px-5 py-4 text-[10px] font-semibold uppercase tracking-[0.24em] text-gold-500/80">Stock</th>
+                  <th className="text-left px-5 py-4 text-[10px] font-semibold uppercase tracking-[0.24em] text-gold-500/80">Options</th>
                   <th className="text-left px-5 py-4 text-[10px] font-semibold uppercase tracking-[0.24em] text-gold-500/80">Status</th>
                   <th className="text-right px-5 py-4 text-[10px] font-semibold uppercase tracking-[0.24em] text-gold-500/80">Actions</th>
                 </tr>
@@ -294,7 +312,6 @@ const AdminProducts = () => {
               <tbody className="divide-y divide-obsidian-700/30">
                 {products.map((product) => {
                   const displayPrice = Number(product.displayPrice) || Number(product.basePrice) || 0;
-                  const isCalculated = !!product.hasCalculatedPrice;
 
                   return (
                     <tr key={product.id} className="hover:bg-obsidian-700/10 transition-colors">
@@ -303,6 +320,7 @@ const AdminProducts = () => {
                           type="checkbox"
                           checked={selectedIds.includes(product.id)}
                           onChange={() => toggleSelect(product.id)}
+                          aria-label={`Select ${product.name}`}
                           className="rounded border-obsidian-600 bg-obsidian-700/30 text-gold-400 focus:ring-gold-400 cursor-pointer"
                         />
                       </td>
@@ -310,9 +328,11 @@ const AdminProducts = () => {
                         <div className="flex items-center gap-3">
                           <div className="w-12 h-12 rounded-xl bg-obsidian-700/20 border border-obsidian-700/40 overflow-hidden flex-shrink-0">
                             {product.images?.[0]?.url ? (
-                              <img
+                              <OptimizedImage
                                 src={product.images[0].url}
                                 alt=""
+                                width={96}
+                                sizes="48px"
                                 className="w-full h-full object-cover"
                               />
                             ) : (
@@ -336,29 +356,15 @@ const AdminProducts = () => {
                       </td>
                       <td className="px-5 py-4">
                         <p className="font-serif text-base text-gradient-gold tabular-nums">
-                          ₹{Math.round(displayPrice).toLocaleString('en-IN')}
+                          {inr(Math.round(displayPrice))}
                         </p>
-                        {product.compareAtPrice && (
-                          <p className="text-xs text-obsidian-500 line-through tabular-nums">
-                            ₹{parseFloat(product.compareAtPrice).toLocaleString('en-IN')}
-                          </p>
-                        )}
-                        {!isCalculated && (
-                          <p className="text-[9px] text-obsidian-500 mt-0.5">
-                            (base price — set weight for live pricing)
-                          </p>
-                        )}
+                        <p className="text-[10px] text-obsidian-400 mt-0.5">from · live price</p>
                       </td>
                       <td className="px-5 py-4">
-                        <span
-                          className={`text-sm font-medium tabular-nums ${
-                            (product.variants?.[0]?.stockQuantity || 0) <= 5
-                              ? 'text-ruby-400'
-                              : 'text-jade-400'
-                          }`}
-                        >
-                          {product.variants?.[0]?.stockQuantity || 0}
+                        <span className="text-sm font-medium tabular-nums text-obsidian-100">
+                          {product.variantCount ?? 0}
                         </span>
+                        <span className="text-xs text-obsidian-400"> {product.variantCount === 1 ? 'option' : 'options'}</span>
                       </td>
                       <td className="px-5 py-4">
                         <button
@@ -392,9 +398,10 @@ const AdminProducts = () => {
                           <button
                             onClick={() => handleDelete(product.id)}
                             className="p-2 text-obsidian-400 hover:text-ruby-400 hover:bg-ruby-500/10 rounded-lg transition-colors"
-                            title="Delete"
+                            title="Archive"
+                            aria-label={`Archive ${product.name}`}
                           >
-                            <Trash2 size={15} />
+                            <Archive size={15} />
                           </button>
                         </div>
                       </td>
@@ -416,6 +423,8 @@ const AdminProducts = () => {
                   onClick={() => setPage((p) => Math.max(1, p - 1))}
                   disabled={page === 1}
                   className="p-2 rounded-lg border border-obsidian-700/40 hover:bg-obsidian-700/30 transition-colors disabled:opacity-30 text-obsidian-200"
+                
+                  aria-label="Previous page"
                 >
                   <ChevronLeft size={14} />
                 </button>
@@ -426,6 +435,8 @@ const AdminProducts = () => {
                   onClick={() => setPage((p) => Math.min(meta.totalPages, p + 1))}
                   disabled={page === meta.totalPages}
                   className="p-2 rounded-lg border border-obsidian-700/40 hover:bg-obsidian-700/30 transition-colors disabled:opacity-30 text-obsidian-200"
+                
+                  aria-label="Next page"
                 >
                   <ChevronRight size={14} />
                 </button>

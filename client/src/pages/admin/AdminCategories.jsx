@@ -1,15 +1,17 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { adminService } from '../../services/adminService';
+import ErrorState from '../../components/common/ErrorState';
 import { uploadService } from '../../services/uploadService';
 import Loader from '../../components/common/Loader';
-import { Plus, Edit, Trash2, Package, Search, Tag } from 'lucide-react';
+import { Plus, Edit, Archive, Package, Search, Tag } from 'lucide-react';
 import toast from 'react-hot-toast';
 
 const AdminCategories = () => {
   const navigate = useNavigate();
   const [categories, setCategories] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState('');
   const [search, setSearch] = useState('');
 
   useEffect(() => {
@@ -19,25 +21,26 @@ const AdminCategories = () => {
   const loadCategories = async () => {
     try {
       setLoading(true);
+      setLoadError('');
       const response = await adminService.getCategories();
       if (response.success) setCategories(response.data);
     } catch (error) {
-      toast.error('Failed to load categories');
+      setLoadError(error?.response?.data?.message || 'Could not load the categories');
     } finally {
       setLoading(false);
     }
   };
 
   const handleDelete = async (id) => {
-    if (!window.confirm('Delete this category? Products will not be deleted.')) return;
+    if (!window.confirm('Archive this category? It will be hidden from the store menu and filters. Its products are not changed, and you can make it active again by editing it.')) return;
     try {
       const response = await adminService.deleteCategory(id);
       if (response.success) {
-        toast.success('Category deleted');
+        toast.success('Category archived');
         loadCategories();
       }
     } catch (error) {
-      toast.error('Failed to delete');
+      toast.error(error?.response?.data?.message || 'Could not archive the category');
     }
   };
 
@@ -51,6 +54,10 @@ const AdminCategories = () => {
         <Loader size="lg" />
       </div>
     );
+  }
+
+  if (loadError && categories.length === 0) {
+    return <div className="p-6 lg:p-10"><ErrorState title="Couldn't load the categories" message={loadError} onRetry={loadCategories} /></div>;
   }
 
   return (
@@ -82,6 +89,7 @@ const AdminCategories = () => {
           <input
             type="text"
             placeholder="Search categories..."
+              aria-label="Search categories"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             className="input-glass pl-11"
@@ -162,9 +170,10 @@ const AdminCategories = () => {
                     <button
                       onClick={() => handleDelete(category.id)}
                       className="p-2 rounded-lg text-obsidian-400 hover:text-ruby-400 hover:bg-ruby-500/10 transition-colors"
-                      title="Delete"
+                      title="Archive"
+                      aria-label={`Archive ${category.name}`}
                     >
-                      <Trash2 size={13} />
+                      <Archive size={13} />
                     </button>
                   </div>
                 </div>

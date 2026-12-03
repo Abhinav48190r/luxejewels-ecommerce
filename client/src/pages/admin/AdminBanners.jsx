@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { uploadService } from '../../services/uploadService';
+import { bannerService } from '../../services/bannerService';
 import Loader from '../../components/common/Loader';
 import EmptyState from '../../components/common/EmptyState';
 import { Plus, Edit, Trash2, Image as ImageIcon, Eye, EyeOff } from 'lucide-react';
@@ -11,8 +12,6 @@ const AdminBanners = () => {
   const [banners, setBanners] = useState([]);
   const [loading, setLoading] = useState(true);
 
-  const API = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
-  const token = () => localStorage.getItem('token');
 
   useEffect(() => {
     loadBanners();
@@ -22,53 +21,38 @@ const AdminBanners = () => {
   const loadBanners = async () => {
     try {
       setLoading(true);
-      const response = await fetch(`${API}/banners/admin/all`, {
-        headers: { Authorization: `Bearer ${token()}` }
-      });
-      const data = await response.json();
+      const data = await bannerService.getAllBanners();
       if (data.success) setBanners(data.data);
+      else toast.error(data.message || 'Failed to load banners');
     } catch (error) {
-      console.error('Failed to load banners:', error);
-      toast.error('Failed to load banners');
+      toast.error(error.response?.data?.message || 'Failed to load banners');
     } finally {
       setLoading(false);
     }
   };
 
   const handleDelete = async (id) => {
-    if (!window.confirm('Delete this banner?')) return;
+    if (!window.confirm('Delete this banner? Its image and text will be removed for good.')) return;
     try {
-      const response = await fetch(`${API}/banners/${id}`, {
-        method: 'DELETE',
-        headers: { Authorization: `Bearer ${token()}` }
-      });
-      const data = await response.json();
+      const data = await bannerService.deleteBanner(id);
       if (data.success) {
         toast.success('Banner deleted');
         loadBanners();
-      }
+      } else toast.error(data.message || 'Failed to delete banner');
     } catch (error) {
-      toast.error('Failed to delete banner');
+      toast.error(error.response?.data?.message || 'Failed to delete banner');
     }
   };
 
   const handleToggleActive = async (banner) => {
     try {
-      const response = await fetch(`${API}/banners/${banner.id}`, {
-        method: 'PUT',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${token()}`
-        },
-        body: JSON.stringify({ isActive: !banner.isActive })
-      });
-      const data = await response.json();
+      const data = await bannerService.updateBanner(banner.id, { isActive: !banner.isActive });
       if (data.success) {
-        toast.success(banner.isActive ? 'Banner deactivated' : 'Banner activated');
+        toast.success(banner.isActive ? 'Banner hidden' : 'Banner live');
         loadBanners();
-      }
+      } else toast.error(data.message || 'Failed to update');
     } catch (error) {
-      toast.error('Failed to update');
+      toast.error(error.response?.data?.message || 'Failed to update');
     }
   };
 
@@ -138,7 +122,7 @@ const AdminBanners = () => {
                 <div className="absolute inset-0 bg-gradient-to-t from-obsidian-950/80 via-transparent to-transparent pointer-events-none" />
 
                 <span className="absolute top-3 left-3 badge-gold">
-                  {banner.position}
+                  {banner.position === 'HERO' ? 'Home page' : `${banner.position} · not shown`}
                 </span>
 
                 <span
@@ -187,6 +171,8 @@ const AdminBanners = () => {
                   </button>
                   <button
                     onClick={() => handleDelete(banner.id)}
+                    aria-label={`Delete banner ${banner.title || ""}`}
+                    title="Delete"
                     className="p-2 rounded-lg text-obsidian-400 hover:text-ruby-400 hover:bg-ruby-500/10 transition-colors"
                   >
                     <Trash2 size={14} />

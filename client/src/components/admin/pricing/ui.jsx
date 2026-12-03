@@ -1,6 +1,7 @@
 // Small building blocks shared by the Master Panel, product form and set form.
 import { useState } from 'react';
 import { ChevronDown, Plus, Trash2, X } from 'lucide-react';
+import toast from 'react-hot-toast';
 
 // ---------- immutable path helpers ----------
 export const getIn = (o, path) => path.reduce((x, k) => (x == null ? undefined : x[k]), o);
@@ -89,7 +90,9 @@ export const TextIn = ({ value, onChange, className = '', ...rest }) => (
 );
 
 // Number input that keeps what the user types ("1." / "") and reports a number or ''
-export function NumIn({ value, onChange, className = '', allowBlank = true, ...rest }) {
+// Weights, rates, costs and percentages here are never negative, so "-5" is stored as 0
+// unless a field opts in with allowNegative.
+export function NumIn({ value, onChange, className = '', allowBlank = true, allowNegative = false, ...rest }) {
   const [txt, setTxt] = useState(null);
   const shown = txt ?? (value === '' || value === null || value === undefined ? '' : String(value));
   return (
@@ -101,7 +104,9 @@ export function NumIn({ value, onChange, className = '', allowBlank = true, ...r
       onBlur={() => {
         if (txt === null) return;
         const t = txt.trim();
-        onChange(t === '' && allowBlank ? '' : num(t));
+        const n = num(t);
+        if (!allowNegative && n < 0) toast.error('This value can’t be negative — set to 0');
+        onChange(t === '' && allowBlank ? '' : allowNegative ? n : Math.max(0, n));
         setTxt(null);
       }}
       onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur(); }}
@@ -111,10 +116,10 @@ export function NumIn({ value, onChange, className = '', allowBlank = true, ...r
 }
 
 export const Sel = ({ value, onChange, options, className = '', ...rest }) => (
-  <select className={`input-glass ${className}`} value={value ?? ''} onChange={(e) => onChange(e.target.value)} {...rest}>
+  <select className={`input-glass cursor-pointer ${className}`} value={value ?? ''} onChange={(e) => onChange(e.target.value)} {...rest}>
     {options.map((o) => {
       const [v, l] = Array.isArray(o) ? o : [o, o];
-      return <option key={String(v)} value={v}>{l}</option>;
+      return <option key={String(v)} value={v} className="bg-obsidian-800 text-obsidian-50">{l}</option>;
     })}
   </select>
 );
@@ -172,8 +177,9 @@ export function ListEditor({ items = [], onChange, placeholder = 'Add a value' }
 export const AddBtn = ({ onClick, children }) => (
   <button type="button" onClick={onClick} className="btn-glass !px-4 !py-2 text-xs mt-3"><Plus size={13} /> {children}</button>
 );
-export const DelBtn = ({ onClick, label = 'Remove' }) => (
-  <button type="button" onClick={onClick} aria-label={label} className="p-2 rounded-lg text-obsidian-500 hover:text-ruby-400 hover:bg-ruby-500/10"><Trash2 size={14} /></button>
+// Asks first (one stray click shouldn't drop a row); the change still needs Save to stick.
+export const DelBtn = ({ onClick, label = 'Remove', confirm = true }) => (
+  <button type="button" onClick={(e) => { if (!confirm || window.confirm(`${label} this row? (It's only removed for good when you save.)`)) onClick(e); }} aria-label={label} className="p-2 rounded-lg text-obsidian-500 hover:text-ruby-400 hover:bg-ruby-500/10"><Trash2 size={14} /></button>
 );
 
 export const Table = ({ head, children }) => (

@@ -1,6 +1,8 @@
 import { useState, useEffect } from 'react';
 import { adminService } from '../../services/adminService';
+import { inr, ADMIN_ORDER_STATUS } from '../../utils/format';
 import Loader from '../../components/common/Loader';
+import ErrorState from '../../components/common/ErrorState';
 import ChartCard from '../../components/admin/charts/ChartCard';
 import SalesChart from '../../components/admin/charts/SalesChart';
 import TopProductsChart from '../../components/admin/charts/TopProductsChart';
@@ -18,6 +20,7 @@ const AdminAnalytics = () => {
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [range, setRange] = useState('30d');
+  const [error, setError] = useState('');
 
   useEffect(() => {
     loadAnalytics();
@@ -26,31 +29,25 @@ const AdminAnalytics = () => {
   const loadAnalytics = async () => {
     try {
       setLoading(true);
+      setError('');
       const response = await adminService.getAnalytics({ range });
       if (response.success) {
         setData(response.data);
       }
-    } catch (error) {
-      console.error('Failed to load analytics:', error);
-      setData({
-        totalRevenue: 0,
-        totalOrders: 0,
-        avgOrderValue: 0,
-        totalCustomers: 0,
-        revenueChange: 0,
-        ordersChange: 0,
-        customersChange: 0,
-        revenueByDay: [],
-        orderStatusDistribution: [],
-        topProducts: [],
-        topCategories: [],
-      });
+    } catch (err) {
+      // show the problem instead of a page of zeros that look like real numbers
+      setError(err.response?.data?.message || 'Could not load analytics');
     } finally {
       setLoading(false);
     }
   };
 
-  if (loading) {
+  if (error && !data) {
+    return <div className="p-6 lg:p-10"><ErrorState title="Couldn't load analytics" message={error} onRetry={loadAnalytics} /></div>;
+  }
+
+  // full-page loader only the first time; changing the range keeps the page and dims it
+  if (loading && !data) {
     return (
       <div className="flex justify-center items-center min-h-[70vh]">
         <Loader size="lg" />
@@ -71,7 +68,7 @@ const AdminAnalytics = () => {
   const statCards = [
     {
       label: 'Total Revenue',
-      value: `₹${Number(stats.totalRevenue).toLocaleString('en-IN')}`,
+      value: inr(Math.round(Number(stats.totalRevenue) || 0)),
       change: stats.revenueChange,
       icon: IndianRupee,
     },
@@ -83,7 +80,7 @@ const AdminAnalytics = () => {
     },
     {
       label: 'Avg Order Value',
-      value: `₹${Number(stats.avgOrderValue).toFixed(0).toLocaleString('en-IN')}`,
+      value: inr(Math.round(Number(stats.avgOrderValue) || 0)),
       change: 0,
       icon: TrendingUp,
     },
@@ -245,7 +242,7 @@ const AdminAnalytics = () => {
               No orders yet
             </p>
           ) : (
-            <div className="grid grid-cols-2 gap-6 items-center">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 items-center">
               <OrderStatusChart
                 data={orderStatusDistribution}
                 height={220}
@@ -260,7 +257,7 @@ const AdminAnalytics = () => {
                       }}
                     />
                     <span className="text-[10px] uppercase tracking-[0.2em] text-obsidian-400 truncate">
-                      {s.status}
+                      {ADMIN_ORDER_STATUS[s.status] || s.status}
                     </span>
                     <span className="ml-auto text-xs font-semibold text-obsidian-100 tabular-nums">
                       {s.count}

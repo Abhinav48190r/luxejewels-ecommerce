@@ -76,8 +76,8 @@ function ComponentCard({ show, M, spec, setSpec, i, onMove }) {
       <div className="flex flex-wrap items-center justify-between gap-2">
         <span className="flex items-center gap-2"><b className="font-serif text-lg text-obsidian-50">{i + 1}. {comp.name}</b><Tag>{c.name}</Tag>{comp.optional && <Tag tone="gold">Optional</Tag>}{comp.follows && <Tag>Follows {spec.components.find((x) => x.id === comp.follows)?.name}</Tag>}</span>
         <span className="flex items-center gap-1">
-          <button type="button" className="btn-glass !py-1 !px-2 text-xs" disabled={i === 0} onClick={() => onMove(i, -1)}>↑</button>
-          <button type="button" className="btn-glass !py-1 !px-2 text-xs" disabled={i === spec.components.length - 1} onClick={() => onMove(i, 1)}>↓</button>
+          <button type="button" className="btn-glass !py-1 !px-2 text-xs" disabled={i === 0} onClick={() => onMove(i, -1)} aria-label={`Move ${comp.name || "part"} up`}>↑</button>
+          <button type="button" className="btn-glass !py-1 !px-2 text-xs" disabled={i === spec.components.length - 1} onClick={() => onMove(i, 1)} aria-label={`Move ${comp.name || "part"} down`}>↓</button>
           <DelBtn onClick={() => setSpec(['components'], spec.components.filter((_, n) => n !== i).map((x) => (x.follows === comp.id ? { ...x, follows: '' } : x)))} />
         </span>
       </div>
@@ -91,9 +91,9 @@ function ComponentCard({ show, M, spec, setSpec, i, onMove }) {
         <Field label="Customer can leave it out"><Check checked={comp.optional} onChange={(v) => set('optional', v)} label="Optional part" /></Field>
         {!comp.follows && (
           <>
-            <Field label="Least pieces"><NumIn value={comp.qty.min} allowBlank={false} onChange={(v) => set('qty', { ...comp.qty, min: Math.max(1, Math.round(v)) })} /></Field>
-            <Field label="Most pieces"><NumIn value={comp.qty.max} allowBlank={false} onChange={(v) => set('qty', { ...comp.qty, max: Math.max(1, Math.round(v)) })} /></Field>
-            <Field label="Pieces shown first"><NumIn value={comp.qty.def} allowBlank={false} onChange={(v) => set('qty', { ...comp.qty, def: Math.round(v) })} /></Field>
+            <Field label="Least pieces"><NumIn value={comp.qty.min} allowBlank={false} onChange={(v) => { const min = Math.max(1, Math.round(v)); const max = Math.max(min, comp.qty.max); set('qty', { min, max, def: Math.min(max, Math.max(min, comp.qty.def)) }); }} /></Field>
+            <Field label="Most pieces"><NumIn value={comp.qty.max} allowBlank={false} onChange={(v) => { const max = Math.max(1, Math.round(v)); const min = Math.min(comp.qty.min, max); set('qty', { min, max, def: Math.min(max, Math.max(min, comp.qty.def)) }); }} /></Field>
+            <Field label="Pieces shown first"><NumIn value={comp.qty.def} allowBlank={false} onChange={(v) => set('qty', { ...comp.qty, def: Math.min(comp.qty.max, Math.max(comp.qty.min, Math.round(v))) })} /></Field>
           </>
         )}
         {comp.optional && <Field label="Shown to customer as"><Sel value={comp.defaultOn !== false ? 'on' : 'off'} onChange={(v) => set('defaultOn', v === 'on')} options={[['on', 'Included (can remove)'], ['off', 'Not included (can add)']]} /></Field>}
@@ -246,7 +246,7 @@ export function SetTry({ M, spec, setSpec, preview, sel, setSel }) {
         <Card title="Price">
           {!p || p.error ? <Note tone="warn">{p?.error || 'Waiting for a complete set…'}</Note> : (
             <>
-              <div className="grid grid-cols-3 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div className="glass-card p-4"><div className="text-xs text-obsidian-400">Customer pays</div><div className="font-serif text-2xl text-gold-300 tabular-nums">{inr(p.total)}</div></div>
                 <div className="glass-card p-4"><div className="text-xs text-obsidian-400">Margin</div><div className={`font-serif text-2xl tabular-nums ${p.belowFloor ? 'text-ruby-400' : 'text-jade-400'}`}>{p.marginPct}%</div></div>
                 <div className="glass-card p-4"><div className="text-xs text-obsidian-400">Total weight</div><div className="font-serif text-2xl text-obsidian-50 tabular-nums">{p.weight} g</div></div>

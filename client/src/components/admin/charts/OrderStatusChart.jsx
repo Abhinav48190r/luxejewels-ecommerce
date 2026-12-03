@@ -1,3 +1,4 @@
+import { ADMIN_ORDER_STATUS } from "../../../utils/format";
 import {
   ResponsiveContainer,
   PieChart,
@@ -18,7 +19,8 @@ export const STATUS_COLORS = {
   REFUNDED: "#6B7280",
 };
 
-const OrderStatusChart = ({ data = [], height = 240 }) => {
+const OrderStatusChart = ({ data: raw = [], height = 240 }) => {
+  const data = raw.map((d) => ({ ...d, label: ADMIN_ORDER_STATUS[d.status] || d.status }));
   const total = data.reduce((s, d) => s + d.count, 0);
 
   return (
@@ -28,7 +30,7 @@ const OrderStatusChart = ({ data = [], height = 240 }) => {
           <Pie
             data={data}
             dataKey="count"
-            nameKey="status"
+            nameKey="label"
             cx="50%"
             cy="50%"
             innerRadius={60}

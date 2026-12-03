@@ -1,7 +1,9 @@
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { adminService } from '../../services/adminService';
+import OptimizedImage from '../../components/common/OptimizedImage';
 import Loader from '../../components/common/Loader';
+import ErrorState from '../../components/common/ErrorState';
 import ChartCard from '../../components/admin/charts/ChartCard';
 import SalesChart from '../../components/admin/charts/SalesChart';
 import OrderStatusChart, {
@@ -13,6 +15,7 @@ import {
   IndianRupee, BarChart3, RotateCcw, XCircle, Heart, Award,
   Layers, Gem,
 } from 'lucide-react';
+import { inr, adminOrderBadge, statusBadgeClass, ADMIN_ORDER_STATUS } from '../../utils/format';
 
 const DATE_RANGES = [
   { value: '7d', label: 'Last 7 days' },
@@ -24,7 +27,7 @@ const DATE_RANGES = [
 const METAL_COLORS = {
   Gold: '#D4AF37',
   Silver: '#A0A0A0',
-  Platinum: '#E5E4E2',
+  Platinum: '#9AA5B1', // reads on both dark and cream backgrounds
   Other: '#6B7280',
 };
 
@@ -42,14 +45,24 @@ const AdminDashboard = () => {
   const loadDashboard = async () => {
     try {
       setLoading(true);
+      setError(null);
       const response = await adminService.getDashboard({ range });
       if (response.success) setData(response.data);
+      else setError(response.message || 'Failed to load the dashboard');
     } catch (err) {
-      setError('Failed to load dashboard');
+      setError(err.response?.data?.message || 'Failed to load the dashboard');
     } finally {
       setLoading(false);
     }
   };
+
+  if (error && !data) {
+    return (
+      <div className="p-6 lg:p-10">
+        <ErrorState title="Couldn't load the dashboard" message={error} onRetry={loadDashboard} />
+      </div>
+    );
+  }
 
   if (loading && !data) {
     return (
@@ -62,25 +75,29 @@ const AdminDashboard = () => {
   const stats = [
     {
       label: 'Revenue',
-      value: `₹${(data?.totalRevenue || 0).toLocaleString('en-IN')}`,
+      value: inr(Math.round(data?.totalRevenue || 0)),
+      hint: DATE_RANGES.find((r) => r.value === range)?.label,
       change: data?.revenueChange || 0,
       icon: IndianRupee,
     },
     {
       label: 'Orders',
       value: (data?.totalOrders || 0).toString(),
+      hint: 'All time',
       change: 0,
       icon: ShoppingCart,
     },
     {
       label: 'Customers',
       value: (data?.totalCustomers || 0).toString(),
+      hint: 'All time',
       change: 0,
       icon: Users,
     },
     {
       label: 'Products',
       value: (data?.totalProducts || 0).toString(),
+      hint: 'Live on the store',
       change: 0,
       icon: Package,
     },
@@ -91,7 +108,7 @@ const AdminDashboard = () => {
     { label: 'Shipped', value: data?.shippedOrders || 0, icon: Truck, tone: 'gold' },
     { label: 'Delivered', value: data?.deliveredOrders || 0, icon: CheckCircle, tone: 'jade' },
     { label: 'Cancelled', value: data?.cancelledOrders || 0, icon: XCircle, tone: 'ruby' },
-    { label: 'Refund', value: data?.refundedCount || 0, icon: RotateCcw, tone: 'ruby' },
+    { label: 'Refunded', value: data?.refundedCount || 0, icon: RotateCcw, tone: 'ruby' },
   ];
 
   const salesTrend = data?.salesTrend || [];
@@ -159,9 +176,10 @@ const AdminDashboard = () => {
             <p className="font-sans text-[28px] leading-none font-semibold text-obsidian-50 tracking-tight tabular-nums mb-2">
               {stat.value}
             </p>
-            <p className="text-[10px] uppercase tracking-[0.24em] text-gold-400/80">
+            <p className="text-[10px] uppercase tracking-[0.24em] text-gold-500">
               {stat.label}
             </p>
+            {stat.hint && <p className="text-[11px] text-obsidian-400 mt-1">{stat.hint}</p>}
           </div>
         ))}
       </div>
@@ -185,7 +203,7 @@ const AdminDashboard = () => {
 
         <ChartCard
           title="Order Status"
-          subtitle="Distribution of all orders"
+          subtitle="All orders, all time"
           icon={ShoppingCart}
         >
           {statusDistribution.length === 0 ? (
@@ -205,7 +223,7 @@ const AdminDashboard = () => {
                       }}
                     />
                     <span className="text-[10px] uppercase tracking-[0.2em] text-obsidian-400 truncate">
-                      {s.status}
+                      {ADMIN_ORDER_STATUS[s.status] || s.status}
                     </span>
                     <span className="ml-auto text-xs font-semibold text-obsidian-100 tabular-nums">
                       {s.count}
@@ -300,7 +318,7 @@ const AdminDashboard = () => {
                   </div>
 
                   <p className="font-serif text-2xl font-bold text-obsidian-50 tabular-nums mb-1">
-                    ₹{Math.round(m.revenue).toLocaleString('en-IN')}
+                    {inr(Math.round(m.revenue))}
                   </p>
                   <p className="text-[10px] text-obsidian-500 mb-4">
                     Revenue from {m.quantity} pieces across {m.orderCount} order
@@ -351,9 +369,11 @@ const AdminDashboard = () => {
                 >
                   <div className="w-11 h-11 rounded-lg bg-white/5 border border-white/8 overflow-hidden flex-shrink-0">
                     {p.image ? (
-                      <img
+                      <OptimizedImage
                         src={p.image}
                         alt={p.name}
+                        width={96}
+                        sizes="48px"
                         className="w-full h-full object-cover"
                       />
                     ) : (
@@ -405,9 +425,11 @@ const AdminDashboard = () => {
                 >
                   <div className="w-11 h-11 rounded-lg bg-white/5 border border-white/8 overflow-hidden flex-shrink-0">
                     {p.image ? (
-                      <img
+                      <OptimizedImage
                         src={p.image}
                         alt={p.name}
+                        width={96}
+                        sizes="48px"
                         className="w-full h-full object-cover"
                       />
                     ) : (
@@ -465,7 +487,7 @@ const AdminDashboard = () => {
                   </span>
                 </div>
                 <p className="font-sans text-lg font-semibold text-gradient-gold tabular-nums">
-                  ₹{Math.round(c.revenue).toLocaleString('en-IN')}
+                  {inr(Math.round(c.revenue))}
                 </p>
                 <div className="mt-3 h-1 rounded-full bg-white/5 overflow-hidden">
                   <div
@@ -539,21 +561,16 @@ const AdminDashboard = () => {
                 </thead>
                 <tbody className="divide-y divide-white/5">
                   {data.recentOrders.slice(0, 6).map((order) => {
-                    const isFailed =
-                      order.paymentStatus === 'FAILED' ||
-                      order.status === 'CANCELLED';
-                    const isSuccess =
-                      order.paymentStatus === 'PAID' ||
-                      order.status === 'DELIVERED';
+                    const b = adminOrderBadge(order);
                     return (
                       <tr
                         key={order.id}
-                        className="hover:bg-white/[0.02] transition-colors"
+                        className="relative hover:bg-white/[0.03] transition-colors"
                       >
                         <td className="px-6 py-3">
-                          <span className="font-mono text-xs text-obsidian-100 font-semibold">
+                          <Link to={`/admin/orders/${order.id}`} className="font-mono text-xs text-obsidian-100 font-semibold hover:text-gold-500 after:absolute after:inset-0 after:content-['']">
                             {order.orderNumber}
-                          </span>
+                          </Link>
                         </td>
                         <td className="px-4 py-3">
                           <p className="text-xs text-obsidian-200 truncate max-w-[140px]">
@@ -567,33 +584,12 @@ const AdminDashboard = () => {
                         </td>
                         <td className="px-4 py-3 text-right">
                           <span className="font-sans text-sm font-semibold text-obsidian-50 tabular-nums">
-                            ₹{parseFloat(order.total).toLocaleString('en-IN')}
+                            {inr(order.total)}
                           </span>
                         </td>
                         <td className="px-6 py-3 text-right">
-                          <span
-                            className={`inline-flex items-center gap-1 text-[9px] uppercase tracking-[0.15em] font-semibold px-2 py-1 rounded-full border ${
-                              isFailed
-                                ? 'text-ruby-300 bg-ruby-500/10 border-ruby-500/30'
-                                : isSuccess
-                                  ? 'text-jade-300 bg-jade-500/10 border-jade-500/30'
-                                  : 'text-gold-300 bg-gold-500/10 border-gold-500/30'
-                            }`}
-                          >
-                            <span
-                              className={`w-1.5 h-1.5 rounded-full ${
-                                isFailed
-                                  ? 'bg-ruby-400'
-                                  : isSuccess
-                                    ? 'bg-jade-400'
-                                    : 'bg-gold-400'
-                              }`}
-                            />
-                            {isFailed
-                              ? 'Failed'
-                              : isSuccess
-                                ? 'Success'
-                                : order.status}
+                          <span className={`inline-flex items-center text-[10px] uppercase tracking-[0.12em] font-semibold px-2 py-1 rounded-full border whitespace-nowrap ${statusBadgeClass(b.tone)}`}>
+                            {b.label}
                           </span>
                         </td>
                       </tr>

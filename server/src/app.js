@@ -21,6 +21,8 @@ import orderRoutes from "./routes/orderRoutes.js";
 import reviewRoutes from "./routes/reviewRoutes.js";
 import couponRoutes from "./routes/couponRoutes.js";
 import bannerRoutes from "./routes/bannerRoutes.js";
+import settingsRoutes from "./routes/settingsRoutes.js";
+import { activityLogger } from "./middleware/activityLog.js";
 import uploadRoutes from "./routes/uploadRoutes.js";
 import adminRoutes from "./routes/adminRoutes.js";
 import masterRoutes from "./routes/masterRoutes.js";
@@ -92,6 +94,7 @@ const limiter = rateLimit({
 });
 
 app.use("/api", limiter);
+app.use("/api", activityLogger); // admin changes → activity log
 
 app.get("/health", (req, res) => {
   res.json({
@@ -149,6 +152,7 @@ app.use("/api/orders", orderRoutes);
 app.use("/api/reviews", reviewRoutes);
 app.use("/api/coupons", couponRoutes);
 app.use("/api/banners", bannerRoutes);
+app.use("/api/settings", settingsRoutes);
 app.use("/api/upload", uploadRoutes);
 app.use("/api/admin", adminRoutes);
 app.use("/api/admin/master", masterRoutes);

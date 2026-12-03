@@ -9,6 +9,8 @@ import { useCart } from '../../context/CartContext';
 import { useWishlist } from '../../context/WishlistContext';
 import { useTheme } from '../../context/ThemeContext';
 import SearchSuggest from './SearchSuggest';
+import { useStoreSettings } from '../../hooks/useStoreSettings';
+import { inr } from '../../utils/format';
 
 const Navbar = () => {
   const [isOpen, setIsOpen] = useState(false);
@@ -24,6 +26,7 @@ const Navbar = () => {
   const { cart } = useCart();
   const { wishlist } = useWishlist();
   const { theme, toggleTheme } = useTheme();
+  const { shipping } = useStoreSettings();
 
   useEffect(() => {
     setIsOpen(false);
@@ -98,7 +101,7 @@ const Navbar = () => {
           <div className="container-lux">
             <p className="text-center text-[10px] font-medium tracking-[0.3em] uppercase py-2.5 text-obsidian-300">
               Free Shipping Over
-              <span className="text-gradient-gold font-semibold mx-1.5">₹5,000</span>
+              <span className="text-gradient-gold font-semibold mx-1.5">{inr(shipping.freeShippingThreshold)}</span>
               <span className="mx-2 text-obsidian-500" aria-hidden="true">·</span>
               <span className="hidden sm:inline">Live prices at today's gold rate</span>
               <span className="sm:hidden">Live gold-rate pricing</span>

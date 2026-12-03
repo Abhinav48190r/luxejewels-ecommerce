@@ -182,7 +182,8 @@ const AdminCategoryForm = () => {
           <ImageUpload
             folder="categories"
             label=""
-            currentImage={formData.image}
+            currentImages={formData.image ? [{ url: formData.image }] : []}
+            onRemove={() => setFormData((f) => ({ ...f, image: '', publicId: '' }))}
             onUpload={(img) =>
               setFormData({
                 ...formData,
@@ -201,7 +202,7 @@ const AdminCategoryForm = () => {
             Status
           </h2>
 
-          <label className="flex items-center gap-3 cursor-pointer">
+          <label className="flex items-center gap-3 cursor-pointer rounded-lg focus-within:ring-2 focus-within:ring-gold-400/60">
             <span
               className={`w-5 h-5 rounded border-2 flex items-center justify-center transition-all ${
                 formData.isActive
@@ -217,7 +218,7 @@ const AdminCategoryForm = () => {
               type="checkbox"
               checked={formData.isActive}
               onChange={(e) => setFormData({ ...formData, isActive: e.target.checked })}
-              className="hidden"
+              className="sr-only peer"
             />
             <div>
               <p className="text-sm font-medium text-obsidian-100">Active on storefront</p>

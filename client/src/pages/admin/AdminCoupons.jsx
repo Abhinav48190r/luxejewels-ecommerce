@@ -1,6 +1,8 @@
 import { useState, useEffect } from 'react';
+import { inr } from '../../utils/format';
 import { useNavigate } from 'react-router-dom';
 import { adminService } from '../../services/adminService';
+import ErrorState from '../../components/common/ErrorState';
 import Loader from '../../components/common/Loader';
 import { Plus, Edit, Trash2, Ticket, Search } from 'lucide-react';
 import toast from 'react-hot-toast';
@@ -9,6 +11,7 @@ const AdminCoupons = () => {
   const navigate = useNavigate();
   const [coupons, setCoupons] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState('');
   const [search, setSearch] = useState('');
 
   useEffect(() => {
@@ -18,25 +21,26 @@ const AdminCoupons = () => {
   const loadCoupons = async () => {
     try {
       setLoading(true);
+      setLoadError('');
       const response = await adminService.getCoupons();
       if (response.success) setCoupons(response.data);
     } catch (error) {
-      toast.error('Failed to load coupons');
+      setLoadError(error?.response?.data?.message || 'Could not load the coupons');
     } finally {
       setLoading(false);
     }
   };
 
   const handleDelete = async (id) => {
-    if (!window.confirm('Deactivate this coupon?')) return;
+    if (!window.confirm('Disable this coupon? Customers won’t be able to use it any more. You can switch it back on by editing it.')) return;
     try {
       const response = await adminService.deleteCoupon(id);
       if (response.success) {
-        toast.success('Coupon deactivated');
+        toast.success('Coupon disabled');
         loadCoupons();
       }
     } catch (error) {
-      toast.error('Failed to deactivate');
+      toast.error(error?.response?.data?.message || 'Could not disable the coupon');
     }
   };
 
@@ -50,6 +54,10 @@ const AdminCoupons = () => {
         <Loader size="lg" />
       </div>
     );
+  }
+
+  if (loadError && coupons.length === 0) {
+    return <div className="p-6 lg:p-10"><ErrorState title="Couldn't load the coupons" message={loadError} onRetry={loadCoupons} /></div>;
   }
 
   return (
@@ -81,6 +89,7 @@ const AdminCoupons = () => {
           <input
             type="text"
             placeholder="Search by code..."
+              aria-label="Search by code"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             className="input-glass pl-11"
@@ -117,7 +126,10 @@ const AdminCoupons = () => {
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
           {filtered.map((coupon) => {
-            const expired = new Date(coupon.expiryDate) < new Date();
+            const now = new Date();
+            const expired = new Date(coupon.expiryDate) < now;
+            const scheduled = !expired && new Date(coupon.startDate) > now;
+            const usedUp = coupon.usageLimit > 0 && coupon.usedCount >= coupon.usageLimit;
             const usagePercent =
               coupon.usageLimit > 0
                 ? Math.round((coupon.usedCount / coupon.usageLimit) * 100)
@@ -128,10 +140,10 @@ const AdminCoupons = () => {
                 <div className="absolute top-5 right-5">
                   <span
                     className={
-                      expired ? 'badge-ruby' : coupon.isActive ? 'badge-jade' : 'badge-gold'
+                      expired || usedUp ? 'badge-ruby' : !coupon.isActive ? 'badge-gold' : scheduled ? 'badge-gold' : 'badge-jade'
                     }
                   >
-                    {expired ? 'Expired' : coupon.isActive ? 'Active' : 'Inactive'}
+                    {expired ? 'Expired' : usedUp ? 'Used up' : !coupon.isActive ? 'Disabled' : scheduled ? `Starts ${new Date(coupon.startDate).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}` : 'Active'}
                   </span>
                 </div>
 
@@ -154,7 +166,7 @@ const AdminCoupons = () => {
                     ) : (
                       <>
                         <span className="font-serif text-4xl text-gradient-gold font-bold tabular-nums">
-                          ₹{parseFloat(coupon.discountValue).toLocaleString('en-IN')}
+                          {inr(coupon.discountValue)}
                         </span>
                         <span className="text-obsidian-400">off</span>
                       </>
@@ -165,12 +177,12 @@ const AdminCoupons = () => {
                 <div className="space-y-2 text-xs text-obsidian-400 mb-5">
                   {coupon.minimumOrderAmount && (
                     <p className="tabular-nums">
-                      Min. order ₹{parseFloat(coupon.minimumOrderAmount).toLocaleString('en-IN')}
+                      Min. order {inr(coupon.minimumOrderAmount)}
                     </p>
                   )}
                   {coupon.maximumDiscount && (
                     <p className="tabular-nums">
-                      Max discount ₹{parseFloat(coupon.maximumDiscount).toLocaleString('en-IN')}
+                      Max discount {inr(coupon.maximumDiscount)}
                     </p>
                   )}
                   <p>
@@ -206,13 +218,13 @@ const AdminCoupons = () => {
                     <Edit size={12} />
                     Edit
                   </button>
-                  <button
+                  {coupon.isActive && <button
                     onClick={() => handleDelete(coupon.id)}
                     className="flex-1 inline-flex items-center justify-center gap-1.5 py-2 text-[10px] uppercase tracking-[0.2em] font-semibold text-obsidian-300 hover:text-ruby-500 hover:bg-ruby-500/5 rounded-lg transition-colors"
                   >
                     <Trash2 size={12} />
                     Disable
-                  </button>
+                  </button>}
                 </div>
               </div>
             );

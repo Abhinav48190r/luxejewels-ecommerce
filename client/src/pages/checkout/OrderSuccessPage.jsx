@@ -128,7 +128,7 @@ const OrderSuccessPage = () => {
           <div className="grid sm:grid-cols-3 gap-8">
             {[
               { icon: Package, title: 'Preparing', desc: "We're carefully packing your order" },
-              { icon: Truck, title: 'Shipping', desc: 'Estimated delivery in 3-5 days' },
+              { icon: Truck, title: 'Shipping', desc: order.estimatedDelivery ? `Expected by ${new Date(order.estimatedDelivery).toLocaleDateString('en-IN', { day: 'numeric', month: 'long' })}` : 'We will share the delivery date when it ships' },
               { icon: Home, title: 'Delivery', desc: 'At your doorstep, signature required' },
             ].map((step, i) => (
               <div key={i} className="text-center">

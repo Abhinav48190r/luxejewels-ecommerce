@@ -23,7 +23,8 @@ const AdminCustomers = () => {
     try {
       setLoading(true);
       const response = await adminService.getCustomers({
-        search: search || undefined,
+        search: search.trim() || undefined,
+        filter: filter !== 'all' ? filter : undefined,
         page,
         limit: 15,
       });
@@ -32,7 +33,7 @@ const AdminCustomers = () => {
         setMeta(response.meta || {});
       }
     } catch (error) {
-      toast.error('Failed to load customers');
+      toast.error(error.response?.data?.message || 'Failed to load customers');
     } finally {
       setLoading(false);
     }
@@ -40,8 +41,8 @@ const AdminCustomers = () => {
 
   const handleSearch = (e) => {
     e.preventDefault();
-    setPage(1);
-    loadCustomers();
+    // page 1 → load now; otherwise moving to page 1 triggers the load (no double request)
+    if (page === 1) loadCustomers(); else setPage(1);
   };
 
   const handleToggleActive = async (customer) => {
@@ -61,24 +62,13 @@ const AdminCustomers = () => {
         loadCustomers();
       }
     } catch (error) {
-      toast.error('Failed to update');
+      toast.error(error.response?.data?.message || 'Failed to update');
     }
   };
 
-  const filtered = customers.filter((c) => {
-    if (filter === 'all') return true;
-    if (filter === 'active') return c.isActive;
-    if (filter === 'inactive') return !c.isActive;
-    if (filter === 'buyers') return (c._count?.orders || 0) > 0;
-    return true;
-  });
-
-  const stats = {
-    total: meta.total || customers.length,
-    active: customers.filter((c) => c.isActive).length,
-    inactive: customers.filter((c) => !c.isActive).length,
-    withOrders: customers.filter((c) => (c._count?.orders || 0) > 0).length,
-  };
+  const filtered = customers; // filtering happens on the server
+  const st = meta.stats || {};
+  const stats = { total: st.all ?? meta.total ?? 0, active: st.active ?? 0, inactive: st.inactive ?? 0, withOrders: st.buyers ?? 0 };
 
   const filterTabs = [
     { key: 'all', label: 'All' },
@@ -147,6 +137,7 @@ const AdminCustomers = () => {
           <input
             type="text"
             placeholder="Search by name or email..."
+              aria-label="Search by name or email"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             className="input-glass pl-11"
@@ -193,7 +184,7 @@ const AdminCustomers = () => {
                     <td className="px-5 py-4">
                       <div className="flex items-center gap-3">
                         <div className="w-10 h-10 rounded-full bg-gradient-to-br from-gold-300 to-gold-600 flex items-center justify-center flex-shrink-0 shadow-gold-glow">
-                          <span className="font-serif text-obsidian-900 font-bold">
+                          <span className="font-serif text-[#1A1410] font-bold">
                             {customer.name?.charAt(0).toUpperCase()}
                           </span>
                         </div>
@@ -269,6 +260,8 @@ const AdminCustomers = () => {
                   onClick={() => setPage((p) => Math.max(1, p - 1))}
                   disabled={page === 1}
                   className="p-2 rounded-lg border border-white/10 hover:bg-white/5 text-obsidian-200 transition-colors disabled:opacity-30"
+                
+                  aria-label="Previous page"
                 >
                   <ChevronLeft size={14} />
                 </button>
@@ -276,6 +269,8 @@ const AdminCustomers = () => {
                   onClick={() => setPage((p) => Math.min(meta.totalPages, p + 1))}
                   disabled={page === meta.totalPages}
                   className="p-2 rounded-lg border border-white/10 hover:bg-white/5 text-obsidian-200 transition-colors disabled:opacity-30"
+                
+                  aria-label="Next page"
                 >
                   <ChevronRight size={14} />
                 </button>

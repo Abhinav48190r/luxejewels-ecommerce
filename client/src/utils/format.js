@@ -82,3 +82,16 @@ export const statusBadgeClass = (tone) => ({
   ruby: 'bg-ruby-500/10 text-ruby-400 border-ruby-500/30',
   muted: 'bg-white/5 text-obsidian-300 border-white/10',
 }[tone] || 'bg-white/5 text-obsidian-300 border-white/10');
+
+// Admin wording for order statuses (shorter, operational)
+export const ADMIN_ORDER_STATUS = {
+  PENDING: 'Pending', CONFIRMED: 'Confirmed', PROCESSING: 'Processing', PACKED: 'Packed',
+  SHIPPED: 'Shipped', DELIVERED: 'Delivered', CANCELLED: 'Cancelled', REFUNDED: 'Refunded',
+};
+export const PAYMENT_METHOD = { COD: 'Cash on delivery', RAZORPAY: 'Online (Razorpay)', CARD: 'Card', UPI: 'UPI', NET_BANKING: 'Net banking', WALLET: 'Wallet' };
+// one badge for an order, telling the admin what needs doing
+export const adminOrderBadge = (o) => {
+  if (o.status === 'CANCELLED' && o.paymentStatus === 'PAID') return { label: 'Refund pending', tone: 'amber' };
+  if (o.status === 'PENDING' && o.paymentMethod !== 'COD' && o.paymentStatus !== 'PAID') return { label: 'Awaiting payment', tone: 'amber' };
+  return { label: ADMIN_ORDER_STATUS[o.status] || o.status, tone: (ORDER_STATUS[o.status] || {}).tone || 'muted' };
+};

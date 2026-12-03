@@ -21,9 +21,17 @@ const AdminInventory = () => {
   const [newStock, setNewStock] = useState('');
   const [threshold, setThreshold] = useState('');
 
+  const [query, setQuery] = useState('');
+  useEffect(() => {
+    const t = setTimeout(() => { if (search.trim() !== query) { setQuery(search.trim()); setPage(1); } }, 350);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [search]);
+
   useEffect(() => {
     loadInventory();
-  }, [page, filter]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [page, filter, query]);
 
   const loadInventory = async () => {
     try {
@@ -31,15 +39,15 @@ const AdminInventory = () => {
       const response = await adminService.getInventory({
         page,
         limit: 15,
-        search: search || undefined,
+        search: query || undefined,
         filter: filter !== 'all' ? filter : undefined,
       });
       if (response.success) {
         setInventory(response.data);
         setMeta(response.meta || {});
       }
-    } catch {
-      toast.error('Failed to load inventory');
+    } catch (e) {
+      toast.error(e.response?.data?.message || 'Failed to load inventory');
     } finally {
       setLoading(false);
     }
@@ -47,8 +55,7 @@ const AdminInventory = () => {
 
   const handleSearch = (e) => {
     e.preventDefault();
-    setPage(1);
-    loadInventory();
+    if (search.trim() !== query) { setQuery(search.trim()); setPage(1); }
   };
 
   const openUpdateModal = (item) => {
@@ -59,6 +66,9 @@ const AdminInventory = () => {
   };
 
   const handleUpdateStock = async () => {
+    const whole = (v) => /^\d{1,6}$/.test(String(v).trim());
+    if (!whole(newStock)) return toast.error('Stock must be a whole number (0 or more)');
+    if (!whole(threshold)) return toast.error('Low-stock alert must be a whole number');
     setSaving(true);
     try {
       const response = await adminService.updateInventory(selectedItem.id, {
@@ -70,8 +80,8 @@ const AdminInventory = () => {
         setShowModal(false);
         loadInventory();
       }
-    } catch {
-      toast.error('Failed to update');
+    } catch (e) {
+      toast.error(e.response?.data?.message || 'Failed to update');
     } finally {
       setSaving(false);
     }
@@ -93,14 +103,9 @@ const AdminInventory = () => {
     }
   };
 
-  const stats = {
-    total: meta.total || inventory.length,
-    healthy: inventory.filter((i) => i.stockQuantity > (i.lowStockThreshold || 10)).length,
-    low: inventory.filter(
-      (i) => i.stockQuantity > 0 && i.stockQuantity <= (i.lowStockThreshold || 10)
-    ).length,
-    out: inventory.filter((i) => i.stockQuantity === 0).length,
-  };
+  // counts across ALL stock (from the server), not just this page
+  const st = meta.stats || {};
+  const stats = { total: st.all ?? meta.total ?? 0, healthy: st.healthy ?? 0, low: st.low ?? 0, out: st.out ?? 0 };
 
   const filterTabs = [
     { key: 'all', label: 'All' },
@@ -170,6 +175,7 @@ const AdminInventory = () => {
             <input
               type="text"
               placeholder="Search by SKU or product name..."
+              aria-label="Search by SKU or product name"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               className="input-glass pl-11"
@@ -183,6 +189,7 @@ const AdminInventory = () => {
             onClick={loadInventory}
             className="p-3 rounded-xl border border-white/10 hover:bg-white/5 transition-colors text-obsidian-300"
             title="Refresh"
+            aria-label="Refresh stock list"
           >
             <RefreshCw size={16} />
           </button>
@@ -232,11 +239,9 @@ const AdminInventory = () => {
                         <p className="text-sm font-medium text-obsidian-100">
                           {item.product?.name || 'Unknown'}
                         </p>
-                        {item.variant?.size && (
-                          <p className="text-xs text-obsidian-500 mt-0.5">
-                            Size {item.variant.size}
-                          </p>
-                        )}
+                        <p className="text-xs text-obsidian-400 mt-0.5">
+                          {[item.variant?.metalPurity && `${item.variant.metalPurity} ${item.variant.metalType || ''}`.trim(), item.variant?.metalColor, item.variant?.size && `Size ${item.variant.size}`].filter(Boolean).join(' · ') || 'Standard'}
+                        </p>
                       </td>
                       <td className="px-5 py-4">
                         <code className="text-xs font-mono text-obsidian-400">
@@ -248,6 +253,7 @@ const AdminInventory = () => {
                           <button
                             onClick={() => handleQuickAdjust(item, -1)}
                             disabled={item.stockQuantity === 0}
+                            aria-label={`One less in stock for ${item.variant?.sku || item.product?.name}`}
                             className="w-7 h-7 rounded-lg border border-white/10 flex items-center justify-center hover:bg-white/5 text-obsidian-300 transition-colors disabled:opacity-30"
                           >
                             <Minus size={11} />
@@ -265,6 +271,7 @@ const AdminInventory = () => {
                           </span>
                           <button
                             onClick={() => handleQuickAdjust(item, 1)}
+                            aria-label={`One more in stock for ${item.variant?.sku || item.product?.name}`}
                             className="w-7 h-7 rounded-lg border border-white/10 flex items-center justify-center hover:bg-white/5 text-obsidian-300 transition-colors"
                           >
                             <Plus size={11} />
@@ -311,6 +318,8 @@ const AdminInventory = () => {
                   onClick={() => setPage((p) => Math.max(1, p - 1))}
                   disabled={page === 1}
                   className="p-2 rounded-lg border border-white/10 hover:bg-white/5 text-obsidian-200 transition-colors disabled:opacity-30"
+                
+                  aria-label="Previous page"
                 >
                   <ChevronLeft size={14} />
                 </button>
@@ -318,6 +327,8 @@ const AdminInventory = () => {
                   onClick={() => setPage((p) => Math.min(meta.totalPages, p + 1))}
                   disabled={page === meta.totalPages}
                   className="p-2 rounded-lg border border-white/10 hover:bg-white/5 text-obsidian-200 transition-colors disabled:opacity-30"
+                
+                  aria-label="Next page"
                 >
                   <ChevronRight size={14} />
                 </button>

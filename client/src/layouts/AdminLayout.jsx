@@ -3,17 +3,15 @@ import { Outlet, NavLink, useNavigate, useLocation } from 'react-router-dom';
 import {
   LayoutDashboard, Package, ShoppingCart, Users, Tag, FolderOpen,
   Ticket, Star, Settings, LogOut, Menu, X, BarChart3, Boxes,
-  Truck, Shield, Activity, Bell, Home, Image as ImageIcon, Sun, Moon,
+  Truck, Shield, Activity, Home, Image as ImageIcon, Sun, Moon,
   MessageSquare, Layers, IndianRupee, LayoutGrid,
   ChevronDown, Gem, Coins, Palette, Hammer, Sparkles, Diamond,
   Hexagon, Ruler, Scale, Gift, RotateCcw,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
-import { MASTER_ORDER, MASTER_CONFIGS } from '../config/masterConfigs';
+import { MASTER_ORDER, MASTER_CONFIGS, PRICING_MASTERS } from '../config/masterConfigs';
 
-// These are now managed in the pricing Master Panel (/admin/pricing)
-const PRICING_MASTERS = ['jewellery-types', 'metals', 'material-colors', 'making-charges', 'stones', 'stone-shapes', 'sizes', 'size-weight-factors'];
 
 // Icon map for master sub-items
 const MASTER_ICONS = {
@@ -36,6 +34,23 @@ const AdminLayout = () => {
     if (isMasterRoute) setMasterExpanded(true);
   }, [isMasterRoute]);
 
+  // desktop shows the sidebar always; on phones it's a drawer
+  const [isDesktop, setIsDesktop] = useState(() => typeof window !== 'undefined' && window.matchMedia('(min-width: 1024px)').matches);
+  useEffect(() => {
+    const mq = window.matchMedia('(min-width: 1024px)');
+    const on = () => setIsDesktop(mq.matches);
+    mq.addEventListener('change', on);
+    return () => mq.removeEventListener('change', on);
+  }, []);
+  // Esc closes the drawer
+  useEffect(() => {
+    if (!sidebarOpen) return undefined;
+    const onKey = (e) => { if (e.key === 'Escape') setSidebarOpen(false); };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [sidebarOpen]);
+  const drawerHidden = !sidebarOpen && !isDesktop;
+
   const isDark = theme === 'dark';
 
   return (
@@ -50,7 +65,7 @@ const AdminLayout = () => {
       />
 
       {/* Mobile top bar */}
-      <div className="lg:hidden fixed top-0 left-0 right-0 z-30 bg-obsidian-950/90 backdrop-blur-xl border-b border-obsidian-700/30 px-4 py-3 flex items-center justify-between">
+      <div className="print:hidden lg:hidden fixed top-0 left-0 right-0 z-30 bg-obsidian-950/90 backdrop-blur-xl border-b border-obsidian-700/30 px-4 py-3 flex items-center justify-between">
         <span className="font-serif text-lg font-semibold">
           <span className="text-gradient-gold">Luxe</span>
           <span className="text-obsidian-50">Admin</span>
@@ -68,15 +83,12 @@ const AdminLayout = () => {
             )}
           </button>
 
-          <button className="p-2 text-obsidian-300 hover:text-gold-400 relative">
-            <Bell size={20} />
-            <span className="absolute top-1 right-1 w-2 h-2 bg-gold-400 rounded-full shadow-gold-glow" />
-          </button>
-
           <button
             onClick={() => setSidebarOpen(!sidebarOpen)}
             className="p-2 text-obsidian-100"
-            aria-label="Menu"
+            aria-label={sidebarOpen ? 'Close menu' : 'Open menu'}
+            aria-expanded={sidebarOpen}
+            aria-controls="admin-sidebar"
           >
             {sidebarOpen ? <X size={22} /> : <Menu size={22} />}
           </button>
@@ -85,7 +97,10 @@ const AdminLayout = () => {
 
       {/* Sidebar */}
       <aside
-        className={`fixed top-0 left-0 h-full w-64 bg-obsidian-950/95 backdrop-blur-2xl border-r border-obsidian-700/40 transition-transform duration-300 z-40 overflow-y-auto scrollbar-thin ${
+        id="admin-sidebar"
+        aria-label="Admin navigation"
+        {...(drawerHidden ? { inert: '', 'aria-hidden': true } : {})}
+        className={`print:hidden fixed top-0 left-0 h-full w-64 bg-obsidian-950/95 backdrop-blur-2xl border-r border-obsidian-700/40 transition-transform duration-300 z-40 overflow-y-auto scrollbar-thin ${
           sidebarOpen ? 'translate-x-0' : '-translate-x-full'
         } lg:translate-x-0`}
       >
@@ -204,6 +219,7 @@ const AdminLayout = () => {
             <button
               type="button"
               onClick={() => setMasterExpanded((v) => !v)}
+              aria-expanded={masterExpanded}
               className={`relative w-full mt-1 flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all duration-300 ${
                 isMasterRoute
                   ? 'bg-gradient-to-r from-gold-400/20 to-transparent text-gold-600 border border-gold-400/40 shadow-[inset_0_0_20px_rgba(212,175,55,0.12)]'
@@ -218,7 +234,7 @@ const AdminLayout = () => {
                 strokeWidth={isMasterRoute ? 2 : 1.75}
                 className={isMasterRoute ? 'text-gold-500' : 'text-obsidian-400'}
               />
-              <span className="flex-1 text-left">Other masters</span>
+              <span className="flex-1 text-left">Store lists</span>
               <ChevronDown
                 size={14}
                 className={`text-obsidian-400 transition-transform duration-300 ${
@@ -227,7 +243,7 @@ const AdminLayout = () => {
               />
             </button>
 
-            {/* Sub-items (12 masters — no Dashboard) */}
+            {/* Sub-items: the lists that are not part of pricing */}
             {masterExpanded && (
               <div className="mt-1 space-y-0.5">
                 {MASTER_ORDER.filter((key) => !PRICING_MASTERS.includes(key)).map((key) => {
@@ -485,7 +501,7 @@ const AdminLayout = () => {
         />
       )}
 
-      <div className="lg:ml-64 pt-14 lg:pt-0 relative z-10">
+      <div className="lg:ml-64 pt-14 lg:pt-0 relative z-10 print:ml-0 print:pt-0">
         <main className="min-h-screen">
           <Outlet />
         </main>

@@ -1,29 +1,25 @@
 import { useState, useEffect, useCallback } from 'react';
+import { inr } from '../../utils/format';
 import { useNavigate, Link } from 'react-router-dom';
 import { adminService } from '../../services/adminService';
+import { KIT_TYPES } from '../../components/admin/pricing/set/SetSteps';
+import OptimizedImage from '../../components/common/OptimizedImage';
+import ErrorState from '../../components/common/ErrorState';
 import Loader from '../../components/common/Loader';
 import {
-  Plus, Edit, Trash2, Search, ChevronLeft, ChevronRight,
-  Eye, EyeOff, Layers, Gem, Sparkles, ExternalLink,
+  Plus, Edit, Archive, Search, ChevronLeft, ChevronRight,
+  Eye, EyeOff, Layers, Gem, ExternalLink,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 
-const KIT_TYPE_LABELS = {
-  HATH_PHOOL: 'Hath Phool',
-  COUPLE_BANDS: 'Couple Bands',
-  RING_BRACELET_SET: 'Ring + Bracelet',
-  NECKLACE_EARRING_SET: 'Necklace + Earring',
-  NECKLACE_SET: 'Necklace Set',
-  BRIDAL_SET: 'Bridal Set',
-  BANGLE_SET: 'Bangle Set',
-  ANKLET_SET: 'Anklet Set',
-  CUSTOM_BUNDLE: 'Custom Bundle',
-};
+// one list of set types, shared with the set editor
+const KIT_TYPE_LABELS = Object.fromEntries(KIT_TYPES);
 
 const AdminKits = () => {
   const navigate = useNavigate();
   const [kits, setKits] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState('');
   const [search, setSearch] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
   const [kitType, setKitType] = useState('');
@@ -45,19 +41,20 @@ const AdminKits = () => {
   const loadKits = async () => {
     try {
       setLoading(true);
+      setLoadError('');
       const r = await adminService.getKits({
         page,
         limit,
         search: debouncedSearch || undefined,
         kitType: kitType || undefined,
-        isActive: status || undefined,
+        isActive: status || 'all',
       });
       if (r.success) {
         setKits(r.data || []);
         setMeta(r.meta || {});
       }
     } catch (e) {
-      toast.error('Failed to load kits');
+      setLoadError(e?.response?.data?.message || 'Could not load the sets');
     } finally {
       setLoading(false);
     }
@@ -66,18 +63,18 @@ const AdminKits = () => {
   const handleDelete = async (id) => {
     if (
       !window.confirm(
-        'Deactivate this kit? It will be hidden from the storefront.',
+        'Archive this set? It will be hidden from the store. Past orders keep their details, and you can bring it back from the Inactive filter.',
       )
     )
       return;
     try {
       const r = await adminService.deleteKit(id);
       if (r.success) {
-        toast.success('Kit deactivated');
+        toast.success('Set archived');
         loadKits();
       }
     } catch (e) {
-      toast.error('Failed to delete');
+      toast.error(e.response?.data?.message || 'Could not archive the set');
     }
   };
 
@@ -85,13 +82,17 @@ const AdminKits = () => {
     try {
       const r = await adminService.toggleKitActive(kit.id);
       if (r.success) {
-        toast.success(kit.isActive ? 'Deactivated' : 'Activated');
+        toast.success(kit.isActive ? 'Hidden from the store' : 'Live on the store');
         loadKits();
       }
     } catch (e) {
-      toast.error('Failed to update');
+      toast.error(e.response?.data?.message || 'Could not update the set', { duration: 6000 });
     }
   };
+
+  if (loadError && kits.length === 0) {
+    return <div className="p-6 lg:p-10"><ErrorState title="Couldn't load the sets" message={loadError} onRetry={loadKits} /></div>;
+  }
 
   return (
     <div className="p-6 lg:p-10 max-w-[1600px] mx-auto">
@@ -100,12 +101,11 @@ const AdminKits = () => {
         <div>
           <p className="eyebrow mb-3">Catalog</p>
           <h1 className="font-serif text-4xl lg:text-5xl font-bold text-obsidian-50">
-            Product{' '}
-            <span className="text-gradient-gold italic font-normal">Kits</span>
+            Jewellery{' '}
+            <span className="text-gradient-gold italic font-normal">Sets</span>
           </h1>
           <p className="text-obsidian-400 mt-2 tabular-nums">
-            {meta.total || 0} kit{meta.total === 1 ? '' : 's'} · Hath phool, sets
-            & bundles
+            {meta.total || 0} {meta.total === 1 ? 'set' : 'sets'} · hathphool, bridal sets, couple bands and more
           </p>
         </div>
         <Link
@@ -113,7 +113,7 @@ const AdminKits = () => {
           className="btn-liquid-gold self-start md:self-auto"
         >
           <Plus size={16} />
-          Create Kit
+          Create Set
         </Link>
       </div>
 
@@ -128,6 +128,7 @@ const AdminKits = () => {
             <input
               type="text"
               placeholder="Search kits by name..."
+              aria-label="Search kits by name"
               value={search}
               onChange={(e) => {
                 setSearch(e.target.value);
@@ -187,14 +188,14 @@ const AdminKits = () => {
             <Layers size={36} className="text-gold-400" strokeWidth={1.5} />
           </div>
           <h2 className="font-serif text-2xl text-obsidian-50 mb-3">
-            No kits yet
+            No sets yet
           </h2>
           <p className="text-obsidian-400 mb-8">
-            Create your first product kit — hath phool, couple bands, or a set.
+            Create your first set — a hathphool, couple bands or a bridal set.
           </p>
           <Link to="/admin/kits/new" className="btn-liquid-gold inline-flex">
             <Plus size={16} />
-            Create Kit
+            Create Set
           </Link>
         </div>
       ) : (
@@ -227,12 +228,6 @@ const AdminKits = () => {
                 {kits.map((kit) => {
                   const displayPrice =
                     Number(kit.displayPrice) || Number(kit.basePrice) || 0;
-                  const isCalculated = !!kit.hasCalculatedPrice;
-                  const basePrice = Number(kit.basePrice) || 0;
-                  const showBase =
-                    isCalculated &&
-                    basePrice > 0 &&
-                    Math.abs(basePrice - displayPrice) > 1;
 
                   return (
                     <tr
@@ -243,9 +238,11 @@ const AdminKits = () => {
                         <div className="flex items-center gap-3">
                           <div className="w-12 h-12 rounded-xl bg-obsidian-700/20 border border-obsidian-700/40 overflow-hidden flex-shrink-0">
                             {kit.images?.[0]?.url ? (
-                              <img
+                              <OptimizedImage
                                 src={kit.images[0].url}
                                 alt=""
+                                width={96}
+                                sizes="48px"
                                 className="w-full h-full object-cover"
                               />
                             ) : (
@@ -276,31 +273,16 @@ const AdminKits = () => {
                       </td>
                       <td className="px-5 py-4">
                         <span className="text-sm text-obsidian-200 tabular-nums">
-                          {kit._count?.components || 0}
+                          {kit.partsCount ?? kit._count?.components ?? 0}
                         </span>
                       </td>
                       <td className="px-5 py-4">
                         <div className="flex items-center gap-2 flex-wrap">
                           <p className="font-serif text-base text-gradient-gold tabular-nums">
-                            ₹{Math.round(displayPrice).toLocaleString('en-IN')}
+                            {inr(Math.round(displayPrice))}
                           </p>
-                          {isCalculated && (
-                            <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-jade-500/10 border border-jade-500/30 text-[9px] font-semibold uppercase tracking-wider text-jade-400">
-                              <Sparkles size={8} />
-                              Live
-                            </span>
-                          )}
                         </div>
-                        {showBase && (
-                          <p className="text-[10px] text-obsidian-500 line-through tabular-nums mt-0.5">
-                            Base: ₹{Math.round(basePrice).toLocaleString('en-IN')}
-                          </p>
-                        )}
-                        {!isCalculated && (
-                          <p className="text-[9px] text-obsidian-500 mt-0.5">
-                            (base price — add weights for live pricing)
-                          </p>
-                        )}
+                        <p className="text-[10px] text-obsidian-400 mt-0.5">from · live price</p>
                       </td>
                       <td className="px-5 py-4">
                         <button
@@ -337,9 +319,10 @@ const AdminKits = () => {
                           <button
                             onClick={() => handleDelete(kit.id)}
                             className="p-2 text-obsidian-400 hover:text-ruby-400 hover:bg-ruby-500/10 rounded-lg transition-colors"
-                            title="Deactivate"
+                            title="Archive"
+                            aria-label={`Archive ${kit.name}`}
                           >
-                            <Trash2 size={15} />
+                            <Archive size={15} />
                           </button>
                         </div>
                       </td>
@@ -361,6 +344,8 @@ const AdminKits = () => {
                   onClick={() => setPage((p) => Math.max(1, p - 1))}
                   disabled={page === 1}
                   className="p-2 rounded-lg border border-obsidian-700/40 hover:bg-obsidian-700/30 transition-colors disabled:opacity-30 text-obsidian-200"
+                
+                  aria-label="Previous page"
                 >
                   <ChevronLeft size={14} />
                 </button>
@@ -371,6 +356,8 @@ const AdminKits = () => {
                   onClick={() => setPage((p) => Math.min(meta.totalPages, p + 1))}
                   disabled={page === meta.totalPages}
                   className="p-2 rounded-lg border border-obsidian-700/40 hover:bg-obsidian-700/30 transition-colors disabled:opacity-30 text-obsidian-200"
+                
+                  aria-label="Next page"
                 >
                   <ChevronRight size={14} />
                 </button>

@@ -2,6 +2,7 @@ import { Prisma } from "@prisma/client";
 import prisma from "../config/database.js";
 import { getEngine } from "../pricing/masterStore.js";
 import { productCode, variantSku } from "../pricing/productSpecService.js";
+import settingsService from "./settingsService.js";
 
 const round2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
 const num = (v, fallback = 0) => {
@@ -11,8 +12,7 @@ const num = (v, fallback = 0) => {
 const GST_RATE = 0.03;
 const HALLMARK_FEE = 45;
 const DEFAULT_MAKING_PERCENT = 10;
-const FREE_SHIPPING_THRESHOLD = 5000;
-const SHIPPING_FEE = 99;
+// shipping fee + free-shipping limit come from Admin → Settings (settingsService)
 
 const httpErr = (m, status) => { const e = new Error(m); e.statusCode = status; return e; };
 
@@ -185,7 +185,7 @@ class CartService {
     }
     if (coupon) { coupon.discount = round2(coupon.discount); if (!coupon.note && coupon.discount + 0.5 < coupon.requested) coupon.note = "Discount limited to protect the minimum margin"; }
 
-    const shippingFee = totals.subtotal >= FREE_SHIPPING_THRESHOLD || totals.subtotal === 0 ? 0 : SHIPPING_FEE;
+    const { fee: shippingFee, freeAbove } = await settingsService.shippingFor(totals.subtotal);
     return {
       items,
       subtotal: round2(totals.subtotal),
@@ -195,7 +195,7 @@ class CartService {
       totals: {
         metal: round2(totals.metal), making: round2(totals.making), stones: round2(totals.stones), hallmarking: round2(totals.hallmarking),
         subtotal: round2(totals.subtotal), discount: round2(totals.discount), taxableValue: round2(totals.subtotal - totals.discount),
-        gst: round2(totals.gst), grandTotal: round2(totals.grandTotal), shippingFee, freeShippingAbove: FREE_SHIPPING_THRESHOLD,
+        gst: round2(totals.gst), grandTotal: round2(totals.grandTotal), shippingFee, freeShippingAbove: freeAbove,
         finalTotal: round2(totals.grandTotal + shippingFee),
       },
     };

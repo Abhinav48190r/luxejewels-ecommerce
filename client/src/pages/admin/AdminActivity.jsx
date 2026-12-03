@@ -1,207 +1,143 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { adminService } from '../../services/adminService';
-import Loader from '../../components/common/Loader';
+import ErrorState from '../../components/common/ErrorState';
+import { formatDateTime } from '../../utils/format';
 import {
-  Activity, Search, User, Package, ShoppingCart, Tag,
-  FolderOpen, Ticket, Star, Shield, Settings, RefreshCw,
+  Activity, Package, ShoppingCart, Users, Tag, RefreshCw, Search, Layers, Gem,
+  Settings, Boxes, RotateCcw, UserCog, MessageSquare, FolderOpen, ChevronLeft, ChevronRight,
 } from 'lucide-react';
 
+const TYPES = {
+  order: { label: 'Orders', icon: ShoppingCart },
+  refund: { label: 'Refunds', icon: RotateCcw },
+  product: { label: 'Products', icon: Package },
+  set: { label: 'Sets', icon: Layers },
+  pricing: { label: 'Pricing', icon: Gem },
+  coupon: { label: 'Coupons', icon: Tag },
+  catalog: { label: 'Catalogue', icon: FolderOpen },
+  inventory: { label: 'Stock', icon: Boxes },
+  customer: { label: 'Customers', icon: Users },
+  staff: { label: 'Staff', icon: UserCog },
+  review: { label: 'Reviews', icon: MessageSquare },
+  settings: { label: 'Settings', icon: Settings },
+};
+const TABS = [['all', 'All'], ...Object.entries(TYPES).map(([k, v]) => [k, v.label])];
+
+// "5 min ago" for recent rows, full date after a day
+const when = (d) => {
+  const s = (Date.now() - new Date(d).getTime()) / 1000;
+  if (s < 60) return 'just now';
+  if (s < 3600) return `${Math.floor(s / 60)} min ago`;
+  if (s < 86400) return `${Math.floor(s / 3600)} h ago`;
+  return formatDateTime(d);
+};
+
 const AdminActivity = () => {
-  const [activities, setActivities] = useState([]);
+  const [rows, setRows] = useState([]);
+  const [meta, setMeta] = useState({});
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  const [type, setType] = useState('all');
   const [search, setSearch] = useState('');
-  const [filter, setFilter] = useState('all');
+  const [query, setQuery] = useState('');
+  const [page, setPage] = useState(1);
+  const req = useRef(0);
 
   useEffect(() => {
-    loadActivity();
-  }, [filter]);
+    const t = setTimeout(() => { setQuery(search.trim()); setPage(1); }, 350);
+    return () => clearTimeout(t);
+  }, [search]);
 
-  const loadActivity = async () => {
+  const load = async () => {
+    const id = ++req.current;
+    setLoading(true);
+    setError('');
     try {
-      setLoading(true);
-      const response = await adminService.getActivityLog({ filter });
-      if (response.success) setActivities(response.data);
-    } catch {
-      setActivities([]);
+      const r = await adminService.getActivityLog({ type, search: query || undefined, page, limit: 30 });
+      if (id !== req.current) return;
+      setRows(r.data || []);
+      setMeta(r.meta || {});
+    } catch (e) {
+      if (id === req.current) setError(e.response?.data?.message || 'Could not load the activity log');
     } finally {
-      setLoading(false);
+      if (id === req.current) setLoading(false);
     }
   };
-
-  const getIcon = (type) => {
-    const map = {
-      product: Package,
-      order: ShoppingCart,
-      customer: User,
-      category: Tag,
-      collection: FolderOpen,
-      coupon: Ticket,
-      review: Star,
-      staff: Shield,
-      settings: Settings,
-    };
-    return map[type] || Activity;
-  };
-
-  // Dark luxury accent per activity type
-  const getAccent = (type) => {
-    const map = {
-      product: { icon: 'text-gold-400', bg: 'from-gold-500/20 to-gold-700/10', border: 'border-gold-400/30' },
-      order: { icon: 'text-jade-400', bg: 'from-jade-500/20 to-jade-700/10', border: 'border-jade-400/30' },
-      customer: { icon: 'text-obsidian-100', bg: 'from-white/10 to-white/5', border: 'border-white/15' },
-      category: { icon: 'text-gold-400', bg: 'from-gold-500/20 to-gold-700/10', border: 'border-gold-400/30' },
-      collection: { icon: 'text-obsidian-100', bg: 'from-white/10 to-white/5', border: 'border-white/15' },
-      coupon: { icon: 'text-ruby-400', bg: 'from-ruby-500/20 to-ruby-700/10', border: 'border-ruby-400/30' },
-      review: { icon: 'text-gold-400', bg: 'from-gold-500/20 to-gold-700/10', border: 'border-gold-400/30' },
-      staff: { icon: 'text-ruby-400', bg: 'from-ruby-500/20 to-ruby-700/10', border: 'border-ruby-400/30' },
-      settings: { icon: 'text-obsidian-300', bg: 'from-white/8 to-white/3', border: 'border-white/12' },
-    };
-    return map[type] || { icon: 'text-obsidian-300', bg: 'from-white/8 to-white/3', border: 'border-white/12' };
-  };
-
-  const filtered = activities.filter(
-    (a) =>
-      !search ||
-      a.action?.toLowerCase().includes(search.toLowerCase()) ||
-      a.user?.name?.toLowerCase().includes(search.toLowerCase()) ||
-      a.description?.toLowerCase().includes(search.toLowerCase())
-  );
-
-  const tabs = [
-    { key: 'all', label: 'All' },
-    { key: 'product', label: 'Products' },
-    { key: 'order', label: 'Orders' },
-    { key: 'customer', label: 'Customers' },
-    { key: 'coupon', label: 'Coupons' },
-  ];
+  useEffect(() => { load(); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [type, query, page]);
 
   return (
-    <div className="p-6 lg:p-10 max-w-[1600px] mx-auto">
-      {/* Header */}
-      <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-6 mb-10">
+    <div className="p-4 sm:p-6 lg:p-10 max-w-[1200px] mx-auto">
+      <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-6 mb-8">
         <div>
           <p className="eyebrow mb-3">System</p>
           <h1 className="font-serif text-4xl lg:text-5xl font-bold text-obsidian-50">
             Activity <span className="text-gradient-gold italic font-normal">Log</span>
           </h1>
-          <p className="text-obsidian-400 mt-2">
-            Audit trail of admin actions across the store
-          </p>
+          <p className="text-obsidian-400 mt-2">Every change made in the admin panel — who, what and when.</p>
         </div>
-        <button onClick={loadActivity} className="group btn-glass self-start md:self-auto">
-          <RefreshCw
-            size={14}
-            className="group-hover:rotate-180 transition-transform duration-500"
-          />
-          Refresh
+        <button type="button" onClick={load} className="group btn-glass self-start md:self-auto">
+          <RefreshCw size={14} className="group-hover:rotate-180 transition-transform duration-500" /> Refresh
         </button>
       </div>
 
-      {/* Filters */}
-      <div className="flex gap-2 mb-6 overflow-x-auto no-scrollbar pb-1">
-        {tabs.map((tab) => (
-          <button
-            key={tab.key}
-            onClick={() => setFilter(tab.key)}
-            className={`px-5 py-2.5 text-[10px] uppercase tracking-[0.24em] font-semibold whitespace-nowrap rounded-full border transition-all duration-300 ${
-              filter === tab.key
-                ? 'bg-gold-400/10 text-gold-300 border-gold-400/40 shadow-gold-glow'
-                : 'bg-white/[0.02] text-obsidian-400 border-white/8 hover:text-obsidian-100 hover:border-white/20'
-            }`}
-          >
-            {tab.label}
+      <div className="flex gap-2 mb-5 overflow-x-auto no-scrollbar pb-1" role="tablist" aria-label="Filter activity">
+        {TABS.map(([k, l]) => (
+          <button key={k} type="button" role="tab" aria-selected={type === k} onClick={() => { setType(k); setPage(1); }}
+            className={`px-4 py-2.5 text-[10px] uppercase tracking-[0.2em] font-semibold whitespace-nowrap rounded-full border transition-all ${type === k ? 'bg-gold-400/15 text-gold-600 border-gold-400/50' : 'text-obsidian-400 border-obsidian-700/40 hover:text-obsidian-100'}`}>
+            {l}
           </button>
         ))}
       </div>
 
-      {/* Search */}
-      <div className="glass-panel p-5 mb-6">
+      <div className="glass-panel p-4 sm:p-5 mb-6">
+        <label htmlFor="act-search" className="sr-only">Search activity</label>
         <div className="relative">
-          <Search
-            className="absolute left-4 top-1/2 -translate-y-1/2 text-obsidian-500"
-            size={16}
-          />
-          <input
-            type="text"
-            placeholder="Search activity..."
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            className="input-glass pl-11"
-          />
+          <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-obsidian-500" size={16} aria-hidden="true" />
+          <input id="act-search" type="search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search by order number, product, coupon or person" className="input-glass pl-11" />
         </div>
       </div>
 
-      {/* List */}
-      {loading ? (
-        <div className="flex justify-center items-center py-20 glass-panel">
-          <Loader size="lg" />
-        </div>
-      ) : filtered.length === 0 ? (
-        <div className="glass-panel p-16 text-center">
-          <div className="relative mb-6 inline-block">
-            <div className="absolute inset-0 rounded-full bg-gold-400/20 blur-2xl" />
-            <div className="relative w-20 h-20 rounded-full bg-gradient-to-br from-gold-500/15 to-gold-700/5 border border-gold-400/25 flex items-center justify-center shadow-gold-glow">
-              <Activity size={32} className="text-gold-400" strokeWidth={1.5} />
-            </div>
-          </div>
-          <h2 className="font-serif text-2xl text-obsidian-50 mb-3">No activity recorded</h2>
-          <p className="text-obsidian-400 max-w-md mx-auto leading-relaxed">
-            Admin actions will be logged here as they happen. Add the ActivityLog
-            model to your Prisma schema to enable full tracking.
-          </p>
+      {error ? (
+        <ErrorState title="Couldn't load the activity log" message={error} onRetry={load} />
+      ) : loading && rows.length === 0 ? (
+        <div className="glass-panel divide-y divide-white/5" aria-busy="true">{[0, 1, 2, 3, 4].map((i) => <div key={i} className="h-16 animate-pulse bg-white/[0.02]" />)}</div>
+      ) : rows.length === 0 ? (
+        <div className="glass-panel p-12 text-center">
+          <Activity size={32} className="text-gold-400 mx-auto mb-4" strokeWidth={1.5} />
+          <h2 className="font-serif text-2xl text-obsidian-50 mb-2">Nothing here yet</h2>
+          <p className="text-obsidian-400">{query || type !== 'all' ? 'No activity matches this filter.' : 'Changes made in the admin panel will be listed here.'}</p>
         </div>
       ) : (
-        <div className="glass-panel overflow-hidden">
-          <div className="divide-y divide-white/5">
-            {filtered.map((activity) => {
-              const Icon = getIcon(activity.type);
-              const accent = getAccent(activity.type);
-              return (
-                <div
-                  key={activity.id}
-                  className="p-6 flex items-start gap-5 hover:bg-white/[0.02] transition-colors"
-                >
-                  <div
-                    className={`w-11 h-11 rounded-xl bg-gradient-to-br ${accent.bg} border ${accent.border} flex items-center justify-center flex-shrink-0`}
-                  >
-                    <Icon size={16} className={accent.icon} strokeWidth={1.75} />
-                  </div>
-
-                  <div className="flex-1 min-w-0">
-                    <p className="text-sm text-obsidian-100 leading-relaxed">
-                      <span className="font-medium text-obsidian-50">
-                        {activity.user?.name || 'System'}
-                      </span>{' '}
-                      <span className="text-obsidian-300">
-                        {activity.action || 'performed an action'}
-                      </span>
-                      {activity.target && (
-                        <span className="font-medium text-gold-300">
-                          {' '}
-                          {activity.target}
-                        </span>
-                      )}
-                    </p>
-                    {activity.description && (
-                      <p className="text-xs text-obsidian-400 mt-1.5 leading-relaxed">
-                        {activity.description}
-                      </p>
-                    )}
-                    <p className="text-[10px] uppercase tracking-[0.2em] text-obsidian-500 mt-2">
-                      {new Date(activity.createdAt).toLocaleString('en-IN', {
-                        day: 'numeric',
-                        month: 'short',
-                        year: 'numeric',
-                        hour: '2-digit',
-                        minute: '2-digit',
-                      })}
-                    </p>
-                  </div>
+        <ol className={`glass-panel divide-y divide-white/5 overflow-hidden ${loading ? 'opacity-60' : ''}`}>
+          {rows.map((a) => {
+            const T = TYPES[a.type] || { label: a.type, icon: Activity };
+            const Icon = T.icon;
+            return (
+              <li key={a.id} className="flex items-start gap-4 p-4 sm:p-5">
+                <span className="w-10 h-10 rounded-xl bg-gold-400/10 border border-gold-400/30 flex items-center justify-center shrink-0">
+                  <Icon size={16} className="text-gold-500" strokeWidth={1.75} aria-hidden="true" />
+                </span>
+                <div className="min-w-0 flex-1">
+                  <p className="text-sm text-obsidian-50 break-words">{a.summary}</p>
+                  <p className="text-xs text-obsidian-400 mt-1">
+                    {a.userName || 'Admin'} · <span className="uppercase tracking-[0.12em] text-[10px]">{T.label}</span>
+                  </p>
                 </div>
-              );
-            })}
+                <time dateTime={a.createdAt} title={formatDateTime(a.createdAt)} className="text-xs text-obsidian-400 whitespace-nowrap tabular-nums">{when(a.createdAt)}</time>
+              </li>
+            );
+          })}
+        </ol>
+      )}
+
+      {(meta.totalPages || 1) > 1 && !error && (
+        <nav className="flex items-center justify-between mt-6" aria-label="Pages">
+          <p className="text-xs text-obsidian-400 tabular-nums">Page {page} of {meta.totalPages} · {meta.total} entries</p>
+          <div className="flex gap-2">
+            <button type="button" aria-label="Previous page" disabled={page <= 1} onClick={() => setPage((x) => x - 1)} className="p-2.5 rounded-lg border border-white/10 hover:bg-white/5 text-obsidian-200 disabled:opacity-30"><ChevronLeft size={14} /></button>
+            <button type="button" aria-label="Next page" disabled={page >= meta.totalPages} onClick={() => setPage((x) => x + 1)} className="p-2.5 rounded-lg border border-white/10 hover:bg-white/5 text-obsidian-200 disabled:opacity-30"><ChevronRight size={14} /></button>
           </div>
-        </div>
+        </nav>
       )}
     </div>
   );

@@ -1,3 +1,4 @@
+import { useChartTheme } from "./chartTheme";
 import {
   ResponsiveContainer,
   ComposedChart,
@@ -12,6 +13,7 @@ import {
 import { CustomTooltip } from "./ChartCard";
 
 const SalesChart = ({ data = [], height = 320 }) => {
+  const ct = useChartTheme();
   const formatted = data.map((d) => ({
     ...d,
     label: new Date(d.date).toLocaleDateString("en-IN", {
@@ -36,14 +38,14 @@ const SalesChart = ({ data = [], height = 320 }) => {
 
           <CartesianGrid
             strokeDasharray="3 3"
-            stroke="rgba(255,255,255,0.06)"
+            stroke={ct.grid}
             vertical={false}
           />
 
           <XAxis
             dataKey="label"
-            stroke="#6b7280"
-            tick={{ fill: "#9ca3af", fontSize: 11 }}
+            stroke={ct.axis}
+            tick={{ fill: ct.tick, fontSize: 11 }}
             axisLine={false}
             tickLine={false}
             interval="preserveStartEnd"
@@ -52,8 +54,8 @@ const SalesChart = ({ data = [], height = 320 }) => {
 
           <YAxis
             yAxisId="left"
-            stroke="#6b7280"
-            tick={{ fill: "#9ca3af", fontSize: 11 }}
+            stroke={ct.axis}
+            tick={{ fill: ct.tick, fontSize: 11 }}
             axisLine={false}
             tickLine={false}
             tickFormatter={(v) =>
@@ -64,8 +66,8 @@ const SalesChart = ({ data = [], height = 320 }) => {
           <YAxis
             yAxisId="right"
             orientation="right"
-            stroke="#6b7280"
-            tick={{ fill: "#9ca3af", fontSize: 11 }}
+            stroke={ct.axis}
+            tick={{ fill: ct.tick, fontSize: 11 }}
             axisLine={false}
             tickLine={false}
             allowDecimals={false}

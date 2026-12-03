@@ -28,10 +28,6 @@ export const adminService = {
     const response = await api.get(`/admin/products/${id}`);
     return response.data;
   },
-  createProduct: async (data) => {
-    const response = await api.post("/admin/products", data);
-    return response.data;
-  },
   updateProduct: async (id, data) => {
     const response = await api.put(`/admin/products/${id}`, data);
     return response.data;
@@ -45,19 +41,11 @@ export const adminService = {
   // 🆕 KITS
   // ============================================
   getKits: async (params = {}) => {
-    const response = await api.get("/kits", { params });
+    const response = await api.get("/admin/kits", { params });
     return response.data;
   },
   getKitById: async (id) => {
     const response = await api.get(`/kits/admin/${id}`);
-    return response.data;
-  },
-  createKit: async (data) => {
-    const response = await api.post("/kits", data);
-    return response.data;
-  },
-  updateKit: async (id, data) => {
-    const response = await api.put(`/kits/${id}`, data);
     return response.data;
   },
   deleteKit: async (id) => {
@@ -210,6 +198,14 @@ export const adminService = {
   // ============================================
   getActivityLog: async (params = {}) => {
     const response = await api.get("/admin/activity", { params });
+    return response.data;
+  },
+  getSettings: async () => {
+    const response = await api.get("/admin/settings");
+    return response.data;
+  },
+  updateSettings: async (section, data) => {
+    const response = await api.put(`/admin/settings/${section}`, data);
     return response.data;
   },
 };

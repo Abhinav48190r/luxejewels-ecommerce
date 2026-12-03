@@ -1,6 +1,8 @@
 import { useState, useEffect } from 'react';
 import api from '../../services/api';
 import Loader from '../../components/common/Loader';
+import Modal from '../../components/common/Modal';
+import { formatDateTime } from '../../utils/format';
 import {
   MessageSquare, Search, ChevronLeft, ChevronRight,
   User, Clock, Mail,
@@ -67,8 +69,7 @@ const AdminChatHistory = () => {
         <form
           onSubmit={(e) => {
             e.preventDefault();
-            setPage(1);
-            loadSessions();
+            if (page === 1) loadSessions(); else setPage(1); // no double request
           }}
           className="flex gap-3"
         >
@@ -80,6 +81,7 @@ const AdminChatHistory = () => {
             <input
               type="text"
               placeholder="Search by visitor name or email..."
+              aria-label="Search by visitor name or email"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               className="input-glass pl-11"
@@ -185,6 +187,8 @@ const AdminChatHistory = () => {
                   onClick={() => setPage((p) => Math.max(1, p - 1))}
                   disabled={page === 1}
                   className="p-2 rounded-lg border border-white/10 hover:bg-white/5 text-obsidian-200 transition-colors disabled:opacity-30"
+                
+                  aria-label="Previous page"
                 >
                   <ChevronLeft size={14} />
                 </button>
@@ -194,6 +198,8 @@ const AdminChatHistory = () => {
                   }
                   disabled={page === meta.totalPages}
                   className="p-2 rounded-lg border border-white/10 hover:bg-white/5 text-obsidian-200 transition-colors disabled:opacity-30"
+                
+                  aria-label="Next page"
                 >
                   <ChevronRight size={14} />
                 </button>
@@ -203,35 +209,13 @@ const AdminChatHistory = () => {
         </div>
       )}
 
-      {selected && (
-        <div
-          className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4"
-          onClick={() => setSelected(null)}
-        >
-          <div
-            className="glass-panel max-w-2xl w-full max-h-[85vh] overflow-y-auto"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="sticky top-0 bg-obsidian-900/95 backdrop-blur-xl border-b border-white/5 p-5 flex items-center justify-between">
-              <div>
-                <p className="text-[10px] uppercase tracking-[0.24em] text-gold-400/80 mb-1">
-                  Session
-                </p>
-                <p className="font-serif text-lg text-obsidian-50">
-                  {selected.visitorName || 'Anonymous Visitor'}
-                </p>
-                <p className="text-xs text-obsidian-400 mt-0.5 flex items-center gap-1.5">
-                  <Mail size={11} />
-                  {selected.visitorEmail || 'no email'}
-                </p>
-              </div>
-              <button
-                onClick={() => setSelected(null)}
-                className="text-obsidian-400 hover:text-obsidian-100 text-sm"
-              >
-                ✕
-              </button>
-            </div>
+      <Modal isOpen={!!selected} onClose={() => setSelected(null)} title={selected ? (selected.visitorName || selected.user?.name || 'Anonymous visitor') : ''} size="lg">
+        {selected && (
+          <div className="-m-6 max-h-[70vh] overflow-y-auto">
+            <p className="px-5 pt-4 text-xs text-obsidian-400 flex items-center gap-1.5">
+              <Mail size={11} aria-hidden="true" />
+              {selected.visitorEmail || selected.user?.email || 'No email given'}
+            </p>
 
             {detailLoading ? (
               <div className="p-10 flex justify-center">
@@ -274,7 +258,7 @@ const AdminChatHistory = () => {
                         {m.sentAt && (
                           <p className="text-[9px] opacity-50 mt-1 flex items-center gap-1">
                             <Clock size={8} />
-                            {new Date(m.sentAt).toLocaleString('en-IN')}
+                            {formatDateTime(m.sentAt)}
                           </p>
                         )}
                       </div>
@@ -284,8 +268,8 @@ const AdminChatHistory = () => {
               </div>
             )}
           </div>
-        </div>
-      )}
+        )}
+      </Modal>
     </div>
   );
 };

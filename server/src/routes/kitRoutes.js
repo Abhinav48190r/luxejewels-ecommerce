@@ -1,3 +1,4 @@
+import { activeOnly } from "../middleware/activeOnly.js";
 import { Router } from "express";
 import kitController from "../controllers/kitController.js";
 import { requireAuth, requireAdmin } from "../middleware/authMiddleware.js";
@@ -9,7 +10,7 @@ const router = Router();
 // ============================================
 // PUBLIC ROUTES
 // ============================================
-router.get("/", kitController.getAllKits);
+router.get("/", activeOnly, kitController.getAllKits);
 router.get("/featured", kitController.getFeaturedKits);
 router.get("/new-arrivals", kitController.getNewArrivalKits);
 router.get("/best-sellers", kitController.getBestSellerKits);

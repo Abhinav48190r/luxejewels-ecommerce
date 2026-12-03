@@ -3,6 +3,8 @@ import { useSearchParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { Save, RefreshCw, Calculator } from 'lucide-react';
 import Loader from '../../../components/common/Loader';
+import { useUnsavedGuard } from '../../../hooks/useUnsavedGuard';
+import ErrorState from '../../../components/common/ErrorState';
 import pricingEngineService, { inr } from '../../../services/pricingEngineService';
 import { setIn, Card, Grid, Field, NumIn, Sel, Table, Tag, Note } from '../../../components/admin/pricing/ui';
 import RatesSection from '../../../components/admin/pricing/RatesSection';
@@ -67,7 +69,7 @@ function PriceCheck({ M }) {
       <Card title="Result">
         {!p ? <Loader /> : p.error ? <Note tone="bad">{p.error}</Note> : (
           <>
-            <div className="grid grid-cols-3 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div className="glass-card p-4"><div className="text-xs text-obsidian-400">Customer pays</div><div className="font-serif text-2xl text-gold-300 tabular-nums">{inr(p.total)}</div></div>
               <div className="glass-card p-4"><div className="text-xs text-obsidian-400">Margin before GST</div><div className={`font-serif text-2xl tabular-nums ${p.belowFloor ? 'text-ruby-400' : 'text-jade-400'}`}>{p.marginPct}%</div><div className="text-[11px] text-obsidian-500">floor {p.floorPct}%</div></div>
               <div className="glass-card p-4"><div className="text-xs text-obsidian-400">Net weight</div><div className="font-serif text-2xl tabular-nums text-obsidian-50">{p.weight} g</div></div>
@@ -131,13 +133,11 @@ export default function PricingMasterPage() {
       return setIn(n, ['rates', 'pending'], r.data.data.rates.pending);
     });
   }, []);
-  useEffect(() => { load().catch(() => toast.error('Could not load the Master Panel')); }, [load]);
-  useEffect(() => {
-    if (!dirty) return undefined;
-    const h = (e) => { e.preventDefault(); e.returnValue = ''; };
-    window.addEventListener('beforeunload', h);
-    return () => window.removeEventListener('beforeunload', h);
-  }, [dirty]);
+  const [loadError, setLoadError] = useState('');
+  const retry = useCallback(() => { setLoadError(''); load().catch((e) => setLoadError(e.response?.data?.message || 'Could not load the Master Panel')); }, [load]);
+  useEffect(() => { retry(); }, [retry]);
+  // warn on tab close AND on in-app links (sidebar etc.) while there are unsaved edits
+  useUnsavedGuard(dirty);
 
   const set = useCallback((path, v) => setDraft((d) => setIn(d, path, v)), []);
   const save = async () => {
@@ -153,6 +153,7 @@ export default function PricingMasterPage() {
     setSaving(false);
   };
 
+  if (loadError && !draft) return <div className="p-6 lg:p-10"><ErrorState title="Couldn't open the Master Panel" message={loadError} onRetry={retry} /></div>;
   if (!draft) return <div className="p-10"><Loader size="lg" /></div>;
   const M = draft;
   const gold = M.metals.find((m) => m.id === 'gold') || M.metals[0];
@@ -197,6 +198,19 @@ export default function PricingMasterPage() {
       </nav>
 
       {body}
+
+      {/* sticky save bar: long tabs and bulk tools (fill / copy / import) only change the draft */}
+      {dirty && (
+        <div className="sticky bottom-4 z-30 mt-8">
+          <div className="glass-panel px-4 py-3 flex flex-wrap items-center justify-between gap-3 border border-amber-500/40 shadow-float">
+            <span className="text-sm text-obsidian-100">You have unsaved changes — prices update only after you save.</span>
+            <div className="flex gap-2">
+              <button type="button" className="btn-glass !py-2.5 !px-4 !text-xs" onClick={() => (window.confirm('Discard unsaved changes?') ? load() : null)}>Discard</button>
+              <button type="button" className="btn-liquid-gold !py-2.5 !px-5 !text-xs" disabled={saving} onClick={save}><Save size={14} /> {saving ? 'Saving…' : 'Save Master Panel'}</button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

@@ -6,6 +6,7 @@ import { orderService } from '../../services/orderService';
 import { authService } from '../../services/authService';
 import { payForOrder } from '../../utils/razorpay';
 import { inr } from '../../utils/format';
+import { useStoreSettings } from '../../hooks/useStoreSettings';
 import CouponInput from '../../components/checkout/CouponInput';
 import { couponService } from '../../services/couponService';
 import Loader from '../../components/common/Loader';
@@ -30,6 +31,7 @@ const CheckoutPage = () => {
   const [isPlacingOrder, setIsPlacingOrder] = useState(false);
   const [loadingAddresses, setLoadingAddresses] = useState(true);
   const [addressError, setAddressError] = useState('');
+  const { payment } = useStoreSettings();
   const placedRef = useRef(false); // an order exists now: don't bounce to the (now empty) cart
 
   useEffect(() => {
@@ -50,6 +52,12 @@ const CheckoutPage = () => {
       navigate('/cart');
     }
   }, [loading, loadingAddresses, cart.items.length, navigate]);
+
+  // keep the chosen method valid for the store's payment settings
+  useEffect(() => {
+    if (paymentMethod === 'RAZORPAY' && !payment.razorpayEnabled && payment.codEnabled) setPaymentMethod('COD');
+    if (paymentMethod === 'COD' && !payment.codEnabled && payment.razorpayEnabled) setPaymentMethod('RAZORPAY');
+  }, [payment, paymentMethod]);
 
   useEffect(() => {
     if (isAuthenticated) loadAddresses();
@@ -150,6 +158,7 @@ const CheckoutPage = () => {
   // All totals come from the server (same engine that prices the order);
   // with a coupon, the server's coupon totals are shown.
   const cartTotals = cart.totals || {};
+  const codTooBig = payment.codMaxOrder > 0 && Number(cartTotals.finalTotal || 0) > payment.codMaxOrder;
   const T = couponTotals || cartTotals;
   const baseSubtotal = T.subtotal ?? cart.subtotal ?? 0;
   const couponDisc = couponTotals ? couponDiscount || 0 : 0;
@@ -291,7 +300,7 @@ const CheckoutPage = () => {
             {/* STEP 2: Payment */}
             <StepSection number="02" title="Payment Method" icon={CreditCard}>
               <div className="space-y-3">
-                <PaymentOption
+                {payment.razorpayEnabled && <PaymentOption
                   value="RAZORPAY"
                   selected={paymentMethod}
                   onSelect={setPaymentMethod}
@@ -299,15 +308,15 @@ const CheckoutPage = () => {
                   subtitle="Credit Card · Debit Card · UPI · Net Banking · Wallets"
                   tag="Recommended"
                   disabled={isPlacingOrder}
-                />
-                <PaymentOption
+                />}
+                {payment.codEnabled && <PaymentOption
                   value="COD"
                   selected={paymentMethod}
                   onSelect={setPaymentMethod}
                   title="Cash on Delivery"
-                  subtitle="Pay when you receive your order"
-                  disabled={isPlacingOrder}
-                />
+                  subtitle={codTooBig ? `Available for orders up to ${inr(payment.codMaxOrder)}` : 'Pay when you receive your order'}
+                  disabled={isPlacingOrder || codTooBig}
+                />}
               </div>
             </StepSection>
 

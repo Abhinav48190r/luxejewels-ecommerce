@@ -1,3 +1,4 @@
+import { useChartTheme } from "./chartTheme";
 import {
   ResponsiveContainer,
   AreaChart,
@@ -10,6 +11,7 @@ import {
 import { CustomTooltip } from "./ChartCard";
 
 const CustomerGrowthChart = ({ data = [], height = 260 }) => {
+  const ct = useChartTheme();
   const formatted = data.map((d) => ({
     ...d,
     label: new Date(d.date).toLocaleDateString("en-IN", {
@@ -34,14 +36,14 @@ const CustomerGrowthChart = ({ data = [], height = 260 }) => {
 
           <CartesianGrid
             strokeDasharray="3 3"
-            stroke="rgba(255,255,255,0.06)"
+            stroke={ct.grid}
             vertical={false}
           />
 
           <XAxis
             dataKey="label"
-            stroke="#6b7280"
-            tick={{ fill: "#9ca3af", fontSize: 11 }}
+            stroke={ct.axis}
+            tick={{ fill: ct.tick, fontSize: 11 }}
             axisLine={false}
             tickLine={false}
             interval="preserveStartEnd"
@@ -49,8 +51,8 @@ const CustomerGrowthChart = ({ data = [], height = 260 }) => {
           />
 
           <YAxis
-            stroke="#6b7280"
-            tick={{ fill: "#9ca3af", fontSize: 11 }}
+            stroke={ct.axis}
+            tick={{ fill: ct.tick, fontSize: 11 }}
             axisLine={false}
             tickLine={false}
             allowDecimals={false}

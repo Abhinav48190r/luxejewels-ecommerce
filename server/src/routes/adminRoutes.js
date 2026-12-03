@@ -1,6 +1,9 @@
 import { Router } from "express";
 import bcrypt from "bcryptjs";
 import productController from "../controllers/productController.js";
+import kitController from "../controllers/kitController.js";
+import activityService from "../services/activityService.js";
+import settingsService from "../services/settingsService.js";
 import categoryController from "../controllers/categoryController.js";
 import collectionController from "../controllers/collectionController.js";
 import orderController from "../controllers/orderController.js";
@@ -79,10 +82,11 @@ router.get("/dashboard", async (req, res, next) => {
         orderBy: { createdAt: "desc" },
         include: { user: { select: { name: true, email: true } } },
       }),
-      prisma.productVariant.findMany({
-        where: { stockQuantity: { lte: 5 } },
+      // same source and threshold as the Inventory page (orders decrement the Inventory table)
+      prisma.inventory.findMany({
+        where: { stockQuantity: { lte: 10 }, productVariant: { isActive: true, product: { isActive: true } } },
         take: 6,
-        include: { product: { select: { name: true, slug: true } } },
+        include: { productVariant: { select: { id: true, sku: true, product: { select: { name: true, slug: true } } } } },
         orderBy: { stockQuantity: "asc" },
       }),
       prisma.order.findMany({
@@ -329,12 +333,12 @@ router.get("/dashboard", async (req, res, next) => {
         cancelledOrders,
         refundedCount,
         recentOrders,
-        lowStockProducts: lowStockProducts.map((v) => ({
-          id: v.id,
-          name: v.product?.name || "Unknown",
-          slug: v.product?.slug || null,
-          sku: v.sku,
-          stockQuantity: v.stockQuantity,
+        lowStockProducts: lowStockProducts.map((inv) => ({
+          id: inv.productVariant?.id || inv.id,
+          name: inv.productVariant?.product?.name || "Unknown",
+          slug: inv.productVariant?.product?.slug || null,
+          sku: inv.productVariant?.sku,
+          stockQuantity: inv.stockQuantity,
         })),
         salesTrend,
         orderStatusDistribution: statusGroups.map((g) => ({
@@ -571,7 +575,9 @@ router.get("/inventory", async (req, res, next) => {
     const { search, filter } = req.query;
     const page = Math.max(1, parseInt(req.query.page) || 1);
     const limit = Math.min(100, Math.max(1, parseInt(req.query.limit) || 20));
-    const where = {};
+    // removed variants (isActive=false) are not stock anyone can buy, so they're hidden
+    const base = { productVariant: { isActive: true } };
+    const where = { ...base };
     if (search) {
       where.OR = [
         { productVariant: { sku: { contains: search, mode: "insensitive" } } },
@@ -587,12 +593,12 @@ router.get("/inventory", async (req, res, next) => {
     else if (filter === "healthy") where.stockQuantity = { gt: 10 };
 
     const skip = (parseInt(page) - 1) * parseInt(limit);
-    const [inventory, total] = await Promise.all([
+    const [inventory, total, healthy, low, out] = await Promise.all([
       prisma.inventory.findMany({
         where,
         include: {
           productVariant: {
-            include: { product: { select: { id: true, name: true } } },
+            include: { product: { select: { id: true, name: true, slug: true } } },
           },
         },
         orderBy: { stockQuantity: "asc" },
@@ -600,6 +606,9 @@ router.get("/inventory", async (req, res, next) => {
         take: parseInt(limit),
       }),
       prisma.inventory.count({ where }),
+      prisma.inventory.count({ where: { ...base, stockQuantity: { gt: 10 } } }),
+      prisma.inventory.count({ where: { ...base, stockQuantity: { gt: 0, lte: 10 } } }),
+      prisma.inventory.count({ where: { ...base, stockQuantity: 0 } }),
     ]);
 
     res.json({
@@ -616,6 +625,9 @@ router.get("/inventory", async (req, res, next) => {
           id: inv.productVariant?.id,
           sku: inv.productVariant?.sku,
           size: inv.productVariant?.size,
+          metalType: inv.productVariant?.metalType,
+          metalPurity: inv.productVariant?.metalPurity,
+          metalColor: inv.productVariant?.metalColor,
         },
       })),
       meta: {
@@ -623,6 +635,7 @@ router.get("/inventory", async (req, res, next) => {
         page: parseInt(page),
         limit: parseInt(limit),
         totalPages: Math.ceil(total / parseInt(limit)),
+        stats: { all: healthy + low + out, healthy, low, out },
       },
     });
   } catch (error) {
@@ -637,10 +650,15 @@ router.put(
     try {
       const { stockQuantity, lowStockThreshold } = req.body;
       const data = {};
-      if (stockQuantity !== undefined)
-        data.stockQuantity = parseInt(stockQuantity);
-      if (lowStockThreshold !== undefined)
-        data.lowStockThreshold = parseInt(lowStockThreshold);
+      const whole = (v) => (/^\d{1,6}$/.test(String(v).trim()) ? parseInt(v, 10) : null);
+      if (stockQuantity !== undefined) {
+        data.stockQuantity = whole(stockQuantity);
+        if (data.stockQuantity === null) return res.status(400).json({ success: false, message: "Stock must be a whole number from 0 to 999999" });
+      }
+      if (lowStockThreshold !== undefined) {
+        data.lowStockThreshold = whole(lowStockThreshold);
+        if (data.lowStockThreshold === null) return res.status(400).json({ success: false, message: "Low-stock alert must be a whole number" });
+      }
       const inventory = await prisma.inventory.update({
         where: { id: req.params.id },
         data,
@@ -661,6 +679,7 @@ router.put(
 // PRODUCTS
 // ============================================
 router.get("/products", productController.getAllProducts);
+router.get("/kits", kitController.getAllKits); // admin list: may include inactive sets
 
 // New 6-step product form (pricing engine spec)
 const specSave = (getId) => async (req, res, next) => {
@@ -755,16 +774,24 @@ router.post("/orders/:id/cancel", orderController.cancelOrder);
 // ============================================
 router.get("/customers", async (req, res, next) => {
   try {
-    const { search, page = 1, limit = 20 } = req.query;
-    const where = { role: "CUSTOMER" };
-    if (search) {
+    const { search, filter } = req.query;
+    const page = Math.max(1, parseInt(req.query.page) || 1);
+    const limit = Math.min(100, Math.max(1, parseInt(req.query.limit) || 20));
+    const base = { role: "CUSTOMER" };
+    const where = { ...base };
+    if (search && String(search).trim()) {
+      const q = String(search).trim();
       where.OR = [
-        { name: { contains: search, mode: "insensitive" } },
-        { email: { contains: search, mode: "insensitive" } },
+        { name: { contains: q, mode: "insensitive" } },
+        { email: { contains: q, mode: "insensitive" } },
+        { phone: { contains: q } },
       ];
     }
-    const skip = (parseInt(page) - 1) * parseInt(limit);
-    const [customers, total] = await Promise.all([
+    if (filter === "active") where.isActive = true;
+    else if (filter === "inactive") where.isActive = false;
+    else if (filter === "buyers") where.orders = { some: {} };
+    const skip = (page - 1) * limit;
+    const [customers, total, active, inactive, buyers] = await Promise.all([
       prisma.user.findMany({
         where,
         select: {
@@ -778,9 +805,12 @@ router.get("/customers", async (req, res, next) => {
         },
         orderBy: { createdAt: "desc" },
         skip,
-        take: parseInt(limit),
+        take: limit,
       }),
       prisma.user.count({ where }),
+      prisma.user.count({ where: { ...base, isActive: true } }),
+      prisma.user.count({ where: { ...base, isActive: false } }),
+      prisma.user.count({ where: { ...base, orders: { some: {} } } }),
     ]);
     res.json({
       success: true,
@@ -788,9 +818,10 @@ router.get("/customers", async (req, res, next) => {
       data: customers,
       meta: {
         total,
-        page: parseInt(page),
-        limit: parseInt(limit),
-        totalPages: Math.ceil(total / parseInt(limit)),
+        page,
+        limit,
+        totalPages: Math.ceil(total / limit),
+        stats: { all: active + inactive, active, inactive, buyers },
       },
     });
   } catch (error) {
@@ -892,10 +923,23 @@ router.post("/staff", async (req, res, next) => {
 router.put("/staff/:id", async (req, res, next) => {
   try {
     const { name, phone, isActive } = req.body;
+    const target = await prisma.user.findUnique({ where: { id: req.params.id } });
+    if (!target || target.role !== "ADMIN") {
+      return res.status(404).json({ success: false, message: "Staff member not found" });
+    }
+    if (isActive === false) {
+      if (target.id === req.user.id) {
+        return res.status(400).json({ success: false, message: "You can't deactivate your own account" });
+      }
+      const activeAdmins = await prisma.user.count({ where: { role: "ADMIN", isActive: true } });
+      if (target.isActive && activeAdmins <= 1) {
+        return res.status(400).json({ success: false, message: "At least one administrator must stay active" });
+      }
+    }
     const data = {};
-    if (name !== undefined) data.name = name;
-    if (phone !== undefined) data.phone = phone;
-    if (isActive !== undefined) data.isActive = isActive;
+    if (name !== undefined) data.name = String(name).trim().slice(0, 100);
+    if (phone !== undefined) data.phone = phone ? String(phone).trim().slice(0, 20) : null;
+    if (isActive !== undefined) data.isActive = !!isActive;
     const staff = await prisma.user.update({
       where: { id: req.params.id },
       data,
@@ -921,6 +965,12 @@ router.delete("/staff/:id", async (req, res, next) => {
       return res
         .status(404)
         .json({ success: false, message: "User not found" });
+    if (user.role !== "ADMIN") {
+      return res.status(400).json({ success: false, message: "This user is not a staff member" });
+    }
+    if (user.id === req.user.id) {
+      return res.status(400).json({ success: false, message: "You can't remove your own account" });
+    }
     if (user.email === "admin@luxejewels.com") {
       return res.status(400).json({
         success: false,
@@ -948,11 +998,29 @@ router.delete("/staff/:id", async (req, res, next) => {
 // ============================================
 router.get("/activity", async (req, res, next) => {
   try {
-    res.json({
-      success: true,
-      message: "Activity log retrieved",
-      data: [],
-    });
+    const { rows, meta } = await activityService.list(req.query);
+    res.json({ success: true, message: "Activity log retrieved", data: rows, meta });
+  } catch (error) {
+    next(error);
+  }
+});
+
+// ============================================
+// STORE SETTINGS
+// ============================================
+router.get("/settings", async (req, res, next) => {
+  try {
+    res.json({ success: true, message: "Settings", data: await settingsService.get() });
+  } catch (error) {
+    next(error);
+  }
+});
+
+router.put("/settings/:section", async (req, res, next) => {
+  try {
+    const data = await settingsService.update(req.params.section, req.body || {});
+    invalidateProductCache(); // shipping / payment rules show on cached pages
+    res.json({ success: true, message: "Settings saved", data });
   } catch (error) {
     next(error);
   }

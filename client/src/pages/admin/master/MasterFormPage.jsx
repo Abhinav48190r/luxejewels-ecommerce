@@ -66,7 +66,7 @@ const MasterFormPage = () => {
     try {
       // Validate required fields
       const missing = config.fields
-        .filter((f) => f.required && !formData[f.name])
+        .filter((f) => f.required && (formData[f.name] === undefined || formData[f.name] === null || String(formData[f.name]).trim() === ''))
         .map((f) => f.label);
 
       if (missing.length > 0) {

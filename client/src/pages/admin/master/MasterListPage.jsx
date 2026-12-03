@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { inr } from '../../../utils/format';
 import { Link, useParams, useNavigate } from 'react-router-dom';
 import Breadcrumb from '../../../components/common/Breadcrumb';
 import Loader from '../../../components/common/Loader';
@@ -17,6 +18,11 @@ const MasterListPage = () => {
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
+  const [query, setQuery] = useState(''); // search sent to the server, a moment after typing stops
+  useEffect(() => {
+    const t = setTimeout(() => setQuery(search.trim()), 300);
+    return () => clearTimeout(t);
+  }, [search]);
   const [filterActive, setFilterActive] = useState('');
   const [updatingId, setUpdatingId] = useState(null);
 
@@ -28,14 +34,14 @@ const MasterListPage = () => {
     }
     loadItems();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [masterKey, search, filterActive]);
+  }, [masterKey, query, filterActive]);
 
   const loadItems = async () => {
     try {
       setLoading(true);
       const api = masterService[config.serviceKey];
       const params = {};
-      if (search) params.search = search;
+      if (query) params.search = query;
       if (filterActive === 'true') params.isActive = 'true';
       if (filterActive === 'false') params.isActive = 'false';
 
@@ -92,7 +98,7 @@ const MasterListPage = () => {
     if (col.type === 'currency') {
       return (
         <span className="tabular-nums text-obsidian-100">
-          ₹{parseFloat(val || 0).toLocaleString('en-IN')}
+          {inr(val || 0)}
         </span>
       );
     }

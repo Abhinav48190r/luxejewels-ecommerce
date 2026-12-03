@@ -85,6 +85,15 @@ const AdminCouponForm = () => {
         setSaving(false);
         return;
       }
+      const stop = (msg) => { toast.error(msg); setSaving(false); };
+      const val = parseFloat(formData.discountValue);
+      if (formData.discountType === 'PERCENTAGE' && val > 100) return stop('A percentage discount cannot be more than 100%');
+      if (formData.startDate && formData.expiryDate < formData.startDate) return stop('The expiry date must be on or after the start date');
+      const limit = String(formData.usageLimit ?? '').trim();
+      if (!/^[0-9]+$/.test(limit) || parseInt(limit, 10) < 1) return stop('Usage limit must be a whole number, 1 or more');
+      for (const [k, label] of [['minimumOrderAmount', 'Minimum order'], ['maximumDiscount', 'Maximum discount']]) {
+        if (formData[k] !== '' && formData[k] != null && !(parseFloat(formData[k]) >= 0)) return stop(`${label} must be 0 or more`);
+      }
 
       const payload = {
         ...formData,
@@ -96,7 +105,7 @@ const AdminCouponForm = () => {
         maximumDiscount: formData.maximumDiscount
           ? parseFloat(formData.maximumDiscount)
           : null,
-        usageLimit: parseInt(formData.usageLimit),
+        usageLimit: parseInt(String(formData.usageLimit).trim(), 10),
       };
 
       const response = isEdit
@@ -161,6 +170,10 @@ const AdminCouponForm = () => {
 
       <form onSubmit={handleSubmit} className="space-y-6">
         {/* COUPON DETAILS */}
+        <div className="glass-card p-4 text-sm text-obsidian-300 border-l-2 !border-l-gold-400" role="note">
+          Coupons reduce the <b className="text-obsidian-100">making charges only</b> — never the metal or stone value — and never below the minimum margin set in the Master Panel. A "20%" coupon means 20% off the making charges of the cart.
+        </div>
+
         <FormSection title="Coupon Details">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
             <div>
@@ -186,10 +199,10 @@ const AdminCouponForm = () => {
                 className="input-glass cursor-pointer"
               >
                 <option value="PERCENTAGE" className="bg-obsidian-800">
-                  Percentage (%)
+                  Percentage of making charges (%)
                 </option>
                 <option value="FIXED" className="bg-obsidian-800">
-                  Fixed Amount (₹)
+                  Fixed amount off making charges (₹)
                 </option>
               </select>
             </div>
@@ -205,6 +218,7 @@ const AdminCouponForm = () => {
                 required
                 step="0.01"
                 min="0"
+                max={formData.discountType === 'PERCENTAGE' ? 100 : undefined}
               />
             </div>
 
@@ -284,7 +298,7 @@ const AdminCouponForm = () => {
 
         {/* STATUS */}
         <FormSection title="Status">
-          <label className="flex items-center gap-3 cursor-pointer">
+          <label className="flex items-center gap-3 cursor-pointer rounded-lg focus-within:ring-2 focus-within:ring-gold-400/60">
             <span
               className={`w-5 h-5 rounded border-2 flex items-center justify-center transition-all ${
                 formData.isActive
@@ -300,7 +314,7 @@ const AdminCouponForm = () => {
               type="checkbox"
               checked={formData.isActive}
               onChange={(e) => setFormData({ ...formData, isActive: e.target.checked })}
-              className="hidden"
+              className="sr-only peer"
             />
             <div>
               <p className="text-sm font-medium text-obsidian-100">

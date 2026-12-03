@@ -6,7 +6,7 @@ import {
   Gem, Coins, Palette, Hammer, Sparkles, Diamond, Hexagon,
   Ruler, Scale, Gift, RotateCcw, Users, ArrowRight,
 } from 'lucide-react';
-import { MASTER_CONFIGS, MASTER_ORDER } from '../../../config/masterConfigs';
+import { MASTER_CONFIGS, STORE_LIST_ORDER } from '../../../config/masterConfigs';
 
 const ICON_MAP = {
   Gem, Coins, Palette, Hammer, Sparkles, Diamond, Hexagon,
@@ -34,7 +34,7 @@ const MasterPanelHub = () => {
   };
 
   // Total items across all masters
-  const totalItems = Object.values(stats).reduce(
+  const totalItems = STORE_LIST_ORDER.map((k) => stats[k] || {}).reduce(
     (sum, s) => sum + (s.count || 0),
     0,
   );
@@ -52,13 +52,14 @@ const MasterPanelHub = () => {
         <div>
           <p className="eyebrow mb-3">Configuration</p>
           <h1 className="font-serif text-4xl lg:text-5xl font-bold text-obsidian-50">
-            Master{' '}
-            <span className="text-gradient-gold italic font-normal">Panel</span>
+            Store{' '}
+            <span className="text-gradient-gold italic font-normal">lists</span>
           </h1>
           <p className="text-obsidian-400 mt-2 max-w-2xl">
-            Central control for all catalog attributes — metals, stones, sizes,
-            karigars, and business rules. Changes here flow into products, kits,
-            and pricing automatically.
+            Supporting lists for the catalogue — styles, occasions, certificates,
+            karigars and similar. Metals, purities, stones, making charges and sizes
+            (everything that sets a price) live in the{' '}
+            <Link to="/admin/pricing" className="text-gold-500 underline">Pricing Master</Link>.
           </p>
         </div>
 
@@ -79,7 +80,7 @@ const MasterPanelHub = () => {
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-        {MASTER_ORDER.map((key) => {
+        {STORE_LIST_ORDER.map((key) => {
           const cfg = MASTER_CONFIGS[key];
           const Icon = ICON_MAP[cfg.icon] || Gem;
           const count = stats[key]?.count || 0;

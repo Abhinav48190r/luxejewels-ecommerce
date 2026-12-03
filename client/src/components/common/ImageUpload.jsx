@@ -160,7 +160,7 @@ const ImageUpload = ({
               )}
 
               {/* Hover overlay */}
-              <div className="absolute inset-0 bg-obsidian-900/70 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-2">
+              <div className="absolute inset-0 bg-obsidian-900/70 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 [@media(hover:none)]:opacity-100 [@media(hover:none)]:bg-obsidian-900/40 transition-opacity flex items-center justify-center gap-2">
                 {!img.isPrimary && onSetPrimary && (
                   <button
                     type="button"
@@ -171,6 +171,7 @@ const ImageUpload = ({
                     }}
                     className="p-2 rounded-full bg-gold-400/20 hover:bg-gold-400/40 border border-gold-400/40 text-gold-300 transition-colors"
                     title="Set as primary"
+                    aria-label={`Make image ${idx + 1} the main image`}
                   >
                     <Star size={14} />
                   </button>
@@ -187,6 +188,7 @@ const ImageUpload = ({
                     }}
                     className="p-2 rounded-full bg-ruby-500/20 hover:bg-ruby-500/40 border border-ruby-400/40 text-ruby-300 transition-colors"
                     title="Remove image"
+                    aria-label={`Remove image ${idx + 1}`}
                   >
                     <X size={14} />
                   </button>

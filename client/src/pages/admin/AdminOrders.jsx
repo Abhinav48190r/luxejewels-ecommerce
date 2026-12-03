@@ -1,380 +1,200 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
 import { adminService } from '../../services/adminService';
-import Loader from '../../components/common/Loader';
-import Modal from '../../components/common/Modal';
-import {
-  Search, Eye, Package, ChevronLeft, ChevronRight,
-} from 'lucide-react';
-import toast from 'react-hot-toast';
+import ErrorState from '../../components/common/ErrorState';
+import { inr, formatDate, PAYMENT_STATUS, PAYMENT_METHOD, adminOrderBadge, statusBadgeClass } from '../../utils/format';
+import { Search, Package, ChevronLeft, ChevronRight, ArrowRight } from 'lucide-react';
+
+// tab → API filters (status may be a comma list)
+const TABS = [
+  { key: '', label: 'All orders', q: {} },
+  { key: 'pay', label: 'Awaiting payment', q: { status: 'PENDING', paymentStatus: 'PENDING,FAILED', paymentMethod: 'RAZORPAY' } },
+  { key: 'cod', label: 'New COD', q: { status: 'PENDING', paymentMethod: 'COD' } },
+  { key: 'todo', label: 'To fulfil', q: { status: 'CONFIRMED,PROCESSING,PACKED' } },
+  { key: 'shipped', label: 'Shipped', q: { status: 'SHIPPED' } },
+  { key: 'delivered', label: 'Delivered', q: { status: 'DELIVERED' } },
+  { key: 'refund', label: 'Refund pending', q: { status: 'CANCELLED', paymentStatus: 'PAID' } },
+  { key: 'cancelled', label: 'Cancelled', q: { status: 'CANCELLED,REFUNDED' } },
+];
+const LIMIT = 15;
+
+const Badge = ({ tone, children }) => (
+  <span className={`inline-flex items-center px-2.5 py-1 rounded-full border text-[10px] uppercase tracking-[0.12em] font-semibold whitespace-nowrap ${statusBadgeClass(tone)}`}>{children}</span>
+);
 
 const AdminOrders = () => {
+  const [params, setParams] = useSearchParams();
+  const tab = params.get('tab') || '';
+  const page = Math.max(1, parseInt(params.get('page')) || 1);
+  const q = params.get('q') || '';
+
   const [orders, setOrders] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [search, setSearch] = useState('');
-  const [statusFilter, setStatusFilter] = useState('');
-  const [selectedOrder, setSelectedOrder] = useState(null);
-  const [showModal, setShowModal] = useState(false);
   const [meta, setMeta] = useState({});
-  const [page, setPage] = useState(1);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  const [searchText, setSearchText] = useState(q);
+  const reqId = useRef(0);
 
+  const update = (patch) => {
+    const next = new URLSearchParams(params);
+    Object.entries(patch).forEach(([k, v]) => (v ? next.set(k, String(v)) : next.delete(k)));
+    setParams(next, { replace: true });
+  };
+
+  // debounce typing into the URL (which triggers the search on the server)
   useEffect(() => {
-    loadOrders();
-  }, [statusFilter, page]);
+    if (searchText === q) return undefined;
+    const t = setTimeout(() => update({ q: searchText.trim(), page: '' }), 350);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [searchText]);
 
-  const loadOrders = async () => {
+  const load = async () => {
+    const id = ++reqId.current;
+    setLoading(true);
+    setError('');
     try {
-      setLoading(true);
-      const response = await adminService.getOrders({
-        status: statusFilter || undefined,
-        page,
-        limit: 15,
-      });
-      if (response.success) {
-        setOrders(response.data);
-        setMeta(response.meta || {});
-      }
-    } catch (error) {
-      toast.error('Failed to load orders');
+      const filters = (TABS.find((t) => t.key === tab) || TABS[0]).q;
+      const res = await adminService.getOrders({ ...filters, search: q || undefined, page, limit: LIMIT });
+      if (id !== reqId.current) return; // a newer request is on its way
+      if (res.success) { setOrders(res.data || []); setMeta(res.meta || {}); }
+      else setError(res.message || 'Could not load orders');
+    } catch (e) {
+      if (id === reqId.current) setError(e.response?.data?.message || 'Could not load orders');
     } finally {
-      setLoading(false);
+      if (id === reqId.current) setLoading(false);
     }
   };
 
-  const handleView = (order) => {
-    setSelectedOrder(order);
-    setShowModal(true);
-  };
+  useEffect(() => { load(); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [tab, page, q]);
 
-  const handleUpdateStatus = async (orderId, status) => {
-    try {
-      const response = await adminService.updateOrderStatus(orderId, { status });
-      if (response.success) {
-        toast.success('Status updated');
-        setShowModal(false);
-        loadOrders();
-      }
-    } catch (error) {
-      toast.error('Failed to update');
-    }
-  };
-
-  const handleCancel = async (orderId) => {
-    if (!window.confirm('Cancel this order?')) return;
-    try {
-      const response = await adminService.cancelOrder(orderId);
-      if (response.success) {
-        toast.success('Order cancelled');
-        setShowModal(false);
-        loadOrders();
-      }
-    } catch (error) {
-      toast.error('Failed to cancel');
-    }
-  };
-
-  const getStatusBadge = (status) => {
-    const map = {
-      PENDING: 'badge-gold',
-      CONFIRMED: 'badge-jade',
-      PROCESSING: 'badge-gold',
-      PACKED: 'badge-gold',
-      SHIPPED: 'badge-jade',
-      DELIVERED: 'badge-jade',
-      CANCELLED: 'badge-ruby',
-      REFUNDED: 'badge-gold',
-    };
-    return map[status] || 'badge-gold';
-  };
-
-  const filteredOrders = orders.filter(
-    (o) =>
-      !search ||
-      o.orderNumber.toLowerCase().includes(search.toLowerCase()) ||
-      o.user?.email?.toLowerCase().includes(search.toLowerCase())
-  );
-
-  const statusTabs = [
-    { key: '', label: 'All Orders' },
-    { key: 'PENDING', label: 'Pending' },
-    { key: 'CONFIRMED', label: 'Confirmed' },
-    { key: 'SHIPPED', label: 'Shipped' },
-    { key: 'DELIVERED', label: 'Delivered' },
-    { key: 'CANCELLED', label: 'Cancelled' },
-  ];
+  const totalPages = meta.totalPages || 1;
 
   return (
-    <div className="p-6 lg:p-10 max-w-[1600px] mx-auto">
-      {/* Header */}
-      <div className="mb-10">
+    <div className="p-4 sm:p-6 lg:p-10 max-w-[1600px] mx-auto">
+      <div className="mb-8">
         <p className="eyebrow mb-3">Sales</p>
         <h1 className="font-serif text-4xl lg:text-5xl font-bold text-obsidian-50">
           Ord<span className="text-gradient-gold italic font-normal">ers</span>
         </h1>
         <p className="text-obsidian-400 mt-2 tabular-nums">
-          {meta.total || 0} {meta.total === 1 ? 'order' : 'orders'} total
+          {meta.total ?? 0} {meta.total === 1 ? 'order' : 'orders'}{tab || q ? ' match' : ' in total'}
         </p>
       </div>
 
-      {/* Status tabs */}
-      <div className="flex gap-2 mb-6 overflow-x-auto no-scrollbar pb-1">
-        {statusTabs.map((tab) => (
-          <button
-            key={tab.key}
-            onClick={() => {
-              setStatusFilter(tab.key);
-              setPage(1);
-            }}
-            className={`px-5 py-2.5 text-[10px] uppercase tracking-[0.24em] font-semibold whitespace-nowrap rounded-full border transition-all duration-300 ${
-              statusFilter === tab.key
-                ? 'bg-gold-400/10 text-gold-300 border-gold-400/40 shadow-gold-glow'
-                : 'bg-white/[0.02] text-obsidian-400 border-white/8 hover:text-obsidian-100 hover:border-white/20'
-            }`}
-          >
-            {tab.label}
+      <div className="flex gap-2 mb-5 overflow-x-auto no-scrollbar pb-1" role="tablist" aria-label="Filter orders">
+        {TABS.map((t) => (
+          <button key={t.key} type="button" role="tab" aria-selected={tab === t.key}
+            onClick={() => update({ tab: t.key, page: '' })}
+            className={`px-4 py-2.5 text-[10px] uppercase tracking-[0.2em] font-semibold whitespace-nowrap rounded-full border transition-all duration-300 ${tab === t.key ? 'bg-gold-400/15 text-gold-600 border-gold-400/50' : 'text-obsidian-400 border-obsidian-700/40 hover:text-obsidian-100 hover:border-obsidian-600/60'}`}>
+            {t.label}
           </button>
         ))}
       </div>
 
-      {/* Search */}
-      <div className="glass-panel p-5 mb-6">
+      <div className="glass-panel p-4 sm:p-5 mb-6">
+        <label htmlFor="order-search" className="sr-only">Search orders</label>
         <div className="relative">
-          <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-obsidian-500" size={16} />
-          <input
-            type="text"
-            placeholder="Search by order number or email..."
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            className="input-glass pl-11"
-          />
+          <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-obsidian-500" size={16} aria-hidden="true" />
+          <input id="order-search" type="search" value={searchText} onChange={(e) => setSearchText(e.target.value)}
+            placeholder="Order number, customer name, email, phone or tracking number"
+            className="input-glass pl-11" />
         </div>
       </div>
 
-      {/* Orders table */}
-      {loading ? (
-        <div className="flex justify-center items-center py-20 glass-panel">
-          <Loader size="lg" />
+      {error ? (
+        <ErrorState title="Couldn't load orders" message={error} onRetry={load} />
+      ) : loading && orders.length === 0 ? (
+        <div className="glass-panel divide-y divide-white/5" aria-busy="true">
+          {[0, 1, 2, 3, 4].map((i) => <div key={i} className="h-16 animate-pulse bg-white/[0.02]" />)}
         </div>
-      ) : filteredOrders.length === 0 ? (
-        <div className="glass-panel p-16 text-center">
-          <div className="relative mb-6 inline-block">
-            <div className="absolute inset-0 rounded-full bg-gold-400/20 blur-2xl" />
-            <div className="relative w-20 h-20 rounded-full bg-gradient-to-br from-gold-500/15 to-gold-700/5 border border-gold-400/25 flex items-center justify-center shadow-gold-glow">
-              <Package size={32} className="text-gold-400" strokeWidth={1.5} />
-            </div>
-          </div>
-          <h2 className="font-serif text-2xl text-obsidian-50 mb-3">No orders found</h2>
-          <p className="text-obsidian-400">Orders will appear here as customers shop.</p>
+      ) : orders.length === 0 ? (
+        <div className="glass-panel p-12 sm:p-16 text-center">
+          <Package size={32} className="text-gold-400 mx-auto mb-4" strokeWidth={1.5} />
+          <h2 className="font-serif text-2xl text-obsidian-50 mb-2">No orders found</h2>
+          <p className="text-obsidian-400">{q ? `Nothing matches “${q}”.` : 'Orders will appear here as customers shop.'}</p>
         </div>
       ) : (
-        <div className="glass-panel overflow-hidden">
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[1000px]">
+        <div className={`glass-panel overflow-hidden transition-opacity ${loading ? 'opacity-60' : ''}`}>
+          {/* desktop table */}
+          <div className="hidden md:block overflow-x-auto">
+            <table className="w-full">
               <thead>
-                <tr className="border-b border-white/5">
-                  <th className="text-left px-5 py-4 text-[10px] font-semibold uppercase tracking-[0.24em] text-gold-400/80">Order</th>
-                  <th className="text-left px-5 py-4 text-[10px] font-semibold uppercase tracking-[0.24em] text-gold-400/80">Customer</th>
-                  <th className="text-left px-5 py-4 text-[10px] font-semibold uppercase tracking-[0.24em] text-gold-400/80">Total</th>
-                  <th className="text-left px-5 py-4 text-[10px] font-semibold uppercase tracking-[0.24em] text-gold-400/80">Status</th>
-                  <th className="text-left px-5 py-4 text-[10px] font-semibold uppercase tracking-[0.24em] text-gold-400/80">Payment</th>
-                  <th className="text-left px-5 py-4 text-[10px] font-semibold uppercase tracking-[0.24em] text-gold-400/80">Date</th>
-                  <th className="text-right px-5 py-4 text-[10px] font-semibold uppercase tracking-[0.24em] text-gold-400/80">Actions</th>
+                <tr className="border-b border-white/5 text-left text-[10px] font-semibold uppercase tracking-[0.2em] text-gold-500">
+                  <th scope="col" className="px-5 py-4">Order</th>
+                  <th scope="col" className="px-5 py-4">Customer</th>
+                  <th scope="col" className="px-5 py-4">Total</th>
+                  <th scope="col" className="px-5 py-4">Status</th>
+                  <th scope="col" className="px-5 py-4">Payment</th>
+                  <th scope="col" className="px-5 py-4">Date</th>
+                  <th scope="col" className="px-5 py-4"><span className="sr-only">Open</span></th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-white/5">
-                {filteredOrders.map((order) => (
-                  <tr key={order.id} className="hover:bg-white/[0.02] transition-colors">
-                    <td className="px-5 py-4">
-                      <p className="font-mono text-xs text-obsidian-100">{order.orderNumber}</p>
-                      <p className="text-[10px] text-obsidian-500 mt-1 tabular-nums">
-                        {order.orderItems?.length || 0} items
-                      </p>
-                    </td>
-                    <td className="px-5 py-4">
-                      <p className="text-sm font-medium text-obsidian-100">{order.user?.name}</p>
-                      <p className="text-xs text-obsidian-500">{order.user?.email}</p>
-                    </td>
-                    <td className="px-5 py-4">
-                      <p className="font-serif text-base text-gradient-gold tabular-nums">
-                        ₹{parseFloat(order.total).toLocaleString('en-IN')}
-                      </p>
-                    </td>
-                    <td className="px-5 py-4">
-                      <span className={getStatusBadge(order.status)}>
-                        {order.status}
-                      </span>
-                    </td>
-                    <td className="px-5 py-4">
-                      <span
-                        className={
-                          order.paymentStatus === 'PAID' ? 'badge-jade' : 'badge-gold'
-                        }
-                      >
-                        {order.paymentStatus}
-                      </span>
-                    </td>
-                    <td className="px-5 py-4 text-xs text-obsidian-400 tabular-nums">
-                      {new Date(order.createdAt).toLocaleDateString('en-IN', {
-                        day: 'numeric',
-                        month: 'short',
-                        year: 'numeric',
-                      })}
-                    </td>
-                    <td className="px-5 py-4 text-right">
-                      <button
-                        onClick={() => handleView(order)}
-                        className="p-2 rounded-lg text-obsidian-400 hover:text-gold-300 hover:bg-gold-400/10 transition-colors"
-                        title="View"
-                      >
-                        <Eye size={15} />
-                      </button>
-                    </td>
-                  </tr>
-                ))}
+                {orders.map((o) => {
+                  const b = adminOrderBadge(o);
+                  return (
+                    <tr key={o.id} className="relative hover:bg-white/[0.03] transition-colors">
+                      <td className="px-5 py-4">
+                        <Link to={`/admin/orders/${o.id}`} className="font-mono text-xs text-obsidian-50 hover:text-gold-500 after:absolute after:inset-0 after:content-['']">{o.orderNumber}</Link>
+                        <p className="text-[11px] text-obsidian-400 mt-1 tabular-nums">{o.orderItems?.length || 0} {o.orderItems?.length === 1 ? 'item' : 'items'}</p>
+                      </td>
+                      <td className="px-5 py-4">
+                        <p className="text-sm font-medium text-obsidian-100">{o.user?.name || '—'}</p>
+                        <p className="text-xs text-obsidian-400">{o.user?.email}</p>
+                      </td>
+                      <td className="px-5 py-4 font-serif text-base text-gradient-gold tabular-nums whitespace-nowrap">{inr(o.total)}</td>
+                      <td className="px-5 py-4"><Badge tone={b.tone}>{b.label}</Badge></td>
+                      <td className="px-5 py-4">
+                        <p className={`text-xs font-medium ${o.paymentStatus === 'PAID' ? 'text-jade-400' : 'text-obsidian-200'}`}>{PAYMENT_STATUS[o.paymentStatus] || o.paymentStatus}</p>
+                        <p className="text-[11px] text-obsidian-400">{PAYMENT_METHOD[o.paymentMethod] || o.paymentMethod || '—'}</p>
+                      </td>
+                      <td className="px-5 py-4 text-xs text-obsidian-400 tabular-nums whitespace-nowrap">{formatDate(o.createdAt)}</td>
+                      <td className="px-5 py-4 text-right"><ArrowRight size={14} className="inline text-obsidian-500" aria-hidden="true" /></td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>
 
-          {meta.totalPages > 1 && (
-            <div className="flex items-center justify-between px-5 py-4 border-t border-white/5">
-              <p className="text-xs text-obsidian-400 tabular-nums">
-                Page {page} of {meta.totalPages}
-              </p>
+          {/* mobile cards */}
+          <ul className="md:hidden divide-y divide-white/5">
+            {orders.map((o) => {
+              const b = adminOrderBadge(o);
+              return (
+                <li key={o.id}>
+                  <Link to={`/admin/orders/${o.id}`} className="block p-4 hover:bg-white/[0.03]">
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="min-w-0">
+                        <p className="font-mono text-xs text-obsidian-50">{o.orderNumber}</p>
+                        <p className="text-sm text-obsidian-200 truncate mt-0.5">{o.user?.name || o.user?.email}</p>
+                      </div>
+                      <Badge tone={b.tone}>{b.label}</Badge>
+                    </div>
+                    <div className="flex items-center justify-between mt-2 text-xs">
+                      <span className="text-obsidian-400">{formatDate(o.createdAt)} · {PAYMENT_STATUS[o.paymentStatus] || o.paymentStatus}</span>
+                      <span className="font-serif text-base text-gradient-gold tabular-nums">{inr(o.total)}</span>
+                    </div>
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+
+          {totalPages > 1 && (
+            <nav className="flex items-center justify-between px-5 py-4 border-t border-white/5" aria-label="Pages">
+              <p className="text-xs text-obsidian-400 tabular-nums">Page {page} of {totalPages}</p>
               <div className="flex items-center gap-2">
-                <button
-                  onClick={() => setPage((p) => Math.max(1, p - 1))}
-                  disabled={page === 1}
-                  className="p-2 rounded-lg border border-white/10 hover:bg-white/5 text-obsidian-200 transition-colors disabled:opacity-30"
-                >
-                  <ChevronLeft size={14} />
-                </button>
-                <button
-                  onClick={() => setPage((p) => Math.min(meta.totalPages, p + 1))}
-                  disabled={page === meta.totalPages}
-                  className="p-2 rounded-lg border border-white/10 hover:bg-white/5 text-obsidian-200 transition-colors disabled:opacity-30"
-                >
-                  <ChevronRight size={14} />
-                </button>
+                <button type="button" aria-label="Previous page" onClick={() => update({ page: page - 1 > 1 ? page - 1 : '' })} disabled={page <= 1}
+                  className="p-2.5 rounded-lg border border-white/10 hover:bg-white/5 text-obsidian-200 disabled:opacity-30"><ChevronLeft size={14} /></button>
+                <button type="button" aria-label="Next page" onClick={() => update({ page: page + 1 })} disabled={page >= totalPages}
+                  className="p-2.5 rounded-lg border border-white/10 hover:bg-white/5 text-obsidian-200 disabled:opacity-30"><ChevronRight size={14} /></button>
               </div>
-            </div>
+            </nav>
           )}
         </div>
       )}
-
-      {/* Order detail modal */}
-      <Modal
-        isOpen={showModal}
-        onClose={() => setShowModal(false)}
-        title={selectedOrder ? `Order ${selectedOrder.orderNumber}` : 'Order'}
-        size="lg"
-      >
-        {selectedOrder && (
-          <div className="space-y-6">
-            {/* Customer */}
-            <div className="glass-card p-5">
-              <p className="text-[10px] uppercase tracking-[0.24em] text-gold-400/80 mb-3">
-                Customer
-              </p>
-              <p className="font-medium text-obsidian-50">{selectedOrder.user?.name}</p>
-              <p className="text-sm text-obsidian-400 mt-0.5">{selectedOrder.user?.email}</p>
-            </div>
-
-            {/* Items */}
-            <div>
-              <p className="text-[10px] uppercase tracking-[0.24em] text-gold-400/80 mb-3">
-                Items ({selectedOrder.orderItems?.length || 0})
-              </p>
-              <div className="space-y-2">
-                {selectedOrder.orderItems?.map((item) => (
-                  <div
-                    key={item.id}
-                    className="flex justify-between items-center p-3 rounded-xl bg-white/[0.02] border border-white/5"
-                  >
-                    <div>
-                      <p className="text-sm font-medium text-obsidian-100">{item.productName}</p>
-                      <p className="text-xs text-obsidian-500 mt-0.5 tabular-nums">
-                        Qty {item.quantity}
-                      </p>
-                    </div>
-                    <p className="font-serif text-gradient-gold tabular-nums">
-                      ₹{(parseFloat(item.price) * item.quantity).toLocaleString('en-IN')}
-                    </p>
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            {/* Totals */}
-            <div className="glass-card p-5 space-y-2 text-sm">
-              <div className="flex justify-between">
-                <span className="text-obsidian-400">Subtotal</span>
-                <span className="text-obsidian-100 tabular-nums">
-                  ₹{parseFloat(selectedOrder.subtotal).toFixed(2)}
-                </span>
-              </div>
-              {parseFloat(selectedOrder.makingCharges || 0) > 0 && (
-                <div className="flex justify-between">
-                  <span className="text-obsidian-400">Making Charges</span>
-                  <span className="text-obsidian-100 tabular-nums">
-                    ₹{parseFloat(selectedOrder.makingCharges).toFixed(2)}
-                  </span>
-                </div>
-              )}
-              {parseFloat(selectedOrder.discount) > 0 && (
-                <div className="flex justify-between text-jade-400">
-                  <span>Discount</span>
-                  <span className="tabular-nums">
-                    −₹{parseFloat(selectedOrder.discount).toFixed(2)}
-                  </span>
-                </div>
-              )}
-              <div className="flex justify-between">
-                <span className="text-obsidian-400">Tax</span>
-                <span className="text-obsidian-100 tabular-nums">
-                  ₹{parseFloat(selectedOrder.tax).toFixed(2)}
-                </span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-obsidian-400">Shipping</span>
-                <span className="text-obsidian-100 tabular-nums">
-                  ₹{parseFloat(selectedOrder.shippingFee).toFixed(2)}
-                </span>
-              </div>
-              <div className="flex justify-between pt-3 mt-3 border-t border-white/5 font-serif text-lg">
-                <span className="text-obsidian-50">Total</span>
-                <span className="text-gradient-gold font-bold tabular-nums">
-                  ₹{parseFloat(selectedOrder.total).toFixed(2)}
-                </span>
-              </div>
-            </div>
-
-            {/* Actions */}
-            <div className="flex flex-wrap gap-3 pt-4 border-t border-white/5">
-              <div className="flex-1 min-w-[200px]">
-                <label className="block text-[10px] font-semibold uppercase tracking-[0.24em] text-gold-400/80 mb-2">
-                  Update Status
-                </label>
-                <select
-                  value={selectedOrder.status}
-                  onChange={(e) => handleUpdateStatus(selectedOrder.id, e.target.value)}
-                  className="input-glass cursor-pointer"
-                >
-                  {['PENDING', 'CONFIRMED', 'PROCESSING', 'PACKED', 'SHIPPED', 'DELIVERED'].map((s) => (
-                    <option key={s} className="bg-obsidian-800">{s}</option>
-                  ))}
-                </select>
-              </div>
-              <div className="flex items-end">
-                <button
-                  onClick={() => handleCancel(selectedOrder.id)}
-                  className="px-5 py-3 text-[10px] uppercase tracking-[0.2em] font-semibold text-ruby-400 hover:bg-ruby-500/10 rounded-full border border-ruby-400/30 hover:border-ruby-400/60 transition-all"
-                >
-                  Cancel Order
-                </button>
-              </div>
-            </div>
-          </div>
-        )}
-      </Modal>
     </div>
   );
 };
