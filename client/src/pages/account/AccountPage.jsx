@@ -95,7 +95,7 @@ const AccountPage = () => {
           <p className="eyebrow mb-3">Your Account</p>
           <h1 className="font-serif text-5xl md:text-6xl font-bold text-obsidian-50">
             {profile?.name?.split(' ')[0] || 'Welcome'}
-            <span className="text-gradient-gold italic font-normal">.</span>
+            <span className="text-gradient-gold">.</span>
           </h1>
         </div>
 
@@ -168,7 +168,7 @@ const AccountPage = () => {
                   <p className="font-serif text-3xl text-gradient-gold mb-1 tabular-nums group-hover:scale-105 transition-transform origin-left">
                     {stat.value}
                   </p>
-                  <p className="text-[10px] uppercase tracking-[0.24em] text-obsidian-400">
+                  <p className="text-xs uppercase tracking-[0.24em] text-obsidian-400">
                     {stat.label}
                   </p>
                 </Link>
@@ -182,7 +182,7 @@ const AccountPage = () => {
               <div className="flex items-start justify-between mb-8 flex-wrap gap-4">
                 <div>
                   <h2 className="font-serif text-2xl text-obsidian-50">
-                    Profile <span className="text-gradient-gold italic font-normal">Details</span>
+                    Profile <span className="text-gradient-gold">Details</span>
                   </h2>
                   <p className="text-sm text-obsidian-400 mt-1">
                     Manage your personal information
@@ -191,7 +191,7 @@ const AccountPage = () => {
                 {!editing && (
                   <button
                     onClick={() => setEditing(true)}
-                    className="inline-flex items-center gap-2 text-[10px] uppercase tracking-[0.24em] font-semibold text-gold-500 hover:text-gold-400 transition-colors"
+                    className="inline-flex items-center gap-2 text-xs uppercase tracking-[0.24em] font-semibold text-gold-500 hover:text-gold-400 transition-colors"
                   >
                     <Edit3 size={12} />
                     Edit
@@ -202,7 +202,7 @@ const AccountPage = () => {
               {editing ? (
                 <form onSubmit={handleSave} className="space-y-6">
                   <div>
-                    <label className="block text-[10px] font-semibold uppercase tracking-[0.24em] text-gold-500/80 mb-2">
+                    <label className="block text-xs font-semibold uppercase tracking-[0.24em] text-gold-500/80 mb-2">
                       Full Name
                     </label>
                     <input
@@ -215,7 +215,7 @@ const AccountPage = () => {
                   </div>
 
                   <div>
-                    <label className="block text-[10px] font-semibold uppercase tracking-[0.24em] text-gold-500/80 mb-2">
+                    <label className="block text-xs font-semibold uppercase tracking-[0.24em] text-gold-500/80 mb-2">
                       Phone Number
                     </label>
                     <input
@@ -228,7 +228,7 @@ const AccountPage = () => {
                   </div>
 
                   <div>
-                    <label className="block text-[10px] font-semibold uppercase tracking-[0.24em] text-gold-500/80 mb-2">
+                    <label className="block text-xs font-semibold uppercase tracking-[0.24em] text-gold-500/80 mb-2">
                       Email Address
                     </label>
                     <input
@@ -288,7 +288,7 @@ const InfoRow = ({ icon: Icon, label, value }) => (
       <Icon size={16} className="text-gold-400" strokeWidth={1.75} />
     </div>
     <div className="flex-1">
-      <p className="text-[10px] uppercase tracking-[0.24em] text-gold-500/80 mb-1.5">
+      <p className="text-xs uppercase tracking-[0.24em] text-gold-500/80 mb-1.5">
         {label}
       </p>
       <p className="text-obsidian-100">{value}</p>

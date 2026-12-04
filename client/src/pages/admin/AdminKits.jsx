@@ -102,7 +102,7 @@ const AdminKits = () => {
           <p className="eyebrow mb-3">Catalog</p>
           <h1 className="font-serif text-4xl lg:text-5xl font-bold text-obsidian-50">
             Jewellery{' '}
-            <span className="text-gradient-gold italic font-normal">Sets</span>
+            <span className="text-gradient-gold">Sets</span>
           </h1>
           <p className="text-obsidian-400 mt-2 tabular-nums">
             {meta.total || 0} {meta.total === 1 ? 'set' : 'sets'} · hathphool, bridal sets, couple bands and more
@@ -204,22 +204,22 @@ const AdminKits = () => {
             <table className="w-full min-w-[1000px]">
               <thead>
                 <tr className="border-b border-obsidian-700/30">
-                  <th className="text-left px-5 py-4 text-[10px] font-semibold uppercase tracking-[0.24em] text-gold-500/80">
+                  <th className="text-left px-5 py-4 text-xs font-semibold uppercase tracking-[0.24em] text-gold-500/80">
                     Kit
                   </th>
-                  <th className="text-left px-5 py-4 text-[10px] font-semibold uppercase tracking-[0.24em] text-gold-500/80">
+                  <th className="text-left px-5 py-4 text-xs font-semibold uppercase tracking-[0.24em] text-gold-500/80">
                     Type
                   </th>
-                  <th className="text-left px-5 py-4 text-[10px] font-semibold uppercase tracking-[0.24em] text-gold-500/80">
+                  <th className="text-left px-5 py-4 text-xs font-semibold uppercase tracking-[0.24em] text-gold-500/80">
                     Components
                   </th>
-                  <th className="text-left px-5 py-4 text-[10px] font-semibold uppercase tracking-[0.24em] text-gold-500/80">
+                  <th className="text-left px-5 py-4 text-xs font-semibold uppercase tracking-[0.24em] text-gold-500/80">
                     Price
                   </th>
-                  <th className="text-left px-5 py-4 text-[10px] font-semibold uppercase tracking-[0.24em] text-gold-500/80">
+                  <th className="text-left px-5 py-4 text-xs font-semibold uppercase tracking-[0.24em] text-gold-500/80">
                     Status
                   </th>
-                  <th className="text-right px-5 py-4 text-[10px] font-semibold uppercase tracking-[0.24em] text-gold-500/80">
+                  <th className="text-right px-5 py-4 text-xs font-semibold uppercase tracking-[0.24em] text-gold-500/80">
                     Actions
                   </th>
                 </tr>
@@ -255,18 +255,18 @@ const AdminKits = () => {
                             <p className="font-medium text-obsidian-100 text-sm truncate max-w-[240px]">
                               {kit.name}
                             </p>
-                            <p className="text-[10px] font-mono text-obsidian-500 mt-0.5">
+                            <p className="text-xs font-mono text-obsidian-500 mt-0.5">
                               {kit.slug}
                             </p>
                           </div>
                         </div>
                       </td>
                       <td className="px-5 py-4">
-                        <span className="badge-gold text-[9px]">
+                        <span className="badge-gold text-xs">
                           {KIT_TYPE_LABELS[kit.kitType] || kit.kitType}
                         </span>
                         {kit.ringCount && (
-                          <p className="text-[10px] text-obsidian-400 mt-1">
+                          <p className="text-xs text-obsidian-400 mt-1">
                             {kit.ringCount} ring{kit.ringCount > 1 ? 's' : ''}
                           </p>
                         )}
@@ -282,7 +282,7 @@ const AdminKits = () => {
                             {inr(Math.round(displayPrice))}
                           </p>
                         </div>
-                        <p className="text-[10px] text-obsidian-400 mt-0.5">from · live price</p>
+                        <p className="text-xs text-obsidian-400 mt-0.5">from · live price</p>
                       </td>
                       <td className="px-5 py-4">
                         <button

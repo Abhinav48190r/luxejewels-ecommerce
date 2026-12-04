@@ -120,7 +120,7 @@ const AdminShipping = () => {
         <div>
           <p className="eyebrow mb-3">Fulfillment</p>
           <h1 className="font-serif text-4xl lg:text-5xl font-bold text-obsidian-50">
-            Ship<span className="text-gradient-gold italic font-normal">ping</span>
+            Shipping
           </h1>
           <p className="text-obsidian-400 mt-2">Track and manage order shipments</p>
         </div>
@@ -142,7 +142,7 @@ const AdminShipping = () => {
           <button
             key={tab.key}
             onClick={() => setFilter(tab.key)}
-            className={`inline-flex items-center gap-2 px-5 py-2.5 text-[10px] uppercase tracking-[0.24em] font-semibold whitespace-nowrap rounded-full border transition-all duration-300 ${
+            className={`inline-flex items-center gap-2 px-5 py-2.5 text-xs uppercase tracking-[0.24em] font-semibold whitespace-nowrap rounded-full border transition-all duration-300 ${
               filter === tab.key
                 ? 'bg-gold-400/10 text-gold-300 border-gold-400/40 shadow-gold-glow'
                 : 'bg-white/[0.02] text-obsidian-400 border-white/8 hover:text-obsidian-100 hover:border-white/20'
@@ -230,7 +230,7 @@ const AdminShipping = () => {
                         </p>
                       )}
                       {order.trackingNumber && (
-                        <p className="text-[10px] font-mono text-gold-400/80 mt-2">
+                        <p className="text-xs font-mono text-gold-400/80 mt-2">
                           Tracking: {order.trackingNumber}
                         </p>
                       )}
@@ -281,7 +281,7 @@ const AdminShipping = () => {
             </div>
 
             <div>
-              <label className="block text-[10px] font-semibold uppercase tracking-[0.24em] text-gold-400/80 mb-2">
+              <label className="block text-xs font-semibold uppercase tracking-[0.24em] text-gold-400/80 mb-2">
                 Tracking Number *
               </label>
               <input
@@ -294,7 +294,7 @@ const AdminShipping = () => {
             </div>
 
             <div>
-              <label className="block text-[10px] font-semibold uppercase tracking-[0.24em] text-gold-400/80 mb-2">
+              <label className="block text-xs font-semibold uppercase tracking-[0.24em] text-gold-400/80 mb-2">
                 Courier Company
               </label>
               <input
@@ -309,7 +309,7 @@ const AdminShipping = () => {
             </div>
 
             <div>
-              <label className="block text-[10px] font-semibold uppercase tracking-[0.24em] text-gold-400/80 mb-2">
+              <label className="block text-xs font-semibold uppercase tracking-[0.24em] text-gold-400/80 mb-2">
                 Estimated Delivery (days)
               </label>
               <input

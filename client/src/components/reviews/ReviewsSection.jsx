@@ -89,7 +89,7 @@ const ReviewsSection = ({ productId }) => {
       {/* Header */}
       <div className="flex justify-between items-center mb-8 gap-4 flex-wrap">
         <h2 className="font-serif text-3xl md:text-4xl font-bold text-obsidian-50">
-          Customer <span className="text-gradient-gold italic font-normal">Reviews</span>
+          Customer <span className="text-gradient-gold">Reviews</span>
         </h2>
         <button
           onClick={() => setShowReviewForm(!showReviewForm)}
@@ -139,12 +139,12 @@ const ReviewsSection = ({ productId }) => {
           <div className="absolute top-0 left-0 right-0 h-px hidden" />
 
           <h3 className="font-serif text-xl text-obsidian-50 mb-6">
-            Write Your <span className="text-gradient-gold italic font-normal">Review</span>
+            Write Your <span className="text-gradient-gold">Review</span>
           </h3>
 
           <div className="space-y-6">
             <div>
-              <label className="block text-[10px] font-semibold uppercase tracking-[0.24em] text-gold-400/80 mb-3">
+              <label className="block text-xs font-semibold uppercase tracking-[0.24em] text-gold-400/80 mb-3">
                 Rating
               </label>
               <div className="flex gap-2">
@@ -169,7 +169,7 @@ const ReviewsSection = ({ productId }) => {
             </div>
 
             <div>
-              <label className="block text-[10px] font-semibold uppercase tracking-[0.24em] text-gold-400/80 mb-2">
+              <label className="block text-xs font-semibold uppercase tracking-[0.24em] text-gold-400/80 mb-2">
                 Title
               </label>
               <input
@@ -182,7 +182,7 @@ const ReviewsSection = ({ productId }) => {
             </div>
 
             <div>
-              <label className="block text-[10px] font-semibold uppercase tracking-[0.24em] text-gold-400/80 mb-2">
+              <label className="block text-xs font-semibold uppercase tracking-[0.24em] text-gold-400/80 mb-2">
                 Your Review
               </label>
               <textarea

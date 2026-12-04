@@ -163,11 +163,28 @@ class AuthService {
     if (updateData.phone !== undefined) {
       data.phone = updateData.phone?.trim() || null;
     }
+    let emailChanged = false;
     if (updateData.email) {
-      data.email = updateData.email.toLowerCase().trim();
+      const email = updateData.email.toLowerCase().trim();
+      const current = await prisma.user.findUnique({ where: { id: userId } });
+      if (!current) throw new Error("User not found");
+      if (email !== current.email) {
+        // Changing the login email needs the current password, and the new
+        // address must not belong to another account.
+        if (!updateData.currentPassword) {
+          throw new Error("Current password is required to change your email");
+        }
+        const ok = await comparePassword(updateData.currentPassword, current.password);
+        if (!ok) throw new Error("Current password is incorrect");
+        const taken = await prisma.user.findUnique({ where: { email } });
+        if (taken) throw new Error("An account with this email already exists");
+        data.email = email;
+        data.passwordChangedAt = new Date(); // sign out other sessions
+        emailChanged = true;
+      }
     }
 
-    return await prisma.user.update({
+    const user = await prisma.user.update({
       where: { id: userId },
       data,
       select: {
@@ -179,6 +196,9 @@ class AuthService {
         updatedAt: true,
       },
     });
+    // Other sessions were signed out; hand this one a fresh token.
+    if (emailChanged) user.token = generateToken({ userId: user.id, role: user.role });
+    return user;
   }
 
   // ============================================
@@ -197,10 +217,12 @@ class AuthService {
     const hashedPassword = await hashPassword(newPassword);
     await prisma.user.update({
       where: { id: userId },
-      data: { password: hashedPassword },
+      // passwordChangedAt invalidates every token issued before now
+      data: { password: hashedPassword, passwordChangedAt: new Date() },
     });
 
-    return { message: "Password updated successfully" };
+    const token = generateToken({ userId: user.id, role: user.role });
+    return { message: "Password updated successfully", token };
   }
 
   // ============================================

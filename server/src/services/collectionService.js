@@ -1,16 +1,29 @@
 import prisma from "../config/database.js";
 import { generateSlug, generateUniqueSlug } from "../utils/slug.js";
+import { cache } from "../utils/cache.js";
 
 class CollectionService {
+  // Public list: only collections that have at least one live piece or set,
+  // so shoppers never open an empty collection.
   async getAllCollections() {
-    return await prisma.collection.findMany({
-      where: { isActive: true },
+    const hit = cache.get("collections:all");
+    if (hit) return hit;
+    const rows = await prisma.collection.findMany({
+      where: {
+        isActive: true,
+        OR: [
+          { products: { some: { product: { isActive: true } } } },
+          { kits: { some: { kit: { isActive: true } } } },
+        ],
+      },
       include: {
         _count: {
           select: { products: true },
         },
       },
     });
+    cache.set("collections:all", rows, 120);
+    return rows;
   }
 
   async getCollectionBySlug(slug) {

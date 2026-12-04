@@ -81,7 +81,7 @@ const ImageUpload = ({
   return (
     <div className="space-y-4">
       {label && (
-        <label className="block text-[10px] font-semibold uppercase tracking-[0.24em] text-gold-500/80">
+        <label className="block text-xs font-semibold uppercase tracking-[0.24em] text-gold-500/80">
           {label}
         </label>
       )}
@@ -153,7 +153,7 @@ const ImageUpload = ({
 
               {/* Primary badge */}
               {img.isPrimary && (
-                <div className="absolute top-2 left-2 flex items-center gap-1 px-2 py-1 rounded-full bg-gold-400 text-obsidian-900 text-[9px] font-bold uppercase tracking-[0.15em]">
+                <div className="absolute top-2 left-2 flex items-center gap-1 px-2 py-1 rounded-full bg-gold-400 text-obsidian-900 text-xs font-bold uppercase tracking-[0.15em]">
                   <Star size={8} fill="currentColor" />
                   Primary
                 </div>

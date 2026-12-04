@@ -121,7 +121,7 @@ const AdminBannerForm = () => {
         <div>
           <Link
             to="/admin/banners"
-            className="group inline-flex items-center gap-2 text-[10px] uppercase tracking-[0.24em] font-semibold text-obsidian-400 hover:text-gold-500 transition-colors mb-4"
+            className="group inline-flex items-center gap-2 min-h-[44px] text-xs uppercase tracking-[0.24em] font-semibold text-obsidian-400 hover:text-gold-500 transition-colors mb-4"
           >
             <ArrowLeft size={12} className="group-hover:-translate-x-1 transition-transform" />
             Back to Banners
@@ -129,7 +129,7 @@ const AdminBannerForm = () => {
           <p className="eyebrow mb-3">Catalog</p>
           <h1 className="font-serif text-4xl lg:text-5xl font-bold text-obsidian-50">
             {isEdit ? 'Edit ' : 'New '}
-            <span className="text-gradient-gold italic font-normal">Banner</span>
+            <span className="text-gradient-gold">Banner</span>
           </h1>
           <p className="text-obsidian-400 mt-2">
             {isEdit ? 'Update banner details' : 'Add a promotional banner to the storefront'}
@@ -147,7 +147,7 @@ const AdminBannerForm = () => {
           <div className="absolute top-0 left-0 right-0 h-px hidden" />
 
           <h2 className="font-serif text-xl text-obsidian-50 mb-6">
-            Banner <span className="text-gradient-gold italic font-normal">Image</span> *
+            Banner <span className="text-gradient-gold">Image</span> *
           </h2>
 
           <ImageUpload
@@ -170,12 +170,12 @@ const AdminBannerForm = () => {
           <div className="absolute top-0 left-0 right-0 h-px hidden" />
 
           <h2 className="font-serif text-xl text-obsidian-50 mb-6">
-            <span className="text-gradient-gold italic font-normal">Placement</span>
+            <span className="text-gradient-gold">Placement</span>
           </h2>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-5">
             <div>
-              <label className="block text-[10px] font-semibold uppercase tracking-[0.24em] text-gold-500/80 mb-2">
+              <label className="block text-xs font-semibold uppercase tracking-[0.24em] text-gold-500/80 mb-2">
                 Position *
               </label>
               <select
@@ -192,7 +192,7 @@ const AdminBannerForm = () => {
             </div>
 
             <div>
-              <label className="block text-[10px] font-semibold uppercase tracking-[0.24em] text-gold-500/80 mb-2">
+              <label className="block text-xs font-semibold uppercase tracking-[0.24em] text-gold-500/80 mb-2">
                 Sort Order
               </label>
               <input
@@ -211,12 +211,12 @@ const AdminBannerForm = () => {
           <div className="absolute top-0 left-0 right-0 h-px hidden" />
 
           <h2 className="font-serif text-xl text-obsidian-50 mb-6">
-            Banner <span className="text-gradient-gold italic font-normal">Content</span>
+            Banner <span className="text-gradient-gold">Content</span>
           </h2>
 
           <div className="space-y-5">
             <div>
-              <label className="block text-[10px] font-semibold uppercase tracking-[0.24em] text-gold-500/80 mb-2">
+              <label className="block text-xs font-semibold uppercase tracking-[0.24em] text-gold-500/80 mb-2">
                 Title
               </label>
               <input
@@ -229,7 +229,7 @@ const AdminBannerForm = () => {
             </div>
 
             <div>
-              <label className="block text-[10px] font-semibold uppercase tracking-[0.24em] text-gold-500/80 mb-2">
+              <label className="block text-xs font-semibold uppercase tracking-[0.24em] text-gold-500/80 mb-2">
                 Subtitle
               </label>
               <input
@@ -242,10 +242,11 @@ const AdminBannerForm = () => {
             </div>
 
             <div>
-              <label className="block text-[10px] font-semibold uppercase tracking-[0.24em] text-gold-500/80 mb-2">
+              <label className="block text-xs font-semibold uppercase tracking-[0.24em] text-gold-500/80 mb-2">
                 Description
               </label>
               <textarea
+                aria-label="Banner description"
                 value={formData.description}
                 onChange={(e) => setFormData({ ...formData, description: e.target.value })}
                 rows={3}
@@ -255,7 +256,7 @@ const AdminBannerForm = () => {
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-5">
               <div>
-                <label className="block text-[10px] font-semibold uppercase tracking-[0.24em] text-gold-500/80 mb-2">
+                <label className="block text-xs font-semibold uppercase tracking-[0.24em] text-gold-500/80 mb-2">
                   Link URL
                 </label>
                 <input
@@ -268,7 +269,7 @@ const AdminBannerForm = () => {
               </div>
 
               <div>
-                <label className="block text-[10px] font-semibold uppercase tracking-[0.24em] text-gold-500/80 mb-2">
+                <label className="block text-xs font-semibold uppercase tracking-[0.24em] text-gold-500/80 mb-2">
                   Button Text
                 </label>
                 <input

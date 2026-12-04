@@ -23,11 +23,14 @@ export const authService = {
 
   updateProfile: async (data) => {
     const response = await api.put("/auth/profile", data);
+    // Email change signs out other sessions and returns a fresh token for this one
+    if (response.data?.data?.token) localStorage.setItem("token", response.data.data.token);
     return response.data;
   },
 
   changePassword: async (data) => {
     const response = await api.put("/auth/change-password", data);
+    if (response.data?.data?.token) localStorage.setItem("token", response.data.data.token);
     return response.data;
   },
 

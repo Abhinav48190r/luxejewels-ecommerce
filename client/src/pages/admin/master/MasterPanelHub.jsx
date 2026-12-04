@@ -53,7 +53,7 @@ const MasterPanelHub = () => {
           <p className="eyebrow mb-3">Configuration</p>
           <h1 className="font-serif text-4xl lg:text-5xl font-bold text-obsidian-50">
             Store{' '}
-            <span className="text-gradient-gold italic font-normal">lists</span>
+            <span className="text-gradient-gold">lists</span>
           </h1>
           <p className="text-obsidian-400 mt-2 max-w-2xl">
             Supporting lists for the catalogue — styles, occasions, certificates,
@@ -72,7 +72,7 @@ const MasterPanelHub = () => {
             <p className="font-serif text-3xl font-bold text-obsidian-50 tabular-nums leading-none">
               {totalItems}
             </p>
-            <p className="text-[10px] uppercase tracking-[0.24em] text-gold-400/80 mt-1">
+            <p className="text-xs uppercase tracking-[0.24em] text-gold-400/80 mt-1">
               Total Items
             </p>
           </div>
@@ -98,7 +98,7 @@ const MasterPanelHub = () => {
                   <Icon size={20} className="text-gold-400" strokeWidth={1.5} />
                 </div>
                 <div className="flex flex-col items-end gap-2">
-                  <span className="text-[10px] uppercase tracking-[0.2em] font-semibold text-gold-400 bg-gold-400/10 border border-gold-400/30 px-2.5 py-1 rounded-full tabular-nums">
+                  <span className="text-xs uppercase tracking-[0.2em] font-semibold text-gold-400 bg-gold-400/10 border border-gold-400/30 px-2.5 py-1 rounded-full tabular-nums">
                     {count} {count === 1 ? 'item' : 'items'}
                   </span>
                   <ArrowRight

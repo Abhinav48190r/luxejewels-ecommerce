@@ -257,7 +257,8 @@
     -moz-osx-font-smoothing: grayscale;
   }
 
-  html { scroll-behavior: smooth; }
+  /* keep focused fields and #anchors clear of the fixed navbar */
+  html { scroll-behavior: smooth; scroll-padding-top: 140px; }
 
   body {
     background-color: var(--color-page);
@@ -363,7 +364,7 @@
 
   /* ---------- TYPOGRAPHY ---------- */
   .eyebrow {
-    @apply text-[11px] font-semibold uppercase tracking-[0.18em];
+    @apply text-xs font-semibold uppercase tracking-[0.16em];
     color: var(--color-text-muted);
   }
   /* accent words in headings / prices: solid, upright (no gradient, no italic) */
@@ -374,7 +375,7 @@
 
   /* ---------- BADGES: flat tags ---------- */
   .badge-jade, .badge-gold, .badge-ruby {
-    @apply inline-flex items-center gap-1.5 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.12em];
+    @apply inline-flex items-center gap-1.5 px-2 py-0.5 text-xs font-semibold uppercase tracking-[0.1em];
     border-radius: var(--radius-sm);
     border: 1px solid currentColor;
     background: transparent;

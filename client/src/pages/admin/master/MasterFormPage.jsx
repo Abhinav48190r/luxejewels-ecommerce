@@ -133,7 +133,7 @@ const MasterFormPage = () => {
       <div className="mt-6 mb-10">
         <Link
           to={`/admin/master/${masterKey}`}
-          className="group inline-flex items-center gap-2 text-[10px] uppercase tracking-[0.24em] font-semibold text-obsidian-400 hover:text-gold-500 transition-colors mb-4"
+          className="group inline-flex items-center gap-2 min-h-[44px] text-xs uppercase tracking-[0.24em] font-semibold text-obsidian-400 hover:text-gold-500 transition-colors mb-4"
         >
           <ArrowLeft size={12} className="group-hover:-translate-x-1 transition-transform" />
           Back to {config.title}
@@ -142,7 +142,7 @@ const MasterFormPage = () => {
         <p className="eyebrow mb-3">{config.singular}</p>
         <h1 className="font-serif text-4xl lg:text-5xl font-bold text-obsidian-50">
           {isEdit ? 'Edit ' : 'New '}
-          <span className="text-gradient-gold italic font-normal">
+          <span className="text-gradient-gold">
             {config.singular}
           </span>
         </h1>

@@ -29,7 +29,9 @@ const inferStatusFromMessage = (message = "") => {
   return 500;
 };
 
-const showDebug = process.env.NODE_ENV === "development";
+// Stack traces only when explicitly asked for (DEBUG_ERRORS=true) and never in production.
+const showDebug =
+  process.env.NODE_ENV !== "production" && process.env.DEBUG_ERRORS === "true";
 
 export const errorHandler = (err, req, res, next) => {
   console.error("❌ Error:", err.message);

@@ -30,6 +30,7 @@ import paymentRoutes from "./routes/paymentRoutes.js";
 import aiToolRoutes from "./routes/aiToolRoutes.js";
 import tawkWebhookRoutes from "./routes/tawkWebhookRoutes.js";
 import adminChatRoutes from "./routes/adminChatRoutes.js";
+import sanitizeInput from "./middleware/sanitize.js";
 import { errorHandler, notFound } from "./middleware/errorMiddleware.js";
 
 const app = express();
@@ -71,6 +72,8 @@ app.use(
   }),
 );
 app.use(express.urlencoded({ extended: true, limit: "10mb" }));
+// Strip script tags / inline handlers / javascript: URLs from user text
+app.use(sanitizeInput);
 
 if (env.isDevelopment) {
   app.use(morgan("dev"));
@@ -89,7 +92,6 @@ const limiter = rateLimit({
   legacyHeaders: false,
   skip: (req) =>
     req.path === "/health" ||
-    req.path === "/api/debug-echo" || // 🆕 skip debug endpoint
     req.path.startsWith("/api/webhooks/tawk"),
 });
 
@@ -123,22 +125,6 @@ app.get("/openapi/tawk.yaml", (req, res) => {
 });
 
 // ============================================
-// 🆕 DEBUG ENDPOINT — DELETE AFTER FIXING
-// ============================================
-app.post("/api/debug-echo", (req, res) => {
-  console.log("[DEBUG-ECHO] body:", req.body);
-  console.log("[DEBUG-ECHO] content-type:", req.headers["content-type"]);
-  console.log("[DEBUG-ECHO] content-length:", req.headers["content-length"]);
-  res.json({
-    success: true,
-    receivedBody: req.body,
-    bodyType: typeof req.body,
-    contentType: req.headers["content-type"],
-    contentLength: req.headers["content-length"],
-  });
-});
-// ============================================
-
 // API ROUTES
 app.use("/api/auth", authRoutes);
 app.use("/api/products", productRoutes);

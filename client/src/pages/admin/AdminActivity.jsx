@@ -71,7 +71,7 @@ const AdminActivity = () => {
         <div>
           <p className="eyebrow mb-3">System</p>
           <h1 className="font-serif text-4xl lg:text-5xl font-bold text-obsidian-50">
-            Activity <span className="text-gradient-gold italic font-normal">Log</span>
+            Activity <span className="text-gradient-gold">Log</span>
           </h1>
           <p className="text-obsidian-400 mt-2">Every change made in the admin panel — who, what and when.</p>
         </div>
@@ -83,7 +83,7 @@ const AdminActivity = () => {
       <div className="flex gap-2 mb-5 overflow-x-auto no-scrollbar pb-1" role="tablist" aria-label="Filter activity">
         {TABS.map(([k, l]) => (
           <button key={k} type="button" role="tab" aria-selected={type === k} onClick={() => { setType(k); setPage(1); }}
-            className={`px-4 py-2.5 text-[10px] uppercase tracking-[0.2em] font-semibold whitespace-nowrap rounded-full border transition-all ${type === k ? 'bg-gold-400/15 text-gold-600 border-gold-400/50' : 'text-obsidian-400 border-obsidian-700/40 hover:text-obsidian-100'}`}>
+            className={`px-4 py-2.5 text-xs uppercase tracking-[0.2em] font-semibold whitespace-nowrap rounded-full border transition-all ${type === k ? 'bg-gold-400/15 text-gold-600 border-gold-400/50' : 'text-obsidian-400 border-obsidian-700/40 hover:text-obsidian-100'}`}>
             {l}
           </button>
         ))}
@@ -120,7 +120,7 @@ const AdminActivity = () => {
                 <div className="min-w-0 flex-1">
                   <p className="text-sm text-obsidian-50 break-words">{a.summary}</p>
                   <p className="text-xs text-obsidian-400 mt-1">
-                    {a.userName || 'Admin'} · <span className="uppercase tracking-[0.12em] text-[10px]">{T.label}</span>
+                    {a.userName || 'Admin'} · <span className="uppercase tracking-[0.12em] text-xs">{T.label}</span>
                   </p>
                 </div>
                 <time dateTime={a.createdAt} title={formatDateTime(a.createdAt)} className="text-xs text-obsidian-400 whitespace-nowrap tabular-nums">{when(a.createdAt)}</time>

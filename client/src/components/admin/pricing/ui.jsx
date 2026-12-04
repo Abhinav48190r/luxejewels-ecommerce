@@ -57,7 +57,7 @@ export const Grid = ({ children, cols = 'md:grid-cols-3' }) => <div className={`
 
 export const Field = ({ label, hint, error, children }) => (
   <label className="flex flex-col gap-1.5 min-w-0">
-    <span className="text-[10px] font-semibold uppercase tracking-[0.2em] text-gold-400/80">{label}</span>
+    <span className="text-xs font-semibold uppercase tracking-[0.2em] text-gold-400/80">{label}</span>
     {children}
     {hint && !error && <span className="text-xs text-obsidian-500">{hint}</span>}
     {error && <span className="text-xs text-ruby-400 font-medium break-words">{error}</span>}
@@ -72,7 +72,7 @@ export const Tag = ({ children, tone = 'muted' }) => {
     bad: 'bg-ruby-500/10 text-ruby-400 border-ruby-500/30',
     gold: 'bg-gold-400/10 text-gold-400 border-gold-400/30',
   }[tone];
-  return <span className={`inline-flex items-center text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full border whitespace-nowrap ${t}`}>{children}</span>;
+  return <span className={`inline-flex items-center text-xs font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full border whitespace-nowrap ${t}`}>{children}</span>;
 };
 
 export const Note = ({ tone = 'info', children }) => {
@@ -188,7 +188,7 @@ export const Table = ({ head, children }) => (
       <thead>
         <tr className="bg-white/[0.03]">
           {head.map((h, i) => (
-            <th key={i} className={`px-3 py-2.5 text-left text-[10px] font-semibold uppercase tracking-wider text-obsidian-400 whitespace-nowrap ${h?.r ? 'text-right' : ''}`}>{h?.t ?? h}</th>
+            <th key={i} className={`px-3 py-2.5 text-left text-xs font-semibold uppercase tracking-wider text-obsidian-400 whitespace-nowrap ${h?.r ? 'text-right' : ''}`}>{h?.t ?? h}</th>
           ))}
         </tr>
       </thead>

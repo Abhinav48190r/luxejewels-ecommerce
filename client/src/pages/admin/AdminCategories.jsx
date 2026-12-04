@@ -67,7 +67,7 @@ const AdminCategories = () => {
         <div>
           <p className="eyebrow mb-3">Catalog</p>
           <h1 className="font-serif text-4xl lg:text-5xl font-bold text-obsidian-50">
-            Cate<span className="text-gradient-gold italic font-normal">gories</span>
+            Categories
           </h1>
           <p className="text-obsidian-400 mt-2 tabular-nums">
             {categories.length} {categories.length === 1 ? 'category' : 'categories'}
@@ -154,7 +154,7 @@ const AdminCategories = () => {
                 </p>
 
                 <div className="flex items-center justify-between pt-4 border-t border-obsidian-700/30">
-                  <div className="flex items-center gap-1.5 text-[10px] uppercase tracking-[0.15em] text-obsidian-400 font-semibold">
+                  <div className="flex items-center gap-1.5 text-xs uppercase tracking-[0.15em] text-obsidian-400 font-semibold">
                     <Package size={12} />
                     <span className="tabular-nums">{category._count?.products || 0}</span> products
                   </div>

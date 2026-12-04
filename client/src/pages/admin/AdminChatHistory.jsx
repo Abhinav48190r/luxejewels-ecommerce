@@ -58,7 +58,7 @@ const AdminChatHistory = () => {
       <div className="mb-10">
         <p className="eyebrow mb-3">Support</p>
         <h1 className="font-serif text-4xl lg:text-5xl font-bold text-obsidian-50">
-          Chat <span className="text-gradient-gold italic font-normal">History</span>
+          Chat <span className="text-gradient-gold">History</span>
         </h1>
         <p className="text-obsidian-400 mt-2">
           AI concierge conversations from Tawk.to
@@ -117,19 +117,19 @@ const AdminChatHistory = () => {
             <table className="w-full min-w-[800px]">
               <thead>
                 <tr className="border-b border-white/5">
-                  <th className="text-left px-5 py-4 text-[10px] font-semibold uppercase tracking-[0.24em] text-gold-400/80">
+                  <th className="text-left px-5 py-4 text-xs font-semibold uppercase tracking-[0.24em] text-gold-400/80">
                     Visitor
                   </th>
-                  <th className="text-left px-5 py-4 text-[10px] font-semibold uppercase tracking-[0.24em] text-gold-400/80">
+                  <th className="text-left px-5 py-4 text-xs font-semibold uppercase tracking-[0.24em] text-gold-400/80">
                     Email
                   </th>
-                  <th className="text-left px-5 py-4 text-[10px] font-semibold uppercase tracking-[0.24em] text-gold-400/80">
+                  <th className="text-left px-5 py-4 text-xs font-semibold uppercase tracking-[0.24em] text-gold-400/80">
                     Messages
                   </th>
-                  <th className="text-left px-5 py-4 text-[10px] font-semibold uppercase tracking-[0.24em] text-gold-400/80">
+                  <th className="text-left px-5 py-4 text-xs font-semibold uppercase tracking-[0.24em] text-gold-400/80">
                     Date
                   </th>
-                  <th className="text-right px-5 py-4 text-[10px] font-semibold uppercase tracking-[0.24em] text-gold-400/80">
+                  <th className="text-right px-5 py-4 text-xs font-semibold uppercase tracking-[0.24em] text-gold-400/80">
                     Action
                   </th>
                 </tr>
@@ -166,7 +166,7 @@ const AdminChatHistory = () => {
                     <td className="px-5 py-4 text-right">
                       <button
                         onClick={() => openSession(s.id)}
-                        className="text-[10px] uppercase tracking-[0.2em] font-semibold text-gold-400 hover:text-gold-300 transition-colors"
+                        className="text-xs uppercase tracking-[0.2em] font-semibold text-gold-400 hover:text-gold-300 transition-colors"
                       >
                         View
                       </button>
@@ -247,7 +247,7 @@ const AdminChatHistory = () => {
                               : 'bg-ruby-500/10 border border-ruby-400/20 text-ruby-300 text-xs italic'
                         }`}
                       >
-                        <p className="text-[10px] uppercase tracking-[0.18em] mb-1 opacity-60">
+                        <p className="text-xs uppercase tracking-[0.18em] mb-1 opacity-60">
                           {isVisitor
                             ? 'Customer'
                             : m.senderName || m.senderType}
@@ -256,7 +256,7 @@ const AdminChatHistory = () => {
                           {m.message}
                         </p>
                         {m.sentAt && (
-                          <p className="text-[9px] opacity-50 mt-1 flex items-center gap-1">
+                          <p className="text-xs opacity-50 mt-1 flex items-center gap-1">
                             <Clock size={8} />
                             {formatDateTime(m.sentAt)}
                           </p>

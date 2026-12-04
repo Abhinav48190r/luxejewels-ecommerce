@@ -121,7 +121,7 @@ const ProductsPage = () => {
         if (facets && options.length === 0) return null;
         return (
           <fieldset key={f.key}>
-            <legend className="w-full flex items-center justify-between text-[11px] font-semibold uppercase tracking-[0.18em] text-obsidian-300 mb-3">
+            <legend className="w-full flex items-center justify-between text-xs font-semibold uppercase tracking-[0.18em] text-obsidian-300 mb-3">
               {f.title}
               {selected[f.key].length > 0 && (
                 <button type="button" onClick={() => setParams({ [f.key]: '' })} className="normal-case tracking-normal text-xs font-medium text-obsidian-400 hover:text-obsidian-50 underline underline-offset-4">Clear</button>
@@ -142,7 +142,7 @@ const ProductsPage = () => {
       })}
 
       <fieldset>
-        <legend className="text-[11px] font-semibold uppercase tracking-[0.18em] text-obsidian-300 mb-3">Price</legend>
+        <legend className="text-xs font-semibold uppercase tracking-[0.18em] text-obsidian-300 mb-3">Price</legend>
         <div className="flex items-center gap-2">
           <label className="sr-only" htmlFor="price-min">Minimum price</label>
           <input id="price-min" type="number" inputMode="numeric" min="0" placeholder={facets?.price ? `${inr(facets.price.min)}` : 'Min'} value={price.min}

@@ -98,7 +98,7 @@ const CouponInput = ({ subtotal, onCouponApplied }) => {
           </div>
           <button
             onClick={handleRemove}
-            className="w-9 h-9 rounded-full flex items-center justify-center text-obsidian-400 hover:text-ruby-400 hover:bg-ruby-500/10 transition-colors flex-shrink-0"
+            className="w-11 h-11 rounded-full flex items-center justify-center text-obsidian-400 hover:text-ruby-400 hover:bg-ruby-500/10 transition-colors flex-shrink-0"
             title="Remove"
           >
             <X size={16} />
@@ -115,7 +115,7 @@ const CouponInput = ({ subtotal, onCouponApplied }) => {
     <div className="space-y-6">
       {/* Manual entry */}
       <div>
-        <label className="block text-[10px] font-semibold uppercase tracking-[0.24em] text-gold-400/80 mb-2">
+        <label className="block text-xs font-semibold uppercase tracking-[0.24em] text-gold-400/80 mb-2">
           Have a code?
         </label>
         <div className="flex gap-2">
@@ -142,7 +142,7 @@ const CouponInput = ({ subtotal, onCouponApplied }) => {
         <div>
           <div className="flex items-center gap-2 mb-4">
             <Sparkles size={14} className="text-gold-400" strokeWidth={1.75} />
-            <p className="text-[10px] uppercase tracking-[0.24em] font-semibold text-gold-400/80">
+            <p className="text-xs uppercase tracking-[0.24em] font-semibold text-gold-400/80">
               Available Offers
             </p>
           </div>
@@ -207,7 +207,7 @@ const CouponInput = ({ subtotal, onCouponApplied }) => {
                       </p>
                       {coupon.minimumOrderAmount && (
                         <p
-                          className={`text-[10px] mt-1 ${
+                          className={`text-xs mt-1 ${
                             eligible ? 'text-obsidian-500' : 'text-ruby-400 font-medium'
                           }`}
                         >
@@ -221,7 +221,7 @@ const CouponInput = ({ subtotal, onCouponApplied }) => {
                     </div>
 
                     {eligible && (
-                      <div className="flex items-center gap-1.5 text-[10px] uppercase tracking-[0.15em] font-semibold text-gold-400 opacity-0 group-hover:opacity-100 transition-opacity flex-shrink-0">
+                      <div className="flex items-center gap-1.5 text-xs uppercase tracking-[0.15em] font-semibold text-gold-400 opacity-0 group-hover:opacity-100 transition-opacity flex-shrink-0">
                         <Copy size={11} />
                         Apply
                       </div>
@@ -232,7 +232,7 @@ const CouponInput = ({ subtotal, onCouponApplied }) => {
             })}
           </div>
 
-          <p className="text-[10px] text-center text-obsidian-500 mt-4">
+          <p className="text-xs text-center text-obsidian-500 mt-4">
             One coupon per order
           </p>
         </div>

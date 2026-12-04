@@ -73,7 +73,7 @@ const AdminLayout = () => {
         <div className="flex items-center gap-1">
           <button
             onClick={toggleTheme}
-            className="p-2 text-obsidian-300 hover:text-gold-400 transition-colors"
+            className="min-w-[44px] min-h-[44px] inline-flex items-center justify-center text-obsidian-300 hover:text-gold-400 transition-colors"
             aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
           >
             {isDark ? (
@@ -85,7 +85,7 @@ const AdminLayout = () => {
 
           <button
             onClick={() => setSidebarOpen(!sidebarOpen)}
-            className="p-2 text-obsidian-100"
+            className="min-w-[44px] min-h-[44px] inline-flex items-center justify-center text-obsidian-100"
             aria-label={sidebarOpen ? 'Close menu' : 'Open menu'}
             aria-expanded={sidebarOpen}
             aria-controls="admin-sidebar"
@@ -128,7 +128,7 @@ const AdminLayout = () => {
           {/* OVERVIEW */}
           {/* ============================================ */}
           <div className="mb-5">
-            <p className="px-3 py-1.5 text-[10px] font-bold text-gold-500/80 uppercase tracking-[0.24em]">
+            <p className="px-3 py-1.5 text-xs font-bold text-gold-500/80 uppercase tracking-[0.24em]">
               Overview
             </p>
             <div className="space-y-0.5 mt-1">
@@ -191,7 +191,7 @@ const AdminLayout = () => {
           {/* 🆕 MASTER PANEL — Expandable section */}
           {/* ============================================ */}
           <div className="mb-5">
-            <p className="px-3 py-1.5 text-[10px] font-bold text-gold-500/80 uppercase tracking-[0.24em]">
+            <p className="px-3 py-1.5 text-xs font-bold text-gold-500/80 uppercase tracking-[0.24em]">
               Configuration
             </p>
 
@@ -285,7 +285,7 @@ const AdminLayout = () => {
           {/* CATALOG */}
           {/* ============================================ */}
           <div className="mb-5">
-            <p className="px-3 py-1.5 text-[10px] font-bold text-gold-500/80 uppercase tracking-[0.24em]">
+            <p className="px-3 py-1.5 text-xs font-bold text-gold-500/80 uppercase tracking-[0.24em]">
               Catalog
             </p>
             <div className="space-y-0.5 mt-1">
@@ -331,7 +331,7 @@ const AdminLayout = () => {
           {/* SALES */}
           {/* ============================================ */}
           <div className="mb-5">
-            <p className="px-3 py-1.5 text-[10px] font-bold text-gold-500/80 uppercase tracking-[0.24em]">
+            <p className="px-3 py-1.5 text-xs font-bold text-gold-500/80 uppercase tracking-[0.24em]">
               Sales
             </p>
             <div className="space-y-0.5 mt-1">
@@ -374,7 +374,7 @@ const AdminLayout = () => {
           {/* CUSTOMERS */}
           {/* ============================================ */}
           <div className="mb-5">
-            <p className="px-3 py-1.5 text-[10px] font-bold text-gold-500/80 uppercase tracking-[0.24em]">
+            <p className="px-3 py-1.5 text-xs font-bold text-gold-500/80 uppercase tracking-[0.24em]">
               Customers
             </p>
             <div className="space-y-0.5 mt-1">
@@ -417,7 +417,7 @@ const AdminLayout = () => {
           {/* SYSTEM */}
           {/* ============================================ */}
           <div className="mb-5">
-            <p className="px-3 py-1.5 text-[10px] font-bold text-gold-500/80 uppercase tracking-[0.24em]">
+            <p className="px-3 py-1.5 text-xs font-bold text-gold-500/80 uppercase tracking-[0.24em]">
               System
             </p>
             <div className="space-y-0.5 mt-1">

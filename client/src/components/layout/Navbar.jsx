@@ -52,12 +52,14 @@ const Navbar = () => {
   }, [userMenuOpen]);
 
   const navItems = [
-    { name: 'Shop', path: '/products' },
-    { name: 'Sets', path: '/kits' },
-    { name: 'Rings', path: '/products?category=rings' },
-    { name: 'Earrings', path: '/products?category=earrings' },
-    { name: 'Necklaces', path: '/products?category=necklaces' },
-    { name: 'Collections', path: '/collections' }
+    // `desk` = the breakpoint from which the link shows in the desktop bar,
+    // so the links never run into the centred logo on narrower laptops
+    { name: 'Shop', path: '/products', desk: 'lg:inline-block' },
+    { name: 'Sets', path: '/kits', desk: 'lg:inline-block' },
+    { name: 'Collections', path: '/collections', desk: 'lg:inline-block' },
+    { name: 'Rings', path: '/products?category=rings', desk: 'lg:inline-block' },
+    { name: 'Earrings', path: '/products?category=earrings', desk: 'xl:inline-block' },
+    { name: 'Necklaces', path: '/products?category=necklaces', desk: 'min-[1800px]:inline-block' },
   ];
   // extra categories for the mobile menu
   const moreCategories = [
@@ -99,7 +101,7 @@ const Navbar = () => {
       >
         <div className="bg-obsidian-950/80 border-b border-white/5">
           <div className="container-lux">
-            <p className="text-center text-[10px] font-medium tracking-[0.3em] uppercase py-2.5 text-obsidian-300">
+            <p className="text-center text-xs font-medium tracking-[0.08em] sm:tracking-[0.2em] uppercase py-2 text-obsidian-300">
               Free Shipping Over
               <span className="text-gradient-gold font-semibold mx-1.5">{inr(shipping.freeShippingThreshold)}</span>
               <span className="mx-2 text-obsidian-500" aria-hidden="true">·</span>
@@ -111,10 +113,10 @@ const Navbar = () => {
       </div>
 
       <nav className="container-lux">
-        <div className="flex items-center justify-between py-4 lg:py-5">
+        <div className="grid grid-cols-[auto_1fr] lg:grid-cols-[1fr_auto_1fr] items-center gap-4 lg:gap-8 py-3 lg:py-4">
 
           {/* Left: Nav links */}
-          <div className="hidden lg:flex items-center gap-5 xl:gap-8 flex-1">
+          <div className="hidden lg:flex items-center gap-6 min-w-0">
             {navItems.map((item) => {
               const active = isActive(item.path);
               return (
@@ -122,17 +124,17 @@ const Navbar = () => {
                   key={item.name}
                   to={item.path}
                   aria-current={active ? 'page' : undefined}
-                  className={`group relative text-[11px] font-semibold uppercase tracking-[0.2em] xl:tracking-[0.24em] transition-colors ${active ? 'text-gold-500' : 'text-obsidian-100 hover:text-gold-400'}`}
+                  className={`group relative hidden ${item.desk} py-3 text-xs font-semibold uppercase tracking-[0.14em] whitespace-nowrap transition-colors ${active ? 'text-gold-500' : 'text-obsidian-100 hover:text-gold-400'}`}
                 >
                   {item.name}
-                  <span className={`absolute -bottom-1 left-0 h-px bg-gold-500 transition-all duration-500 ${active ? 'w-full' : 'w-0 group-hover:w-full'}`} />
+                  <span className={`absolute bottom-2 left-0 h-px bg-gold-500 transition-all duration-500 ${active ? 'w-full' : 'w-0 group-hover:w-full'}`} />
                 </Link>
               );
             })}
           </div>
 
           {/* Center: Logo */}
-          <Link to="/" className="flex-shrink-0 group">
+          <Link to="/" className="lg:col-start-2 inline-flex items-center min-h-[44px] group">
             <span className="font-serif text-2xl lg:text-3xl font-bold tracking-tight">
               <span className="text-obsidian-50">Luxe</span>
               <span className="text-gradient-gold">Jewels</span>
@@ -140,12 +142,12 @@ const Navbar = () => {
           </Link>
 
           {/* Right: Actions */}
-          <div className="flex items-center justify-end gap-1 flex-1">
+          <div className="lg:col-start-3 flex items-center justify-end sm:gap-1">
 
             {/* Search */}
             <button
               onClick={() => setIsSearchOpen(!isSearchOpen)}
-              className="p-2.5 text-obsidian-200 hover:text-gold-400 transition-colors"
+              className="min-w-[44px] min-h-[44px] inline-flex items-center justify-center text-obsidian-200 hover:text-gold-400 transition-colors"
               aria-label="Search"
             >
               <Search size={18} strokeWidth={1.5} />
@@ -154,7 +156,7 @@ const Navbar = () => {
             {/* Theme toggle */}
             <button
               onClick={toggleTheme}
-              className="p-2.5 text-obsidian-200 hover:text-gold-400 transition-colors"
+              className="hidden sm:inline-flex min-w-[44px] min-h-[44px] items-center justify-center text-obsidian-200 hover:text-gold-400 transition-colors"
               aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
               title={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
             >
@@ -173,7 +175,7 @@ const Navbar = () => {
                   aria-label="Account menu"
                   aria-expanded={userMenuOpen}
                   aria-haspopup="menu"
-                  className="flex items-center gap-1 p-2.5 text-obsidian-200 hover:text-gold-400 transition-colors"
+                  className="flex items-center justify-center gap-1 min-w-[44px] min-h-[44px] px-2 text-obsidian-200 hover:text-gold-400 transition-colors"
                 >
                   <User size={18} strokeWidth={1.5} />
                   <ChevronDown
@@ -187,7 +189,7 @@ const Navbar = () => {
                 {userMenuOpen && (
                   <div className="absolute right-0 mt-3 w-64 glass-panel animate-fade-in origin-top-right py-2">
                     <div className="px-5 py-4 border-b border-white/5">
-                      <p className="text-[10px] uppercase tracking-[0.2em] text-obsidian-400 mb-1">
+                      <p className="text-xs uppercase tracking-[0.16em] text-obsidian-400 mb-1">
                         Signed in as
                       </p>
                       <p className="font-serif text-sm text-obsidian-50 truncate">
@@ -242,7 +244,7 @@ const Navbar = () => {
             ) : (
               <Link
                 to="/login"
-                className="p-2.5 text-obsidian-200 hover:text-gold-400 transition-colors"
+                className="min-w-[44px] min-h-[44px] inline-flex items-center justify-center text-obsidian-200 hover:text-gold-400 transition-colors"
                 aria-label="Login"
               >
                 <User size={18} strokeWidth={1.5} />
@@ -252,12 +254,12 @@ const Navbar = () => {
             {/* Wishlist */}
             <Link
               to="/wishlist"
-              className="relative p-2.5 text-obsidian-200 hover:text-gold-400 transition-colors"
+              className="relative min-w-[44px] min-h-[44px] hidden sm:inline-flex items-center justify-center text-obsidian-200 hover:text-gold-400 transition-colors"
               aria-label="Wishlist"
             >
               <Heart size={18} strokeWidth={1.5} />
               {wishlist?.length > 0 && (
-                <span className="absolute top-1.5 right-1.5 w-1.5 h-1.5 bg-gold-400 rounded-full shadow-gold-glow" />
+                <span className="absolute top-2.5 right-2.5 w-1.5 h-1.5 bg-gold-400 rounded-full shadow-gold-glow" />
               )}
             </Link>
 
@@ -266,12 +268,12 @@ const Navbar = () => {
               to="/cart"
               // plain click opens the slide-in bag; ctrl/cmd-click still opens the bag page
               onClick={(e) => { if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return; e.preventDefault(); openBag(); }}
-              className="relative p-2.5 min-w-[44px] min-h-[44px] inline-flex items-center justify-center text-obsidian-200 hover:text-gold-400 transition-colors"
+              className="relative min-w-[44px] min-h-[44px] inline-flex items-center justify-center text-obsidian-200 hover:text-gold-400 transition-colors"
               aria-label={`Bag, ${cart?.itemCount || 0} ${cart?.itemCount === 1 ? 'item' : 'items'}`}
             >
               <ShoppingBag size={18} strokeWidth={1.5} />
               {cart?.itemCount > 0 && (
-                <span className="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] text-[10px] font-bold rounded-full flex items-center justify-center px-1
+                <span className="absolute top-0.5 right-0.5 min-w-[20px] h-5 text-xs font-bold rounded-full flex items-center justify-center px-1
                                  bg-liquid-gold text-obsidian-950 shadow-gold-glow">
                   {cart.itemCount > 9 ? '9+' : cart.itemCount}
                 </span>
@@ -281,7 +283,7 @@ const Navbar = () => {
             {/* Mobile menu */}
             <button
               onClick={() => setIsOpen(!isOpen)}
-              className="lg:hidden p-2.5 text-obsidian-200"
+              className="lg:hidden min-w-[44px] min-h-[44px] inline-flex items-center justify-center text-obsidian-200"
               aria-label={isOpen ? 'Close menu' : 'Open menu'}
               aria-expanded={isOpen}
               aria-controls="mobile-menu"
@@ -323,7 +325,7 @@ const Navbar = () => {
               })}
             </div>
 
-            <p className="mt-5 mb-2 text-[10px] uppercase tracking-[0.24em] text-gold-500 font-semibold">More categories</p>
+            <p className="mt-5 mb-2 text-xs uppercase tracking-[0.2em] text-gold-500 font-semibold">More categories</p>
             <div className="flex flex-wrap gap-2">
               {moreCategories.map((c) => (
                 <Link key={c.path} to={c.path}
@@ -355,10 +357,17 @@ const Navbar = () => {
                 </>
               ) : (
                 <>
+                  <Link to="/wishlist" className="col-span-2 flex items-center gap-2.5 px-3 py-3 rounded-xl border border-obsidian-700/40 text-sm text-obsidian-100 hover:border-gold-400/60">
+                    <Heart size={15} strokeWidth={1.5} className="text-gold-400" /> Wishlist
+                  </Link>
                   <Link to="/login" state={{ from: currentUrl }} className="btn-liquid-gold justify-center !py-3">Sign In</Link>
                   <Link to="/register" className="btn-glass justify-center !py-3">Create Account</Link>
                 </>
               )}
+              <button type="button" onClick={toggleTheme} className="sm:hidden col-span-2 flex items-center justify-center gap-2 px-3 py-3 rounded-xl border border-obsidian-700/40 text-sm text-obsidian-100">
+                {theme === 'dark' ? <Sun size={15} strokeWidth={1.5} /> : <Moon size={15} strokeWidth={1.5} />}
+                {theme === 'dark' ? 'Light mode' : 'Dark mode'}
+              </button>
             </div>
           </div>
         )}

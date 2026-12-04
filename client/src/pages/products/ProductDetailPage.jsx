@@ -201,7 +201,7 @@ const ProductDetailPage = () => {
         <Breadcrumb
           items={[
             { label: 'Home', link: '/' },
-            { label: 'Jewelry', link: '/products' },
+            { label: 'Jewellery', link: '/products' },
             ...(product.category ? [{ label: product.category.name, link: `/products?category=${product.category.slug}` }] : []),
             { label: product.name },
           ]}
@@ -305,9 +305,9 @@ const ProductDetailPage = () => {
           <div>
             <Link
               to={product.category ? `/products?category=${product.category.slug}` : '/products'}
-              className="text-[10px] uppercase tracking-[0.28em] text-gold-500 hover:text-gold-400 font-semibold transition-colors"
+              className="text-xs uppercase tracking-[0.28em] text-gold-500 hover:text-gold-400 font-semibold transition-colors"
             >
-              {product.category?.name || 'Jewelry'}
+              {product.category?.name || 'Jewellery'}
             </Link>
 
             <h1 className="font-serif text-4xl lg:text-5xl xl:text-6xl font-bold text-obsidian-50 mt-3 leading-[1.05]">
@@ -390,7 +390,7 @@ const ProductDetailPage = () => {
 
                     <div className="mt-6 pt-4 border-t border-obsidian-700/30 space-y-2 text-xs text-obsidian-400">
                       <div className="flex justify-between">
-                        <span>Metal value</span>
+                        <span>Metal & wastage</span>
                         <span className="text-obsidian-100 tabular-nums">
                           ₹{formatINR(activeBreakdown.metal)}
                         </span>
@@ -466,7 +466,7 @@ const ProductDetailPage = () => {
                     </div>
 
                     {product.currentRate && (
-                      <div className="mt-4 pt-4 border-t border-obsidian-700/30 text-[10px] text-obsidian-500 flex items-center gap-2">
+                      <div className="mt-4 pt-4 border-t border-obsidian-700/30 text-xs text-obsidian-500 flex items-center gap-2">
                         <Sparkles size={10} className="text-gold-500" />
                         Live rate: {product.currentRate.purity}{' '}
                         {product.currentRate.metalType} · ₹
@@ -498,10 +498,10 @@ const ProductDetailPage = () => {
             {product.variants?.length > 0 && (
               <div className="py-6 border-t border-obsidian-700/30">
                 <div className="flex items-center justify-between mb-4">
-                  <h3 className="text-[10px] font-semibold uppercase tracking-[0.24em] text-gold-500">
+                  <h3 className="text-xs font-semibold uppercase tracking-[0.24em] text-gold-500">
                     {product.variants[0]?.size ? 'Size' : 'Option'}
                   </h3>
-                  <button type="button" onClick={() => setShowSizeGuide(true)} className="text-[10px] uppercase tracking-[0.2em] text-gold-500 hover:text-gold-400 font-semibold transition-colors">
+                  <button type="button" onClick={() => setShowSizeGuide(true)} className="text-xs uppercase tracking-[0.2em] text-gold-500 hover:text-gold-400 font-semibold transition-colors">
                     Size Guide
                   </button>
                 </div>
@@ -535,12 +535,14 @@ const ProductDetailPage = () => {
 
             {/* Quantity */}
             <div className="py-6 border-t border-obsidian-700/30">
-              <h3 className="text-[10px] font-semibold uppercase tracking-[0.24em] text-gold-500 mb-4">
+              <h3 className="text-xs font-semibold uppercase tracking-[0.24em] text-gold-500 mb-4">
                 Quantity
               </h3>
               <div className="flex items-center gap-6">
                 <div className="flex items-center rounded-xl border border-obsidian-700/40 bg-obsidian-700/20">
                   <button
+                    type="button"
+                    aria-label="Decrease quantity"
                     onClick={() => setQuantity(Math.max(1, quantity - 1))}
                     disabled={quantity <= 1}
                     className="w-12 h-12 flex items-center justify-center text-obsidian-200 hover:text-gold-500 transition-colors disabled:opacity-30"
@@ -551,6 +553,8 @@ const ProductDetailPage = () => {
                     {quantity}
                   </span>
                   <button
+                    type="button"
+                    aria-label="Increase quantity"
                     onClick={() => setQuantity(quantity + 1)}
                     disabled={
                       product.pricing ? quantity >= 10 : selectedVariant?.stockQuantity != null &&
@@ -662,7 +666,7 @@ const ProductDetailPage = () => {
               <button
                 key={tab.key}
                 onClick={() => setActiveTab(tab.key)}
-                className={`px-6 py-3 text-[11px] uppercase tracking-[0.24em] font-semibold whitespace-nowrap rounded-full transition-all duration-300 ${
+                className={`px-6 py-3 text-xs uppercase tracking-[0.24em] font-semibold whitespace-nowrap rounded-full transition-all duration-300 ${
                   activeTab === tab.key
                     ? 'bg-gold-400/15 text-gold-600 border border-gold-400/50 shadow-gold-glow'
                     : 'text-obsidian-400 hover:text-obsidian-100 border border-transparent hover:border-obsidian-700/40'
@@ -682,7 +686,7 @@ const ProductDetailPage = () => {
 
                 {product.careInstructions && (
                   <div className="glass-card p-8 border-l-2 !border-l-gold-400">
-                    <h4 className="text-[10px] uppercase tracking-[0.24em] font-semibold text-gold-500 mb-3">
+                    <h4 className="text-xs uppercase tracking-[0.24em] font-semibold text-gold-500 mb-3">
                       Care Instructions
                     </h4>
                     <p className="text-sm text-obsidian-300 leading-relaxed">
@@ -762,7 +766,7 @@ const ProductDetailPage = () => {
                     {/* Summary row */}
                     <div className="pb-4 mb-2 border-b border-obsidian-700/30 grid grid-cols-2 gap-4">
                       <div className="text-center">
-                        <p className="text-[10px] uppercase tracking-[0.15em] text-gold-500/80 mb-1">
+                        <p className="text-xs uppercase tracking-[0.15em] text-gold-500/80 mb-1">
                           Total Stones
                         </p>
                         <p className="font-serif text-2xl text-obsidian-50 tabular-nums">
@@ -770,7 +774,7 @@ const ProductDetailPage = () => {
                         </p>
                       </div>
                       <div className="text-center">
-                        <p className="text-[10px] uppercase tracking-[0.15em] text-gold-500/80 mb-1">
+                        <p className="text-xs uppercase tracking-[0.15em] text-gold-500/80 mb-1">
                           Total Carat
                         </p>
                         <p className="font-serif text-2xl text-obsidian-50 tabular-nums">
@@ -783,7 +787,7 @@ const ProductDetailPage = () => {
                     <div className="overflow-x-auto pt-2">
                       <table className="w-full min-w-[500px]">
                         <thead>
-                          <tr className="text-[9px] uppercase tracking-[0.15em] text-obsidian-500 border-b border-obsidian-700/30">
+                          <tr className="text-xs uppercase tracking-[0.15em] text-obsidian-500 border-b border-obsidian-700/30">
                             <th className="text-left py-2 pr-3">Type</th>
                             <th className="text-left py-2 pr-3">Shape</th>
                             <th className="text-left py-2 pr-3">Clarity</th>
@@ -892,7 +896,7 @@ const ProductDetailPage = () => {
                         />
                       </div>
                       <div className="flex-1">
-                        <p className="text-[10px] uppercase tracking-[0.28em] text-gold-500 font-semibold mb-2">
+                        <p className="text-xs uppercase tracking-[0.28em] text-gold-500 font-semibold mb-2">
                           Certified Authentic
                         </p>
                         <h3 className="font-serif text-3xl text-obsidian-50 mb-4">
@@ -906,7 +910,7 @@ const ProductDetailPage = () => {
 
                         <div className="grid sm:grid-cols-2 gap-6 pt-6 border-t border-obsidian-700/30">
                           <div>
-                            <p className="text-[10px] uppercase tracking-[0.24em] text-obsidian-500 mb-1">
+                            <p className="text-xs uppercase tracking-[0.24em] text-obsidian-500 mb-1">
                               Certificate No.
                             </p>
                             <p className="font-mono text-obsidian-100">
@@ -915,7 +919,7 @@ const ProductDetailPage = () => {
                           </div>
                           {product.certificationDate && (
                             <div>
-                              <p className="text-[10px] uppercase tracking-[0.24em] text-obsidian-500 mb-1">
+                              <p className="text-xs uppercase tracking-[0.24em] text-obsidian-500 mb-1">
                                 Issued
                               </p>
                               <p className="text-obsidian-100">
@@ -962,7 +966,7 @@ const ProductDetailPage = () => {
                 <p className="eyebrow mb-3">Continue Exploring</p>
                 <h2 className="font-serif text-3xl md:text-4xl text-obsidian-50 font-bold">
                   You May Also{' '}
-                  <span className="text-gradient-gold italic font-normal">
+                  <span className="text-gradient-gold">
                     Like
                   </span>
                 </h2>
@@ -987,9 +991,9 @@ const ProductDetailPage = () => {
       <SizeGuideModal open={showSizeGuide} onClose={() => setShowSizeGuide(false)} kind={guideKindFor(product.pricing?.options?.cat || product.category?.slug || '')} />
 
       {/* Sticky add-to-bag on mobile */}
-      <div className="lg:hidden fixed bottom-0 inset-x-0 z-40 border-t border-white/10 bg-obsidian-900/95 px-4 py-3 flex items-center gap-3" style={{ paddingBottom: 'calc(0.75rem + env(safe-area-inset-bottom))' }}>
+      <div className="lg:hidden fixed bottom-0 inset-x-0 z-40 border-t border-[var(--color-border-strong)] bg-[var(--color-surface)] shadow-[0_-4px_16px_rgba(0,0,0,0.08)] px-4 py-3 flex items-center gap-3" style={{ paddingBottom: 'calc(0.75rem + env(safe-area-inset-bottom))' }}>
         <div className="min-w-0 flex-1">
-          <p className="text-[10px] uppercase tracking-[0.2em] text-obsidian-400 truncate">{product.name}</p>
+          <p className="text-xs uppercase tracking-[0.2em] text-obsidian-400 truncate">{product.name}</p>
           <p className="font-serif text-xl text-gold-400 tabular-nums">
             ₹{Math.round(product.pricing ? (live.quote?.total || 0) * quantity : activeBreakdown?.lineTotal || 0).toLocaleString('en-IN')}
           </p>

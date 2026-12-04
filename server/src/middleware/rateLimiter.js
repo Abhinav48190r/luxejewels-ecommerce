@@ -21,12 +21,14 @@ export const apiLimiter = rateLimit({
 // ============================================
 // 2. AUTH (login/register)
 // ============================================
+// Counts only failed attempts, per IP, across all emails (stops credential
+// stuffing; the per-account lockout in authService stops guessing one account).
 export const authLimiter = rateLimit({
-  windowMs: 60 * 60 * 1000,
-  max: isDev ? 1000 : 20,
+  windowMs: 15 * 60 * 1000,
+  max: isDev ? 50 : 10,
   message: {
     success: false,
-    message: "Too many authentication attempts. Try again in an hour.",
+    message: "Too many sign-in attempts. Please try again in 15 minutes.",
   },
   standardHeaders: true,
   legacyHeaders: false,

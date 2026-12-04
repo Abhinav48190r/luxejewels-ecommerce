@@ -107,7 +107,7 @@ export default function SearchSuggest({ onClose, autoFocus = true }) {
       <div id="search-suggestions" role="listbox" className="absolute left-0 right-0 mt-2 glass-panel p-2 max-h-[70vh] overflow-y-auto shadow-2xl z-50">
         {!term && (
           <div className="p-3">
-            <p className="text-[10px] font-semibold uppercase tracking-[0.22em] text-gold-400/80 mb-3">Popular searches</p>
+            <p className="text-xs font-semibold uppercase tracking-[0.22em] text-gold-400/80 mb-3">Popular searches</p>
             <div className="flex flex-wrap gap-2">
               {POPULAR.map((p) => (
                 <button key={p} type="button" onClick={() => setQ(p)} className="px-3 py-1.5 rounded-full border border-white/10 text-sm text-obsidian-200 hover:border-gold-400/60 hover:text-gold-400 transition">{p}</button>
@@ -118,7 +118,7 @@ export default function SearchSuggest({ onClose, autoFocus = true }) {
 
         {catMatches.length > 0 && (
           <div className="pb-1">
-            <p className="px-4 pt-2 pb-1 text-[10px] font-semibold uppercase tracking-[0.22em] text-gold-400/80">Categories</p>
+            <p className="px-4 pt-2 pb-1 text-xs font-semibold uppercase tracking-[0.22em] text-gold-400/80">Categories</p>
             {catMatches.map((c) => (
               <button key={c.id} id={`sugg-c${c.id}`} role="option" aria-selected={idx('c' + c.id) === active} type="button" onClick={() => go(`/products?category=${c.slug}`)} className={rowCls('c' + c.id)}>
                 <Tag size={15} className="text-gold-400 shrink-0" />
@@ -130,7 +130,7 @@ export default function SearchSuggest({ onClose, autoFocus = true }) {
 
         {products.length > 0 && (
           <div className="pb-1">
-            <p className="px-4 pt-2 pb-1 text-[10px] font-semibold uppercase tracking-[0.22em] text-gold-400/80">Products</p>
+            <p className="px-4 pt-2 pb-1 text-xs font-semibold uppercase tracking-[0.22em] text-gold-400/80">Products</p>
             {products.map((p) => (
               <button key={p.id} id={`sugg-p${p.id}`} role="option" aria-selected={idx('p' + p.id) === active} type="button" onClick={() => go(`/products/${p.slug}`)} className={rowCls('p' + p.id)}>
                 <span className="w-11 h-11 rounded-lg overflow-hidden bg-white/5 shrink-0">
@@ -138,9 +138,9 @@ export default function SearchSuggest({ onClose, autoFocus = true }) {
                 </span>
                 <span className="flex-1 min-w-0">
                   <span className="block text-sm text-obsidian-50 truncate"><Highlight text={p.name} q={term} /></span>
-                  <span className="block text-[11px] text-obsidian-400">{p.category?.name}</span>
+                  <span className="block text-xs text-obsidian-400">{p.category?.name}</span>
                 </span>
-                <span className="text-sm text-gold-400 tabular-nums shrink-0"><span className="text-[10px] text-obsidian-400 mr-1">From</span>{inr(p.displayPrice)}</span>
+                <span className="text-sm text-gold-400 tabular-nums shrink-0"><span className="text-xs text-obsidian-400 mr-1">From</span>{inr(p.displayPrice)}</span>
               </button>
             ))}
           </div>
@@ -148,14 +148,14 @@ export default function SearchSuggest({ onClose, autoFocus = true }) {
 
         {kits.length > 0 && (
           <div className="pb-1">
-            <p className="px-4 pt-2 pb-1 text-[10px] font-semibold uppercase tracking-[0.22em] text-gold-400/80">Sets</p>
+            <p className="px-4 pt-2 pb-1 text-xs font-semibold uppercase tracking-[0.22em] text-gold-400/80">Sets</p>
             {kits.map((k) => (
               <button key={k.id} id={`sugg-k${k.id}`} role="option" aria-selected={idx('k' + k.id) === active} type="button" onClick={() => go(`/kits/${k.slug}`)} className={rowCls('k' + k.id)}>
                 <span className="w-11 h-11 rounded-lg overflow-hidden bg-white/5 shrink-0 flex items-center justify-center">
                   {k.images?.[0]?.url ? <img src={k.images[0].url} alt="" className="w-full h-full object-cover" loading="lazy" /> : <Layers size={16} className="text-gold-400" />}
                 </span>
                 <span className="flex-1 min-w-0 text-sm text-obsidian-50 truncate"><Highlight text={k.name} q={term} /></span>
-                <span className="text-sm text-gold-400 tabular-nums shrink-0"><span className="text-[10px] text-obsidian-400 mr-1">From</span>{inr(k.displayPrice)}</span>
+                <span className="text-sm text-gold-400 tabular-nums shrink-0"><span className="text-xs text-obsidian-400 mr-1">From</span>{inr(k.displayPrice)}</span>
               </button>
             ))}
           </div>

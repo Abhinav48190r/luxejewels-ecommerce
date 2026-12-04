@@ -37,7 +37,7 @@ const TopProductsChart = ({ data = [], height = 340 }) => {
 
           <XAxis
             type="number"
-            tick={{ fill: ct.tick, fontSize: 11 }}
+            tick={{ fill: ct.tick, fontSize: 12 }}
             axisLine={false}
             tickLine={false}
             tickFormatter={(v) =>
@@ -48,7 +48,7 @@ const TopProductsChart = ({ data = [], height = 340 }) => {
           <YAxis
             type="category"
             dataKey="name"
-            tick={{ fill: ct.tick, fontSize: 11 }}
+            tick={{ fill: ct.tick, fontSize: 12 }}
             axisLine={false}
             tickLine={false}
             width={narrow ? 92 : 150}

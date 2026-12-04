@@ -53,7 +53,7 @@ const KitCard = memo(({ kit }) => {
           {kit.isBestSeller && <span className="badge-jade bg-obsidian-950">Bestseller</span>}
         </div>
         {parts > 0 && (
-          <span className="absolute bottom-3 left-3 z-10 inline-flex items-center px-2 py-1 rounded-sm bg-obsidian-950 text-obsidian-50 text-[11px] font-semibold">
+          <span className="absolute bottom-3 left-3 z-10 inline-flex items-center px-2 py-1 rounded-sm bg-obsidian-950 text-obsidian-50 text-xs font-semibold">
             {parts} {parts === 1 ? 'part' : 'parts'}{kit.customisable ? ' · build your own' : ''}
           </span>
         )}
@@ -62,7 +62,7 @@ const KitCard = memo(({ kit }) => {
       <button
         type="button"
         onClick={handleWishlist}
-        className="absolute top-3 right-3 z-20 w-10 h-10 rounded-full flex items-center justify-center bg-white/95 text-[#0C0A09] shadow-sm hover:bg-white"
+        className="absolute top-2 right-2 z-20 w-11 h-11 rounded-full flex items-center justify-center bg-white/95 text-[#0C0A09] shadow-sm hover:bg-white"
         aria-label={inWishlist ? `Remove ${kit.name} from wishlist` : `Save ${kit.name} to wishlist`}
         aria-pressed={inWishlist}
         title={inWishlist ? 'Saved' : 'Save'}
@@ -71,13 +71,13 @@ const KitCard = memo(({ kit }) => {
       </button>
 
       <div className="p-4 sm:p-5 flex flex-col flex-1">
-        <p className="text-[11px] uppercase tracking-[0.16em] text-obsidian-400 mb-1.5 font-medium truncate">{kit.category?.name || 'Sets'}</p>
+        <p className="text-xs uppercase tracking-[0.08em] text-obsidian-400 mb-1.5 font-medium line-clamp-2">{kit.category?.name || 'Sets'}</p>
         <h3 className="text-[15px] sm:text-base font-semibold text-obsidian-50 leading-snug mb-2 line-clamp-2 tracking-[-0.01em]">
           <Link to={href} className="focus:outline-none after:absolute after:inset-0 after:content-[''] hover:underline underline-offset-4">{kit.name}</Link>
         </h3>
         {kit.shortDescription && <p className="text-xs text-obsidian-400 line-clamp-2 mb-3">{kit.shortDescription}</p>}
         <div className="mt-auto">
-          {kit.livePricing && <span className="block text-[11px] text-obsidian-400">From</span>}
+          {kit.livePricing && <span className="block text-xs text-obsidian-400">From</span>}
           <span className="text-base sm:text-lg font-bold tabular-nums text-obsidian-50">{inr(Math.round(finalPrice))}</span>
           {comparePrice && comparePrice > finalPrice && <span className="ml-1.5 text-xs text-obsidian-400 line-through tabular-nums">{inr(Math.round(comparePrice))}</span>}
         </div>

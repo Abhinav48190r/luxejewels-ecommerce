@@ -27,6 +27,7 @@ export const requireAuth = async (req, res, next) => {
         email: true,
         role: true,
         isActive: true,
+        passwordChangedAt: true,
       },
     });
 
@@ -36,6 +37,18 @@ export const requireAuth = async (req, res, next) => {
         message: "User not found",
       });
     }
+
+    // Revoked: password or email changed after this token was issued
+    if (
+      user.passwordChangedAt &&
+      decoded.iat < Math.floor(user.passwordChangedAt.getTime() / 1000)
+    ) {
+      return res.status(401).json({
+        success: false,
+        message: "Session expired. Please sign in again.",
+      });
+    }
+    delete user.passwordChangedAt;
 
     if (!user.isActive) {
       return res.status(401).json({
@@ -95,10 +108,15 @@ export const optionalAuth = async (req, res, next) => {
         email: true,
         role: true,
         isActive: true,
+        passwordChangedAt: true,
       },
     });
 
-    if (user && user.isActive) {
+    const revoked =
+      user?.passwordChangedAt &&
+      decoded.iat < Math.floor(user.passwordChangedAt.getTime() / 1000);
+    if (user && user.isActive && !revoked) {
+      delete user.passwordChangedAt;
       req.user = user;
     }
 

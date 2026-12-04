@@ -3,7 +3,8 @@ import prisma from "../config/database.js";
 import env from "../config/env.js";
 
 const verifySignature = (rawBody, signature) => {
-  if (!env.tawk.webhookSecret) return true;
+  // Fail closed: without a configured secret no request can be trusted.
+  if (!env.tawk.webhookSecret) return false;
 
   const digest = crypto
     .createHmac("sha1", env.tawk.webhookSecret)

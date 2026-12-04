@@ -74,7 +74,7 @@ const AdminReviews = () => {
       <div className="mb-10">
         <p className="eyebrow mb-3">Customer Voice</p>
         <h1 className="font-serif text-4xl lg:text-5xl font-bold text-obsidian-50">
-          Rev<span className="text-gradient-gold italic font-normal">iews</span>
+          Reviews
         </h1>
         <p className="text-obsidian-400 mt-2 tabular-nums">
           {stats.total ?? 0} {stats.total === 1 ? 'review' : 'reviews'} in total
@@ -86,7 +86,7 @@ const AdminReviews = () => {
         <div className="glass-card p-6">
           <div className="flex items-center gap-3 mb-3">
             <Star size={20} className="text-gold-400" strokeWidth={1.75} />
-            <span className="text-[10px] uppercase tracking-[0.24em] text-gold-400/80">
+            <span className="text-xs uppercase tracking-[0.24em] text-gold-400/80">
               Average Rating
             </span>
           </div>
@@ -95,7 +95,7 @@ const AdminReviews = () => {
         <div className="glass-card p-6">
           <div className="flex items-center gap-3 mb-3">
             <CheckCircle size={20} className="text-jade-400" strokeWidth={1.75} />
-            <span className="text-[10px] uppercase tracking-[0.24em] text-gold-400/80">
+            <span className="text-xs uppercase tracking-[0.24em] text-gold-400/80">
               Verified Purchases
             </span>
           </div>
@@ -104,7 +104,7 @@ const AdminReviews = () => {
         <div className="glass-card p-6">
           <div className="flex items-center gap-3 mb-3">
             <MessageSquare size={20} className="text-gold-400" strokeWidth={1.75} />
-            <span className="text-[10px] uppercase tracking-[0.24em] text-gold-400/80">
+            <span className="text-xs uppercase tracking-[0.24em] text-gold-400/80">
               Total Reviews
             </span>
           </div>
@@ -201,7 +201,7 @@ const AdminReviews = () => {
               </div>
 
               {/* Product */}
-              <p className="text-[10px] uppercase tracking-[0.24em] text-gold-400/80 mb-2">
+              <p className="text-xs uppercase tracking-[0.24em] text-gold-400/80 mb-2">
                 {review.product?.name || 'Product'}
               </p>
 
@@ -217,14 +217,14 @@ const AdminReviews = () => {
 
               {/* Footer */}
               <div className="flex items-center justify-between pt-4 border-t border-white/5">
-                <span className="text-[10px] uppercase tracking-[0.2em] text-obsidian-500">
+                <span className="text-xs uppercase tracking-[0.2em] text-obsidian-500">
                   {formatDate(review.createdAt)}
                 </span>
                 <button
                   type="button"
                   aria-label={`Delete review by ${review.user?.name || 'customer'}`}
                   onClick={() => handleDelete(review.id)}
-                  className="inline-flex items-center gap-1.5 text-[10px] uppercase tracking-[0.2em] font-semibold text-obsidian-400 hover:text-ruby-400 transition-colors"
+                  className="inline-flex items-center gap-1.5 text-xs uppercase tracking-[0.2em] font-semibold text-obsidian-400 hover:text-ruby-400 transition-colors"
                 >
                   <Trash2 size={11} />
                   Delete

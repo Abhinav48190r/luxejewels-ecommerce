@@ -91,7 +91,7 @@ export default function QuickAddModal({ slug, isOpen, onClose }) {
             )}
 
             <div>
-              <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-obsidian-400 mb-2">Quantity</p>
+              <p className="text-xs font-semibold uppercase tracking-[0.18em] text-obsidian-400 mb-2">Quantity</p>
               <div className="inline-flex items-center border border-obsidian-600" style={{ borderRadius: 'var(--radius-control)' }} role="group" aria-label="Quantity">
                 <button type="button" aria-label="One less" disabled={qty <= 1} onClick={() => setQty((n) => n - 1)} className="w-11 h-11 inline-flex items-center justify-center disabled:opacity-30"><Minus size={14} /></button>
                 <span className="w-10 text-center font-semibold tabular-nums text-obsidian-50" aria-live="polite">{qty}</span>

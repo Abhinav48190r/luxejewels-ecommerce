@@ -1,9 +1,12 @@
 import prisma from "../config/database.js";
 import { generateSlug, generateUniqueSlug } from "../utils/slug.js";
+import { cache } from "../utils/cache.js";
 
 class CategoryService {
   async getAllCategories() {
-    return await prisma.category.findMany({
+    const hit = cache.get("categories:all");
+    if (hit) return hit;
+    const rows = await prisma.category.findMany({
       where: { isActive: true },
       include: {
         _count: {
@@ -12,6 +15,8 @@ class CategoryService {
       },
       orderBy: { name: "asc" },
     });
+    cache.set("categories:all", rows, 120);
+    return rows;
   }
 
   async getCategoryBySlug(slug) {

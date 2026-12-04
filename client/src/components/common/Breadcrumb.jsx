@@ -23,13 +23,13 @@ const Breadcrumb = ({ items }) => {
             {item.link && !isLast ? (
               <Link
                 to={item.link}
-                className="text-[10px] uppercase tracking-[0.24em] font-medium text-obsidian-400 hover:text-gold-300 transition-colors duration-300"
+                className="inline-flex items-center min-h-[44px] text-xs uppercase tracking-[0.2em] font-medium text-obsidian-400 hover:text-gold-300 transition-colors duration-300"
               >
                 {item.label}
               </Link>
             ) : (
               <span
-                className={`text-[10px] uppercase tracking-[0.24em] font-semibold ${
+                className={`text-xs uppercase tracking-[0.24em] font-semibold ${
                   isLast ? 'text-gold-300' : 'text-obsidian-400'
                 }`}
               >

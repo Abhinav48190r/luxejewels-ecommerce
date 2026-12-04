@@ -46,12 +46,12 @@ function ContactForm() {
     <form onSubmit={submit} className="glass-card p-6 space-y-4" noValidate>
       {[['name', 'Your name', 'text', 'name'], ['email', 'Email', 'email', 'email']].map(([k, l, t, ac]) => (
         <div key={k}>
-          <label htmlFor={`c-${k}`} className="block text-[10px] font-semibold uppercase tracking-[0.2em] text-gold-400/80 mb-2">{l}</label>
+          <label htmlFor={`c-${k}`} className="block text-xs font-semibold uppercase tracking-[0.2em] text-gold-400/80 mb-2">{l}</label>
           <input id={`c-${k}`} type={t} autoComplete={ac} className="input-glass" value={f[k]} onChange={(e) => setF({ ...f, [k]: e.target.value })} />
         </div>
       ))}
       <div>
-        <label htmlFor="c-message" className="block text-[10px] font-semibold uppercase tracking-[0.2em] text-gold-400/80 mb-2">How can we help?</label>
+        <label htmlFor="c-message" className="block text-xs font-semibold uppercase tracking-[0.2em] text-gold-400/80 mb-2">How can we help?</label>
         <textarea id="c-message" rows={5} className="input-glass" value={f.message} onChange={(e) => setF({ ...f, message: e.target.value })} />
       </div>
       <button type="submit" className="btn-liquid-gold w-full justify-center"><Send size={14} /> Send message</button>
@@ -89,7 +89,7 @@ const PAGES = {
     body: (<><P>Not sure of your size? Use the charts below. If you are between two sizes, choose the larger one — resizing within 30 days is free.</P><div className="mt-8"><SizeGuideContent /></div></>),
   },
   care: {
-    title: ['Jewelry', 'Care'], eyebrow: 'Keep it brilliant',
+    title: ['Jewellery', 'Care'], eyebrow: 'Keep it brilliant',
     body: (
       <>
         <H>Everyday care</H>
@@ -137,7 +137,7 @@ export default function InfoPage() {
       <Breadcrumb items={[{ label: 'Home', link: '/' }, { label: page.title.join(' ') }]} />
       <p className="eyebrow mt-8 mb-3">{page.eyebrow}</p>
       <h1 className="font-serif text-4xl md:text-6xl font-bold text-obsidian-50 mb-8">
-        {page.title[0]} <span className="text-gradient-gold italic font-normal">{page.title[1]}</span>
+        {page.title[0]} <span className="text-gradient-gold">{page.title[1]}</span>
       </h1>
       <div className="space-y-4">{page.body}</div>
       <div className="mt-14 pt-8 border-t border-white/5 flex flex-wrap gap-3">

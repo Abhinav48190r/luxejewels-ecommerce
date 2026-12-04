@@ -193,7 +193,7 @@ const KitDetailPage = () => {
           {images.length > 1 && (
             <div className="grid grid-cols-5 gap-3">
               {images.map((img, i) => (
-                <button key={img.id || i} onClick={() => setActiveImage(i)} className={`relative aspect-square rounded-lg overflow-hidden border-2 transition-all ${i === activeImage ? 'border-gold-400 shadow-gold-glow' : 'border-transparent hover:border-gold-400/40'}`}>
+                <button key={img.id || i} type="button" onClick={() => setActiveImage(i)} aria-label={`Show image ${i + 1} of ${images.length}`} aria-pressed={i === activeImage} className={`relative aspect-square rounded-lg overflow-hidden border-2 transition-all ${i === activeImage ? 'border-gold-400 shadow-gold-glow' : 'border-transparent hover:border-gold-400/40'}`}>
                   <img src={img.url} alt="" className="w-full h-full object-cover" />
                 </button>
               ))}
@@ -205,8 +205,8 @@ const KitDetailPage = () => {
         <div>
           <div className="flex items-center gap-2 mb-4">
             <span className="badge-gold"><Layers size={10} />{KIT_TYPE_LABELS[kit.kitType] || 'Set'}</span>
-            {kit.ringCount && <span className="badge-jade text-[10px]">{kit.ringCount} Ring{kit.ringCount > 1 ? 's' : ''}</span>}
-            {totalComponents > 0 && <span className="badge-gold text-[10px]"><Sparkles size={9} />{totalComponents} pieces</span>}
+            {kit.ringCount && <span className="badge-jade text-xs">{kit.ringCount} Ring{kit.ringCount > 1 ? 's' : ''}</span>}
+            {totalComponents > 0 && <span className="badge-gold text-xs"><Sparkles size={9} />{totalComponents} pieces</span>}
           </div>
 
           <h1 className="font-serif text-4xl lg:text-5xl font-bold text-obsidian-50 leading-tight mb-4">{kit.name}</h1>
@@ -241,7 +241,7 @@ const KitDetailPage = () => {
                   <p className="text-xs text-obsidian-500 mt-2">Full set · Inclusive of all taxes</p>
                   
                   <div className="mt-6 pt-4 border-t border-white/5 space-y-2 text-xs text-obsidian-400">
-                    <div className="flex justify-between"><span>Metal value</span><span className="text-obsidian-100 tabular-nums">₹{formatINR(breakdown.metal)}</span></div>
+                    <div className="flex justify-between"><span>Metal & wastage</span><span className="text-obsidian-100 tabular-nums">₹{formatINR(breakdown.metal)}</span></div>
                     <div className="flex justify-between"><span>Making charges</span><span className="text-obsidian-100 tabular-nums">₹{formatINR(breakdown.making)}</span></div>
                     {breakdown.stones > 0 && <div className="flex justify-between"><span>Stones</span><span className="text-obsidian-100 tabular-nums">₹{formatINR(breakdown.stones)}</span></div>}
                     {breakdown.hallmarking > 0 && <div className="flex justify-between"><span>Hallmarking</span><span className="text-obsidian-100 tabular-nums">₹{breakdown.hallmarking}</span></div>}
@@ -253,7 +253,7 @@ const KitDetailPage = () => {
                   </div>
 
                   {kit.currentRate && (
-                    <div className="mt-4 pt-4 border-t border-white/5 text-[10px] text-obsidian-500 flex items-center gap-2">
+                    <div className="mt-4 pt-4 border-t border-white/5 text-xs text-obsidian-500 flex items-center gap-2">
                       <Sparkles size={10} className="text-gold-500" /> Live rate: {kit.currentRate.purity} {kit.currentRate.metalType} · ₹{kit.currentRate.effectiveRate.toFixed(2)}/g
                     </div>
                   )}
@@ -292,7 +292,7 @@ const KitDetailPage = () => {
             {[{ icon: Award, label: 'BIS Hallmarked' }, { icon: Shield, label: 'Lifetime Warranty' }, { icon: Truck, label: 'Free Shipping' }].map((item) => (
               <div key={item.label} className="flex flex-col items-center gap-2">
                 <item.icon size={20} className="text-gold-400" strokeWidth={1.5} />
-                <span className="text-[10px] uppercase tracking-[0.15em] text-obsidian-400 text-center">{item.label}</span>
+                <span className="text-xs uppercase tracking-[0.15em] text-obsidian-400 text-center">{item.label}</span>
               </div>
             ))}
           </div>
@@ -323,9 +323,9 @@ const KitDetailPage = () => {
 
       {/* Sticky add-to-bag on mobile */}
       {kit.pricing && (
-        <div className="lg:hidden fixed bottom-0 inset-x-0 z-40 border-t border-white/10 bg-obsidian-900/95 px-4 py-3 flex items-center gap-3" style={{ paddingBottom: 'calc(0.75rem + env(safe-area-inset-bottom))' }}>
+        <div className="lg:hidden fixed bottom-0 inset-x-0 z-40 border-t border-[var(--color-border-strong)] bg-[var(--color-surface)] shadow-[0_-4px_16px_rgba(0,0,0,0.08)] px-4 py-3 flex items-center gap-3" style={{ paddingBottom: 'calc(0.75rem + env(safe-area-inset-bottom))' }}>
           <div className="min-w-0 flex-1">
-            <p className="text-[10px] uppercase tracking-[0.2em] text-obsidian-400 truncate">{kit.name}</p>
+            <p className="text-xs uppercase tracking-[0.2em] text-obsidian-400 truncate">{kit.name}</p>
             <p className="font-serif text-xl text-gold-400 tabular-nums">₹{Math.round((live.quote?.total || 0) * quantity).toLocaleString('en-IN')}</p>
           </div>
           <button type="button" onClick={() => handleAddToCart()} disabled={cantBuy} className="btn-liquid-gold !py-3 !px-5 shrink-0"><ShoppingBag size={16} /> {adding ? 'Adding…' : 'Add to Bag'}</button>

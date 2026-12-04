@@ -142,7 +142,7 @@ const OrderDetailPage = () => {
           <div>
             <button
               onClick={() => navigate('/account/orders')}
-              className="group inline-flex items-center gap-2 text-[10px] uppercase tracking-[0.24em] font-semibold text-obsidian-400 hover:text-gold-500 transition-colors mb-4"
+              className="group inline-flex items-center gap-2 min-h-[44px] text-xs uppercase tracking-[0.24em] font-semibold text-obsidian-400 hover:text-gold-500 transition-colors mb-4"
             >
               <ArrowLeft
                 size={12}
@@ -176,7 +176,7 @@ const OrderDetailPage = () => {
               <button
                 onClick={handleCancel}
                 disabled={cancelling}
-                className="px-5 py-3 text-[10px] uppercase tracking-[0.2em] font-semibold text-ruby-400 hover:bg-ruby-500/10 rounded-full border border-ruby-400/30 hover:border-ruby-400/60 transition-all disabled:opacity-50"
+                className="px-5 py-3 text-xs uppercase tracking-[0.2em] font-semibold text-ruby-400 hover:bg-ruby-500/10 rounded-full border border-ruby-400/30 hover:border-ruby-400/60 transition-all disabled:opacity-50"
               >
                 {cancelling ? 'Cancelling...' : 'Cancel Order'}
               </button>
@@ -205,7 +205,7 @@ const OrderDetailPage = () => {
             <div className="flex items-center justify-between mb-8 flex-wrap gap-3">
               <h2 className="font-serif text-xl text-obsidian-50">
                 Order{' '}
-                <span className="text-gradient-gold italic font-normal">
+                <span className="text-gradient-gold">
                   Progress
                 </span>
               </h2>
@@ -249,7 +249,7 @@ const OrderDetailPage = () => {
                         <Icon size={18} strokeWidth={1.75} />
                       </div>
                       <p
-                        className={`mt-3 text-[10px] uppercase tracking-[0.2em] font-semibold text-center ${
+                        className={`mt-3 text-xs uppercase tracking-[0.2em] font-semibold text-center ${
                           isDone ? 'text-gold-500' : 'text-obsidian-500'
                         }`}
                       >
@@ -311,7 +311,7 @@ const OrderDetailPage = () => {
               <div className="p-6 border-b border-obsidian-700/30">
                 <h2 className="font-serif text-xl text-obsidian-50">
                   Items{' '}
-                  <span className="text-gradient-gold italic font-normal">
+                  <span className="text-gradient-gold">
                     ({order.orderItems?.length || 0})
                   </span>
                 </h2>
@@ -350,7 +350,7 @@ const OrderDetailPage = () => {
                             {item.productName}
                           </p>
                           {item.variantSku && (
-                            <p className="text-[10px] font-mono uppercase text-obsidian-500 mt-1">
+                            <p className="text-xs font-mono uppercase text-obsidian-500 mt-1">
                               SKU: {item.variantSku}
                             </p>
                           )}
@@ -363,7 +363,7 @@ const OrderDetailPage = () => {
                             Qty {item.quantity} × {inr(item.price)}
                           </p>
                           {isKit && snapshot.componentCount && (
-                            <p className="text-[10px] text-gold-500 mt-1 flex items-center gap-1">
+                            <p className="text-xs text-gold-500 mt-1 flex items-center gap-1">
                               <Sparkles size={10} /> {snapshot.componentCount} pieces
                             </p>
                           )}
@@ -378,7 +378,7 @@ const OrderDetailPage = () => {
                         <div className="px-6 pb-4">
                           <button
                             onClick={() => toggleItem(item.id)}
-                            className="inline-flex items-center gap-1.5 text-[10px] uppercase tracking-[0.15em] text-gold-500 hover:text-gold-400 transition-colors"
+                            className="inline-flex items-center gap-1.5 text-xs uppercase tracking-[0.15em] text-gold-500 hover:text-gold-400 transition-colors"
                           >
                             <Info size={11} />
                             {expanded ? 'Hide' : 'Show'} breakdown
@@ -439,7 +439,7 @@ const OrderDetailPage = () => {
                               {/* Kit components */}
                               {isKit && componentBreakdowns.length > 0 && (
                                 <div className="pt-3 mt-3 border-t border-white/10">
-                                  <p className="text-[10px] uppercase tracking-[0.15em] text-gold-500/80 mb-2 flex items-center gap-1.5">
+                                  <p className="text-xs uppercase tracking-[0.15em] text-gold-500/80 mb-2 flex items-center gap-1.5">
                                     <Sparkles size={10} /> Components
                                   </p>
                                   <div className="space-y-1.5">
@@ -452,7 +452,7 @@ const OrderDetailPage = () => {
                                           <p className="text-obsidian-100 truncate">
                                             {c.name}
                                           </p>
-                                          <p className="text-[10px] text-obsidian-500">
+                                          <p className="text-xs text-obsidian-500">
                                             {c.role}
                                             {c.componentSize &&
                                               ` · ${c.componentSize}`}
@@ -482,7 +482,7 @@ const OrderDetailPage = () => {
                 <div className="p-6 border-b border-obsidian-700/30">
                   <h2 className="font-serif text-xl text-obsidian-50">
                     Order{' '}
-                    <span className="text-gradient-gold italic font-normal">
+                    <span className="text-gradient-gold">
                       Timeline
                     </span>
                   </h2>
@@ -508,7 +508,7 @@ const OrderDetailPage = () => {
                               {history.note}
                             </p>
                           )}
-                          <p className="text-[10px] uppercase tracking-[0.2em] text-obsidian-500 mt-1.5">
+                          <p className="text-xs uppercase tracking-[0.2em] text-obsidian-500 mt-1.5">
                             {new Date(history.createdAt).toLocaleString(
                               'en-IN',
                               {
@@ -535,7 +535,7 @@ const OrderDetailPage = () => {
             <div className="glass-panel p-6">
               <div className="flex items-center gap-3 mb-4">
                 <MapPin size={16} className="text-gold-400" strokeWidth={1.75} />
-                <h3 className="text-[10px] uppercase tracking-[0.24em] font-semibold text-gold-500/80">
+                <h3 className="text-xs uppercase tracking-[0.24em] font-semibold text-gold-500/80">
                   Shipping Address
                 </h3>
               </div>
@@ -567,14 +567,14 @@ const OrderDetailPage = () => {
                   className="text-gold-400"
                   strokeWidth={1.75}
                 />
-                <h3 className="text-[10px] uppercase tracking-[0.24em] font-semibold text-gold-500/80">
+                <h3 className="text-xs uppercase tracking-[0.24em] font-semibold text-gold-500/80">
                   Payment Summary
                 </h3>
               </div>
 
               <div className="space-y-2.5 text-sm">
                 {parseFloat(order.metalValue || 0) > 0 && (
-                  <Row label="Metal value" value={order.metalValue} />
+                  <Row label="Metal & wastage" value={order.metalValue} />
                 )}
                 {parseFloat(order.makingCharges || 0) > 0 && (
                   <Row label="Making charges" value={order.makingCharges} />

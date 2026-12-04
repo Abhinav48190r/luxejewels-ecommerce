@@ -23,7 +23,7 @@ const Loader = ({ size = 'md', text, fullScreen = false }) => {
       </div>
 
       {text && (
-        <p className="text-[10px] uppercase tracking-[0.28em] text-gold-400/70 font-semibold">
+        <p className="text-xs uppercase tracking-[0.28em] text-gold-400/70 font-semibold">
           {text}
         </p>
       )}

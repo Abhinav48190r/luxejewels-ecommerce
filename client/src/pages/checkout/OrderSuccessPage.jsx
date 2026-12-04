@@ -79,7 +79,7 @@ const OrderSuccessPage = () => {
 
           <p className="eyebrow mb-4">{unpaidOnline ? 'Order saved' : 'Order Confirmed'}</p>
           <h1 className="font-serif text-5xl md:text-6xl lg:text-7xl font-bold text-obsidian-50 leading-[1.05] mb-6">
-            Thank <span className="text-gradient-gold italic font-normal">You</span>
+            Thank <span className="text-gradient-gold">You</span>
           </h1>
           <p className="text-obsidian-300 max-w-md mx-auto leading-relaxed">
             {unpaidOnline
@@ -96,13 +96,13 @@ const OrderSuccessPage = () => {
 
           <div className="grid sm:grid-cols-3 gap-6">
             <div>
-              <p className="text-[10px] uppercase tracking-[0.28em] text-gold-500 mb-2">
+              <p className="text-xs uppercase tracking-[0.28em] text-gold-500 mb-2">
                 Order Number
               </p>
               <p className="font-mono text-lg text-obsidian-50">{order.orderNumber}</p>
             </div>
             <div className="sm:text-center sm:border-x border-obsidian-700/30 sm:px-6">
-              <p className="text-[10px] uppercase tracking-[0.28em] text-gold-500 mb-2">
+              <p className="text-xs uppercase tracking-[0.28em] text-gold-500 mb-2">
                 Total
               </p>
               <p className="font-serif text-2xl text-gradient-gold tabular-nums">
@@ -110,10 +110,10 @@ const OrderSuccessPage = () => {
               </p>
             </div>
             <div className="sm:text-right">
-              <p className="text-[10px] uppercase tracking-[0.28em] text-gold-500 mb-2">
+              <p className="text-xs uppercase tracking-[0.28em] text-gold-500 mb-2">
                 Status
               </p>
-              <span className={`inline-flex items-center px-3 py-1 rounded-full border text-[10px] uppercase tracking-[0.15em] font-semibold ${statusBadgeClass(unpaidOnline ? 'amber' : st.tone)}`}>{st.label}</span>
+              <span className={`inline-flex items-center px-3 py-1 rounded-full border text-xs uppercase tracking-[0.15em] font-semibold ${statusBadgeClass(unpaidOnline ? 'amber' : st.tone)}`}>{st.label}</span>
               <p className="text-xs text-obsidian-400 mt-2">{isCod ? 'Cash on delivery' : PAYMENT_STATUS[order.paymentStatus] || order.paymentStatus}</p>
             </div>
           </div>
@@ -122,7 +122,7 @@ const OrderSuccessPage = () => {
         {/* What Happens Next */}
         <div className="glass-panel p-8 md:p-10 mb-8">
           <h2 className="font-serif text-2xl text-obsidian-50 mb-8">
-            What <span className="text-gradient-gold italic font-normal">Happens Next</span>
+            What <span className="text-gradient-gold">Happens Next</span>
           </h2>
 
           <div className="grid sm:grid-cols-3 gap-8">
@@ -145,7 +145,7 @@ const OrderSuccessPage = () => {
         {/* Items + Breakdown */}
         <div className="glass-panel p-8 mb-8">
           <h2 className="font-serif text-2xl text-obsidian-50 mb-6">
-            Your <span className="text-gradient-gold italic font-normal">Order</span>
+            Your <span className="text-gradient-gold">Order</span>
           </h2>
 
           <div className="space-y-4">
@@ -206,7 +206,7 @@ const OrderSuccessPage = () => {
                     <div className="border-t border-obsidian-700/30">
                       <button
                         onClick={() => toggleItem(item.id)}
-                        className="w-full px-4 py-2.5 text-[10px] uppercase tracking-[0.2em] font-semibold text-gold-500 hover:text-gold-400 hover:bg-gold-400/5 transition-colors flex items-center justify-center gap-2"
+                        className="w-full px-4 py-2.5 text-xs uppercase tracking-[0.2em] font-semibold text-gold-500 hover:text-gold-400 hover:bg-gold-400/5 transition-colors flex items-center justify-center gap-2"
                       >
                         <Info size={11} />
                         {expanded ? 'Hide' : 'Show'} breakdown
@@ -218,7 +218,7 @@ const OrderSuccessPage = () => {
                           {/* Item-level summary */}
                           <div className="p-3 rounded-lg bg-white/[0.02] border border-white/5 space-y-1.5 text-xs">
                             {bd.metal > 0 && (
-                              <Row label="Metal value" value={bd.metal} />
+                              <Row label="Metal & wastage" value={bd.metal} />
                             )}
                             {bd.wastage > 0 && (
                               <Row label="Wastage" value={bd.wastage} />
@@ -257,7 +257,7 @@ const OrderSuccessPage = () => {
                           {/* Kit component breakdown */}
                           {isKit && componentBreakdowns.length > 0 && (
                             <div className="pt-2">
-                              <p className="text-[10px] uppercase tracking-[0.2em] text-gold-500/70 mb-2 flex items-center gap-1.5">
+                              <p className="text-xs uppercase tracking-[0.2em] text-gold-500/70 mb-2 flex items-center gap-1.5">
                                 <Sparkles size={10} /> Component Breakdown
                               </p>
                               <div className="space-y-1.5">
@@ -270,7 +270,7 @@ const OrderSuccessPage = () => {
                                       <p className="text-obsidian-100 truncate">
                                         {c.name}
                                       </p>
-                                      <p className="text-[10px] text-obsidian-500">
+                                      <p className="text-xs text-obsidian-500">
                                         {c.role}
                                         {c.componentSize && ` · ${c.componentSize}`}
                                         {c.fingerSlot && ` · ${c.fingerSlot}`}
@@ -296,7 +296,7 @@ const OrderSuccessPage = () => {
           {/* Order totals */}
           <div className="mt-8 pt-6 border-t border-obsidian-700/30 space-y-2 text-sm">
             {order.metalValue > 0 && (
-              <Row label="Metal value" value={order.metalValue} />
+              <Row label="Metal & wastage" value={order.metalValue} />
             )}
             {order.makingCharges > 0 && (
               <Row label="Making charges" value={order.makingCharges} />
@@ -339,7 +339,7 @@ const OrderSuccessPage = () => {
         {/* Shipping + Payment */}
         <div className="grid md:grid-cols-2 gap-6 mb-8">
           <div className="glass-panel p-6">
-            <h2 className="text-[10px] uppercase tracking-[0.28em] font-semibold text-gold-500 mb-4">
+            <h2 className="text-xs uppercase tracking-[0.28em] font-semibold text-gold-500 mb-4">
               Shipping To
             </h2>
             {shipping && (
@@ -361,7 +361,7 @@ const OrderSuccessPage = () => {
           </div>
 
           <div className="glass-panel p-6">
-            <h2 className="text-[10px] uppercase tracking-[0.28em] font-semibold text-gold-500 mb-4">
+            <h2 className="text-xs uppercase tracking-[0.28em] font-semibold text-gold-500 mb-4">
               Payment
             </h2>
             <div className="space-y-3 text-sm">

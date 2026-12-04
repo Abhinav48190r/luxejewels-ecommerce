@@ -124,7 +124,7 @@ const CartPage = () => {
       <div className="mt-8 mb-10">
         <p className="eyebrow mb-3">Your Selection</p>
         <h1 className="font-serif text-4xl lg:text-5xl font-bold text-obsidian-50">
-          Shopping <span className="text-gradient-gold italic font-normal">Bag</span>
+          Shopping <span className="text-gradient-gold">Bag</span>
         </h1>
         <p className="text-obsidian-400 mt-2 tabular-nums">
           {itemCount} {itemCount === 1 ? 'item' : 'items'} · prices follow today's metal rate
@@ -173,7 +173,7 @@ const CartPage = () => {
                       </div>
                     )}
                     {isKit && (
-                      <span className="absolute top-1.5 left-1.5 bg-gold-500 text-white text-[9px] font-bold uppercase tracking-[0.15em] px-2 py-0.5 rounded">Set</span>
+                      <span className="absolute top-1.5 left-1.5 bg-gold-500 text-white text-xs font-bold uppercase tracking-[0.15em] px-2 py-0.5 rounded">Set</span>
                     )}
                   </Link>
 
@@ -183,14 +183,14 @@ const CartPage = () => {
                         <Link to={linkTo} className="font-serif text-base sm:text-lg text-obsidian-50 hover:text-gold-500 transition-colors line-clamp-2">
                           {name}
                         </Link>
-                        <p className="text-[10px] uppercase tracking-[0.15em] mt-1 text-gold-500 font-semibold">
+                        <p className="text-xs uppercase tracking-[0.15em] mt-1 text-gold-500 font-semibold">
                           {isKit ? `Set · ${item.kit?.componentCount || 0} ${item.kit?.componentCount === 1 ? 'part' : 'parts'}` : item.product?.category?.name || 'Jewellery'}
                           {bd.weight ? <span className="text-obsidian-400 font-normal normal-case tracking-normal"> · {bd.weight} g</span> : null}
                         </p>
                       </div>
                       <button type="button" onClick={() => handleRemove(item, name)} disabled={busy}
                         aria-label={`Remove ${name} from bag`}
-                        className="p-2 -m-1 text-obsidian-400 hover:text-ruby-400 hover:bg-ruby-500/10 rounded-lg transition-colors flex-shrink-0 disabled:opacity-40">
+                        className="w-11 h-11 -m-2 inline-flex items-center justify-center text-obsidian-400 hover:text-ruby-400 hover:bg-ruby-500/10 rounded-lg transition-colors flex-shrink-0 disabled:opacity-40">
                         <Trash2 size={16} />
                       </button>
                     </div>
@@ -205,13 +205,13 @@ const CartPage = () => {
                       <div className="flex items-center border border-white/10 rounded-full bg-white/[0.02]" role="group" aria-label={`Quantity of ${name}`}>
                         <button type="button" onClick={() => handleQuantityChange(item.id, item.quantity - 1)}
                           disabled={item.quantity <= 1 || busy} aria-label="Decrease quantity"
-                          className="w-10 h-10 inline-flex items-center justify-center text-obsidian-300 hover:text-gold-500 transition-colors disabled:opacity-30">
+                          className="w-11 h-11 inline-flex items-center justify-center text-obsidian-300 hover:text-gold-500 transition-colors disabled:opacity-30">
                           <Minus size={13} />
                         </button>
                         <span className="text-sm text-obsidian-50 tabular-nums min-w-[28px] text-center font-semibold" aria-live="polite">{item.quantity}</span>
                         <button type="button" onClick={() => handleQuantityChange(item.id, item.quantity + 1)}
                           disabled={item.quantity >= MAX_QTY || busy || item.available === false} aria-label="Increase quantity"
-                          className="w-10 h-10 inline-flex items-center justify-center text-obsidian-300 hover:text-gold-500 transition-colors disabled:opacity-30">
+                          className="w-11 h-11 inline-flex items-center justify-center text-obsidian-300 hover:text-gold-500 transition-colors disabled:opacity-30">
                           <Plus size={13} />
                         </button>
                       </div>
@@ -220,13 +220,13 @@ const CartPage = () => {
 
                     <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-2">
                       <button type="button" onClick={() => toggleBreakdown(item.id)} aria-expanded={!!isExpanded}
-                        className="inline-flex items-center gap-1.5 text-[10px] uppercase tracking-[0.15em] text-gold-500 hover:text-gold-400 transition-colors">
+                        className="inline-flex items-center gap-1.5 text-xs uppercase tracking-[0.15em] text-gold-500 hover:text-gold-400 transition-colors">
                         <Info size={11} /> {isExpanded ? 'Hide' : 'Price'} breakdown
                         {isExpanded ? <ChevronUp size={11} /> : <ChevronDown size={11} />}
                       </button>
                       {isAuthenticated && !isKit && item.product?.id && (
                         <button type="button" onClick={() => handleMoveToWishlist(item)} disabled={busy}
-                          className="inline-flex items-center gap-1.5 text-[10px] uppercase tracking-[0.15em] text-obsidian-300 hover:text-gold-500 transition-colors disabled:opacity-40">
+                          className="inline-flex items-center gap-1.5 text-xs uppercase tracking-[0.15em] text-obsidian-300 hover:text-gold-500 transition-colors disabled:opacity-40">
                           <Heart size={11} /> Move to wishlist
                         </button>
                       )}
@@ -246,7 +246,7 @@ const CartPage = () => {
                         <Row label="Subtotal" value={bd.subtotal} bold />
                         <Row label="Coupon discount" value={-bd.discount} green />
                         <Row label="GST (3%)" value={bd.gst} />
-                        {item.quantity > 1 && <p className="text-[11px] text-obsidian-400 pt-1">Above is per piece · × {item.quantity}</p>}
+                        {item.quantity > 1 && <p className="text-xs text-obsidian-400 pt-1">Above is per piece · × {item.quantity}</p>}
                         <div className="flex justify-between pt-2 mt-2 border-t border-gold-400/20 font-serif text-base">
                           <span className="text-obsidian-50">Item total</span>
                           <span className="text-gradient-gold font-semibold tabular-nums">{inr(bd.lineTotal)}</span>
@@ -271,7 +271,7 @@ const CartPage = () => {
             <h2 className="font-serif text-xl text-obsidian-50 mb-6 pb-6 border-b border-white/5">Order Summary</h2>
 
             <div className="space-y-3 text-sm">
-              <Row label="Metal value" value={totals.metal} />
+              <Row label="Metal & wastage" value={totals.metal} />
               <Row label="Making charges" value={totals.making} />
               <Row label="Stones" value={totals.stones} />
               <Row label="Other charges" value={totals.hallmarking} />
@@ -291,7 +291,7 @@ const CartPage = () => {
                 <span className="font-serif text-lg text-obsidian-50">Total</span>
                 <div className="text-right">
                   <p className="font-serif text-2xl text-gradient-gold tabular-nums font-bold leading-none">{inr(totals.finalTotal)}</p>
-                  <p className="text-[10px] text-obsidian-400 mt-1">incl. of all taxes</p>
+                  <p className="text-xs text-obsidian-400 mt-1">incl. of all taxes</p>
                 </div>
               </div>
             </div>
@@ -308,7 +308,7 @@ const CartPage = () => {
               {[{ icon: Shield, label: 'Secure' }, { icon: Award, label: 'Certified' }, { icon: Truck, label: 'Insured' }].map((b) => (
                 <div key={b.label} className="flex flex-col items-center gap-1.5">
                   <b.icon size={16} className="text-gold-400" strokeWidth={1.5} />
-                  <span className="text-[9px] uppercase tracking-[0.15em] text-obsidian-400">{b.label}</span>
+                  <span className="text-xs uppercase tracking-[0.15em] text-obsidian-400">{b.label}</span>
                 </div>
               ))}
             </div>
@@ -322,10 +322,10 @@ const CartPage = () => {
       </div>
 
       {/* MOBILE STICKY CHECKOUT BAR */}
-      <div className="lg:hidden fixed bottom-0 inset-x-0 z-40 border-t border-white/10 bg-obsidian-900/95 px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+      <div className="lg:hidden fixed bottom-0 inset-x-0 z-40 border-t border-[var(--color-border-strong)] bg-[var(--color-surface)] shadow-[0_-4px_16px_rgba(0,0,0,0.08)] px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
         <div className="flex items-center gap-4">
           <div className="min-w-0">
-            <p className="text-[10px] uppercase tracking-[0.18em] text-obsidian-400">Total · {itemCount} {itemCount === 1 ? 'item' : 'items'}</p>
+            <p className="text-xs uppercase tracking-[0.18em] text-obsidian-400">Total · {itemCount} {itemCount === 1 ? 'item' : 'items'}</p>
             <p className="font-serif text-xl text-gradient-gold tabular-nums font-bold leading-tight">{inr(totals.finalTotal)}</p>
           </div>
           <button type="button" onClick={() => navigate('/checkout')} disabled={!canCheckout}

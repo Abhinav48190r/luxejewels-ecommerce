@@ -23,6 +23,8 @@ model User {
 
   failedLoginAttempts Int       @default(0)
   lockedUntil         DateTime?
+  // tokens issued before this moment are rejected (password/email change)
+  passwordChangedAt   DateTime?
 
   createdAt    DateTime  @default(now())
   updatedAt    DateTime  @updatedAt

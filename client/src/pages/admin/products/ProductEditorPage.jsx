@@ -163,7 +163,7 @@ export default function ProductEditorPage() {
             className={`inline-flex items-center gap-2 min-h-[40px] pl-1.5 pr-4 rounded-full border text-xs font-medium transition ${step === i + 1 ? 'bg-gold-400/15 border-gold-400/60 text-gold-300' : 'border-white/10 text-obsidian-300 hover:border-white/25'}`}>
             <span className={`w-7 h-7 rounded-full inline-flex items-center justify-center font-bold ${step === i + 1 ? 'bg-gold-400 text-obsidian-900' : 'bg-white/5'}`}>{i + 1}</span>
             {t}
-            {errCount[i + 1] ? <span className="min-w-[20px] h-5 px-1.5 rounded-full bg-amber-500/80 text-obsidian-900 text-[11px] font-bold inline-flex items-center justify-center">{errCount[i + 1]}</span> : null}
+            {errCount[i + 1] ? <span className="min-w-[20px] h-5 px-1.5 rounded-full bg-amber-500/80 text-obsidian-900 text-xs font-bold inline-flex items-center justify-center">{errCount[i + 1]}</span> : null}
           </button>
         ))}
       </nav>

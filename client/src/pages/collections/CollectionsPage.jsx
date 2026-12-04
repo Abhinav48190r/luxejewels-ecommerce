@@ -65,15 +65,15 @@ const CollectionsPage = () => {
         <div className="text-center mb-16 mt-8">
           <div className="inline-flex items-center gap-2 px-4 py-1.5 glass-card !rounded-full !py-1.5 mb-6">
             <Sparkles size={12} className="text-gold-400" />
-            <span className="text-[10px] font-semibold uppercase tracking-[0.24em] text-gold-300">
+            <span className="text-xs font-semibold uppercase tracking-[0.24em] text-gold-300">
               Curated for You
             </span>
           </div>
           <h1 className="font-serif text-5xl md:text-6xl lg:text-7xl font-bold text-obsidian-50 leading-[1.05] mb-4">
-            Our <span className="text-gradient-gold italic font-normal">Collections</span>
+            Our <span className="text-gradient-gold">Collections</span>
           </h1>
           <p className="text-obsidian-400 max-w-2xl mx-auto text-lg leading-relaxed">
-            Handpicked selections of fine jewelry — from timeless classics to modern statements.
+            Handpicked selections of fine jewellery — from timeless classics to modern statements.
           </p>
         </div>
 
@@ -117,7 +117,7 @@ const CollectionsPage = () => {
                   {/* Product count badge */}
                   <div className="absolute top-4 right-4 flex items-center gap-1.5 px-3 py-1.5 glass-card !rounded-full !p-0 !py-1.5 !px-3">
                     <Package size={12} className="text-gold-400" />
-                    <span className="text-[10px] font-semibold uppercase tracking-[0.15em] text-obsidian-100 tabular-nums">
+                    <span className="text-xs font-semibold uppercase tracking-[0.15em] text-obsidian-100 tabular-nums">
                       {collection._count?.products || 0} items
                     </span>
                   </div>
@@ -132,7 +132,7 @@ const CollectionsPage = () => {
                         {collection.description}
                       </p>
                     )}
-                    <div className="inline-flex items-center text-gold-400 text-[10px] uppercase tracking-[0.24em] font-semibold group-hover:text-gold-300 transition-colors">
+                    <div className="inline-flex items-center text-gold-400 text-xs uppercase tracking-[0.24em] font-semibold group-hover:text-gold-300 transition-colors">
                       Explore Collection
                       <ArrowRight
                         size={14}

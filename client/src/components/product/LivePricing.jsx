@@ -7,27 +7,28 @@ import pricingEngineService from '../../services/pricingEngineService';
 const inr = (v) => '₹' + Math.round(Number(v) || 0).toLocaleString('en-IN');
 
 export function useLiveQuote({ productId, kitId, initialQuote }) {
-  const [sel, setSel] = useState(initialQuote?.selection || {});
+  // `seeded` is the selection that came with the page quote; while it is still the
+  // current selection there is nothing to re-price (no extra request on open)
+  const seeded = useRef(initialQuote?.selection || {});
+  const [sel, setSel] = useState(seeded.current);
   const [quote, setQuote] = useState(initialQuote || null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const req = useRef(0);
-  const first = useRef(true);
 
   // the page loads the product (and its first quote) after this hook is created
   useEffect(() => {
     if (!initialQuote) return;
-    first.current = true;
+    seeded.current = initialQuote.selection || {};
     setQuote(initialQuote);
-    setSel(initialQuote.selection || {});
+    setSel(seeded.current);
   }, [initialQuote]);
 
   useEffect(() => {
     if (!productId && !kitId) return undefined;
-    if (first.current) {
-      // the quote came with the page — and if the page loaded twice (e.g. after signing in),
-      // cancel any re-quote that was waiting so "loading" can't get stuck on
-      first.current = false;
+    if (sel === seeded.current) {
+      // the price for this selection came with the page — and if the page loaded twice
+      // (e.g. after signing in), cancel any re-quote that was waiting so "loading" can't stick
       req.current++;
       setLoading(false);
       return undefined;
@@ -58,7 +59,7 @@ const Pill = ({ on, onClick, children }) => (
 );
 const Label = ({ children, right }) => (
   <div className="flex items-center justify-between mb-3">
-    <h3 className="text-[10px] font-semibold uppercase tracking-[0.24em] text-gold-500">{children}</h3>
+    <h3 className="text-xs font-semibold uppercase tracking-[0.24em] text-gold-500">{children}</h3>
     {right}
   </div>
 );
@@ -82,7 +83,7 @@ export function ProductOptionPicker({ options, sel, resolved, onChange, onSizeGu
       )}
       {show('size') && options.sizes.length > 0 && (
         <div>
-          <Label right={onSizeGuide ? <button type="button" onClick={onSizeGuide} className="text-[10px] uppercase tracking-[0.2em] text-gold-500 hover:text-gold-400 font-semibold underline-offset-4 hover:underline">Size guide</button> : null}>{options.sizeLabel}</Label>
+          <Label right={onSizeGuide ? <button type="button" onClick={onSizeGuide} className="text-xs uppercase tracking-[0.2em] text-gold-500 hover:text-gold-400 font-semibold underline-offset-4 hover:underline">Size guide</button> : null}>{options.sizeLabel}</Label>
           <div className="flex flex-wrap gap-2">
             {options.sizes.map((s) => <Pill key={s} on={String(s) === String(cur.sz)} onClick={() => onChange({ ...cur, sz: s })}>{s}</Pill>)}
           </div>
@@ -122,7 +123,7 @@ export function LivePriceCard({ quote, loading, error, quantity = 1, from, note 
               </div>
             )}
           </div>
-          <div className="mt-4 pt-4 border-t border-obsidian-700/30 text-[10px] text-obsidian-500 flex items-center gap-2">
+          <div className="mt-4 pt-4 border-t border-obsidian-700/30 text-xs text-obsidian-500 flex items-center gap-2">
             <Sparkles size={10} className="text-gold-500" />
             Price follows today's {quote.ratePerGram ? `rate (₹${Math.round(quote.ratePerGram).toLocaleString('en-IN')}/g for this purity)` : 'metal rate'}
           </div>

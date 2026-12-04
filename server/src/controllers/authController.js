@@ -60,7 +60,7 @@ class AuthController {
         currentPassword,
         newPassword,
       );
-      sendSuccess(res, result.message);
+      sendSuccess(res, result.message, { token: result.token });
     } catch (error) {
       next(error);
     }

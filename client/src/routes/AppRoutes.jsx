@@ -120,7 +120,7 @@ const NotFound = () => (
           />
         </a>
         <a href="/products" className="btn-glass">
-          Browse Jewelry
+          Browse Jewellery
         </a>
       </div>
     </div>

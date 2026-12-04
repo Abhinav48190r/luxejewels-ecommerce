@@ -105,13 +105,13 @@ const MasterField = ({ field, value, onChange }) => {
 
   return (
     <div>
-      <label className="block text-[10px] font-semibold uppercase tracking-[0.24em] text-gold-500/80 mb-2">
+      <label className="block text-xs font-semibold uppercase tracking-[0.24em] text-gold-500/80 mb-2">
         {label}
         {required && <span className="text-ruby-400 ml-1">*</span>}
       </label>
       {renderInput()}
       {hint && (
-        <p className="text-[10px] text-obsidian-500 mt-1.5 leading-relaxed">
+        <p className="text-xs text-obsidian-500 mt-1.5 leading-relaxed">
           {hint}
         </p>
       )}

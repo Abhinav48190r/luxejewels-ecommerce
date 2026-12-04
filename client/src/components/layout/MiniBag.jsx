@@ -77,7 +77,7 @@ export default function MiniBag() {
                     <span className="text-sm font-bold text-obsidian-50 tabular-nums">{inr(it.priceBreakdown?.lineTotal ?? it.total)}</span>
                   </div>
                 </div>
-                <button type="button" onClick={() => removeCartItem(it.id)} aria-label={`Remove ${name} from bag`} className="self-start w-9 h-9 -mt-1 -mr-1 inline-flex items-center justify-center text-obsidian-400 hover:text-ruby-600"><Trash2 size={15} /></button>
+                <button type="button" onClick={() => removeCartItem(it.id)} aria-label={`Remove ${name} from bag`} className="self-start w-11 h-11 -mt-2 -mr-2 inline-flex items-center justify-center text-obsidian-400 hover:text-ruby-600"><Trash2 size={15} /></button>
               </li>
             );
           })}

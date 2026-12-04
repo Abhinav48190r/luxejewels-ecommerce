@@ -71,7 +71,7 @@ const AdminBanners = () => {
         <div>
           <p className="eyebrow mb-3">Catalog</p>
           <h1 className="font-serif text-4xl lg:text-5xl font-bold text-obsidian-50">
-            Ban<span className="text-gradient-gold italic font-normal">ners</span>
+            Banners
           </h1>
           <p className="text-obsidian-400 mt-2 tabular-nums">
             {banners.length} banner{banners.length !== 1 ? 's' : ''} · Manage homepage and promotional images
@@ -146,14 +146,14 @@ const AdminBanners = () => {
                 <div className="flex gap-2 mt-4 pt-4 border-t border-obsidian-700/30">
                   <button
                     onClick={() => navigate(`/admin/banners/${banner.id}/edit`)}
-                    className="flex-1 inline-flex items-center justify-center gap-1.5 py-2 text-[10px] uppercase tracking-[0.2em] font-semibold text-obsidian-300 hover:text-gold-500 hover:bg-gold-400/5 rounded-lg transition-colors"
+                    className="flex-1 inline-flex items-center justify-center gap-1.5 py-2 text-xs uppercase tracking-[0.2em] font-semibold text-obsidian-300 hover:text-gold-500 hover:bg-gold-400/5 rounded-lg transition-colors"
                   >
                     <Edit size={12} />
                     Edit
                   </button>
                   <button
                     onClick={() => handleToggleActive(banner)}
-                    className={`flex-1 inline-flex items-center justify-center gap-1.5 py-2 text-[10px] uppercase tracking-[0.2em] font-semibold rounded-lg transition-colors ${
+                    className={`flex-1 inline-flex items-center justify-center gap-1.5 py-2 text-xs uppercase tracking-[0.2em] font-semibold rounded-lg transition-colors ${
                       banner.isActive
                         ? 'text-obsidian-300 hover:text-gold-500 hover:bg-gold-400/5'
                         : 'text-jade-400 hover:bg-jade-500/5'

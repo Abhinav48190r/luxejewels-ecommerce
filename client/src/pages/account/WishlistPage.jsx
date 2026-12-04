@@ -37,7 +37,7 @@ const WishlistPage = () => {
           <div>
             <p className="eyebrow mb-3">Saved Pieces</p>
             <h1 className="font-serif text-4xl md:text-5xl font-bold text-obsidian-50">
-              Your <span className="text-gradient-gold italic font-normal">Wishlist</span>
+              Your <span className="text-gradient-gold">Wishlist</span>
             </h1>
             <p className="text-obsidian-400 mt-2 tabular-nums">
               {wishlist.length} {wishlist.length === 1 ? 'piece' : 'pieces'} saved
@@ -45,7 +45,7 @@ const WishlistPage = () => {
           </div>
           <Link
             to="/products"
-            className="group inline-flex items-center gap-3 text-[10px] uppercase tracking-[0.24em] font-semibold text-obsidian-100 hover:text-gold-500 transition-colors"
+            className="group inline-flex items-center gap-3 text-xs uppercase tracking-[0.24em] font-semibold text-obsidian-100 hover:text-gold-500 transition-colors"
           >
             Discover More
             <ArrowRight size={14} className="group-hover:translate-x-1 transition-transform" />

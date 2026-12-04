@@ -5,7 +5,7 @@ import Breadcrumb from '../../components/common/Breadcrumb';
 const Section = ({ number, title, children }) => (
   <section className="scroll-mt-32">
     <div className="flex items-baseline gap-3 mb-4">
-      <span className="font-serif text-2xl text-gradient-gold italic">
+      <span className="font-serif text-2xl text-gradient-gold">
         {String(number).padStart(2, '0')}
       </span>
       <h2 className="font-serif text-2xl md:text-3xl text-obsidian-50 font-bold">
@@ -50,7 +50,7 @@ const PrivacyPage = () => {
         <div className="relative">
           <Link
             to="/"
-            className="group inline-flex items-center gap-2 text-[10px] uppercase tracking-[0.24em] font-semibold text-obsidian-400 hover:text-gold-500 transition-colors mb-6"
+            className="group inline-flex items-center gap-2 min-h-[44px] text-xs uppercase tracking-[0.24em] font-semibold text-obsidian-400 hover:text-gold-500 transition-colors mb-6"
           >
             <ArrowLeft
               size={12}
@@ -68,7 +68,7 @@ const PrivacyPage = () => {
 
           <h1 className="font-serif text-4xl md:text-5xl lg:text-6xl font-bold text-obsidian-50 mb-4">
             Privacy{' '}
-            <span className="text-gradient-gold italic font-normal">Policy</span>
+            <span className="text-gradient-gold">Policy</span>
           </h1>
           <p className="text-obsidian-400">
             Last updated: <span className="text-obsidian-200">{lastUpdated}</span>
@@ -299,7 +299,7 @@ const PrivacyPage = () => {
           <Link
             key={link.label}
             to={link.to}
-            className="px-5 py-2.5 rounded-full text-xs uppercase tracking-[0.18em] font-semibold border border-white/10 text-obsidian-300 hover:border-gold-400/50 hover:text-gold-300 transition-all duration-300"
+            className="inline-flex items-center min-h-[44px] px-5 py-2.5 rounded-full text-xs uppercase tracking-[0.18em] font-semibold border border-white/10 text-obsidian-300 hover:border-gold-400/50 hover:text-gold-300 transition-all duration-300"
           >
             {link.label}
           </Link>

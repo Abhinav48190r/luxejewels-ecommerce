@@ -90,9 +90,9 @@ const MasterListPage = () => {
     const val = item[col.key];
     if (col.type === 'boolean') {
       return val ? (
-        <span className="badge-jade !text-[9px]">Active</span>
+        <span className="badge-jade !text-xs">Active</span>
       ) : (
-        <span className="badge-gold !text-[9px]">Inactive</span>
+        <span className="badge-gold !text-xs">Inactive</span>
       );
     }
     if (col.type === 'currency') {
@@ -118,7 +118,7 @@ const MasterListPage = () => {
     }
     if (col.type === 'badge') {
       return val ? (
-        <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-medium bg-gold-400/10 border border-gold-400/30 text-gold-300">
+        <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-gold-400/10 border border-gold-400/30 text-gold-300">
           {val}
         </span>
       ) : (
@@ -156,7 +156,7 @@ const MasterListPage = () => {
       <div className="mt-6 mb-10">
         <Link
           to="/admin/master"
-          className="group inline-flex items-center gap-2 text-[10px] uppercase tracking-[0.24em] font-semibold text-obsidian-400 hover:text-gold-500 transition-colors mb-4"
+          className="group inline-flex items-center gap-2 min-h-[44px] text-xs uppercase tracking-[0.24em] font-semibold text-obsidian-400 hover:text-gold-500 transition-colors mb-4"
         >
           <ArrowLeft size={12} className="group-hover:-translate-x-1 transition-transform" />
           Back to Master Panel
@@ -239,12 +239,12 @@ const MasterListPage = () => {
                   {config.listColumns.map((col) => (
                     <th
                       key={col.key}
-                      className="text-left px-5 py-4 text-[10px] font-semibold uppercase tracking-[0.24em] text-gold-500/80"
+                      className="text-left px-5 py-4 text-xs font-semibold uppercase tracking-[0.24em] text-gold-500/80"
                     >
                       {col.label}
                     </th>
                   ))}
-                  <th className="text-right px-5 py-4 text-[10px] font-semibold uppercase tracking-[0.24em] text-gold-500/80">
+                  <th className="text-right px-5 py-4 text-xs font-semibold uppercase tracking-[0.24em] text-gold-500/80">
                     Actions
                   </th>
                 </tr>

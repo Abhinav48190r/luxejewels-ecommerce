@@ -120,7 +120,7 @@ const AdminInventory = () => {
       <div className="mb-10">
         <p className="eyebrow mb-3">Catalog</p>
         <h1 className="font-serif text-4xl lg:text-5xl font-bold text-obsidian-50">
-          Inven<span className="text-gradient-gold italic font-normal">tory</span>
+          Inventory
         </h1>
         <p className="text-obsidian-400 mt-2">
           Track and manage stock across all product variants
@@ -138,7 +138,7 @@ const AdminInventory = () => {
           <div key={s.label} className="glass-card p-5">
             <div className="flex items-center gap-2 mb-3">
               <s.icon size={14} className={s.color} strokeWidth={1.75} />
-              <span className="text-[10px] uppercase tracking-[0.24em] text-gold-400/80">
+              <span className="text-xs uppercase tracking-[0.24em] text-gold-400/80">
                 {s.label}
               </span>
             </div>
@@ -156,7 +156,7 @@ const AdminInventory = () => {
               setFilter(tab.key);
               setPage(1);
             }}
-            className={`px-5 py-2.5 text-[10px] uppercase tracking-[0.24em] font-semibold whitespace-nowrap rounded-full border transition-all duration-300 ${
+            className={`px-5 py-2.5 text-xs uppercase tracking-[0.24em] font-semibold whitespace-nowrap rounded-full border transition-all duration-300 ${
               filter === tab.key
                 ? 'bg-gold-400/10 text-gold-300 border-gold-400/40 shadow-gold-glow'
                 : 'bg-white/[0.02] text-obsidian-400 border-white/8 hover:text-obsidian-100 hover:border-white/20'
@@ -218,13 +218,13 @@ const AdminInventory = () => {
             <table className="w-full min-w-[900px]">
               <thead>
                 <tr className="border-b border-white/5">
-                  <th className="text-left px-5 py-4 text-[10px] font-semibold uppercase tracking-[0.24em] text-gold-400/80">Product</th>
-                  <th className="text-left px-5 py-4 text-[10px] font-semibold uppercase tracking-[0.24em] text-gold-400/80">SKU</th>
-                  <th className="text-left px-5 py-4 text-[10px] font-semibold uppercase tracking-[0.24em] text-gold-400/80">Stock</th>
-                  <th className="text-left px-5 py-4 text-[10px] font-semibold uppercase tracking-[0.24em] text-gold-400/80">Reserved</th>
-                  <th className="text-left px-5 py-4 text-[10px] font-semibold uppercase tracking-[0.24em] text-gold-400/80">Sold</th>
-                  <th className="text-left px-5 py-4 text-[10px] font-semibold uppercase tracking-[0.24em] text-gold-400/80">Status</th>
-                  <th className="text-right px-5 py-4 text-[10px] font-semibold uppercase tracking-[0.24em] text-gold-400/80">Actions</th>
+                  <th className="text-left px-5 py-4 text-xs font-semibold uppercase tracking-[0.24em] text-gold-400/80">Product</th>
+                  <th className="text-left px-5 py-4 text-xs font-semibold uppercase tracking-[0.24em] text-gold-400/80">SKU</th>
+                  <th className="text-left px-5 py-4 text-xs font-semibold uppercase tracking-[0.24em] text-gold-400/80">Stock</th>
+                  <th className="text-left px-5 py-4 text-xs font-semibold uppercase tracking-[0.24em] text-gold-400/80">Reserved</th>
+                  <th className="text-left px-5 py-4 text-xs font-semibold uppercase tracking-[0.24em] text-gold-400/80">Sold</th>
+                  <th className="text-left px-5 py-4 text-xs font-semibold uppercase tracking-[0.24em] text-gold-400/80">Status</th>
+                  <th className="text-right px-5 py-4 text-xs font-semibold uppercase tracking-[0.24em] text-gold-400/80">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-white/5">
@@ -254,7 +254,7 @@ const AdminInventory = () => {
                             onClick={() => handleQuickAdjust(item, -1)}
                             disabled={item.stockQuantity === 0}
                             aria-label={`One less in stock for ${item.variant?.sku || item.product?.name}`}
-                            className="w-7 h-7 rounded-lg border border-white/10 flex items-center justify-center hover:bg-white/5 text-obsidian-300 transition-colors disabled:opacity-30"
+                            className="w-10 h-10 rounded-lg border border-white/10 flex items-center justify-center hover:bg-white/5 text-obsidian-300 transition-colors disabled:opacity-30"
                           >
                             <Minus size={11} />
                           </button>
@@ -272,7 +272,7 @@ const AdminInventory = () => {
                           <button
                             onClick={() => handleQuickAdjust(item, 1)}
                             aria-label={`One more in stock for ${item.variant?.sku || item.product?.name}`}
-                            className="w-7 h-7 rounded-lg border border-white/10 flex items-center justify-center hover:bg-white/5 text-obsidian-300 transition-colors"
+                            className="w-10 h-10 rounded-lg border border-white/10 flex items-center justify-center hover:bg-white/5 text-obsidian-300 transition-colors"
                           >
                             <Plus size={11} />
                           </button>
@@ -296,7 +296,7 @@ const AdminInventory = () => {
                       <td className="px-5 py-4 text-right">
                         <button
                           onClick={() => openUpdateModal(item)}
-                          className="text-[10px] uppercase tracking-[0.2em] font-semibold text-gold-400 hover:text-gold-300 transition-colors"
+                          className="text-xs uppercase tracking-[0.2em] font-semibold text-gold-400 hover:text-gold-300 transition-colors"
                         >
                           Update
                         </button>
@@ -356,7 +356,7 @@ const AdminInventory = () => {
             </div>
 
             <div>
-              <label className="block text-[10px] font-semibold uppercase tracking-[0.24em] text-gold-400/80 mb-2">
+              <label className="block text-xs font-semibold uppercase tracking-[0.24em] text-gold-400/80 mb-2">
                 New Stock Quantity
               </label>
               <input
@@ -369,7 +369,7 @@ const AdminInventory = () => {
             </div>
 
             <div>
-              <label className="block text-[10px] font-semibold uppercase tracking-[0.24em] text-gold-400/80 mb-2">
+              <label className="block text-xs font-semibold uppercase tracking-[0.24em] text-gold-400/80 mb-2">
                 Low Stock Alert Threshold
               </label>
               <input

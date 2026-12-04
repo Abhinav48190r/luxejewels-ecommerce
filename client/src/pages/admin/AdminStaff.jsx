@@ -81,7 +81,7 @@ const AdminStaff = () => {
         <div>
           <p className="eyebrow mb-3">System</p>
           <h1 className="font-serif text-4xl lg:text-5xl font-bold text-obsidian-50">
-            St<span className="text-gradient-gold italic font-normal">aff</span>
+            Staff
           </h1>
           <p className="text-obsidian-400 mt-2 tabular-nums">
             {staff.length} admin {staff.length === 1 ? 'user' : 'users'}
@@ -216,7 +216,7 @@ const AdminStaff = () => {
                   <button
                     onClick={() => handleToggleActive(member)}
                     disabled={isPrimary}
-                    className={`flex-1 py-2 text-[10px] uppercase tracking-[0.2em] font-semibold rounded-full border transition-all ${
+                    className={`flex-1 py-2 text-xs uppercase tracking-[0.2em] font-semibold rounded-full border transition-all ${
                       isPrimary
                         ? 'opacity-30 cursor-not-allowed border-obsidian-700/30 text-obsidian-500'
                         : member.isActive

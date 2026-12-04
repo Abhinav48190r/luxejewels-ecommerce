@@ -62,7 +62,7 @@ const Modal = ({
           </h3>
           <button
             onClick={onClose}
-            className="w-9 h-9 rounded-full flex items-center justify-center text-obsidian-400 hover:text-gold-300 hover:bg-white/5 transition-colors"
+            className="w-11 h-11 rounded-full flex items-center justify-center text-obsidian-400 hover:text-gold-300 hover:bg-white/5 transition-colors"
             aria-label="Close"
           >
             <X size={20} />

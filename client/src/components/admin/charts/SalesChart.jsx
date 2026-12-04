@@ -45,7 +45,7 @@ const SalesChart = ({ data = [], height = 320 }) => {
           <XAxis
             dataKey="label"
             stroke={ct.axis}
-            tick={{ fill: ct.tick, fontSize: 11 }}
+            tick={{ fill: ct.tick, fontSize: 12 }}
             axisLine={false}
             tickLine={false}
             interval="preserveStartEnd"
@@ -55,7 +55,7 @@ const SalesChart = ({ data = [], height = 320 }) => {
           <YAxis
             yAxisId="left"
             stroke={ct.axis}
-            tick={{ fill: ct.tick, fontSize: 11 }}
+            tick={{ fill: ct.tick, fontSize: 12 }}
             axisLine={false}
             tickLine={false}
             tickFormatter={(v) =>
@@ -67,7 +67,7 @@ const SalesChart = ({ data = [], height = 320 }) => {
             yAxisId="right"
             orientation="right"
             stroke={ct.axis}
-            tick={{ fill: ct.tick, fontSize: 11 }}
+            tick={{ fill: ct.tick, fontSize: 12 }}
             axisLine={false}
             tickLine={false}
             allowDecimals={false}
@@ -86,7 +86,7 @@ const SalesChart = ({ data = [], height = 320 }) => {
           />
 
           <Legend
-            wrapperStyle={{ fontSize: 11, paddingTop: 8 }}
+            wrapperStyle={{ fontSize: 12, paddingTop: 8 }}
             iconType="circle"
           />
 

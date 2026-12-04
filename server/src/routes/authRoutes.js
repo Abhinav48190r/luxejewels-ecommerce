@@ -1,6 +1,7 @@
 import { Router } from "express";
 import authController from "../controllers/authController.js";
 import { requireAuth } from "../middleware/authMiddleware.js";
+import { authLimiter } from "../middleware/rateLimiter.js";
 import validate from "../middleware/validationMiddleware.js";
 import {
   registerSchema,
@@ -16,9 +17,9 @@ import {
 const router = Router();
 
 // Public routes
-router.post("/register", validate(registerSchema), authController.register);
-router.post("/login", validate(loginSchema), authController.login);
-router.post("/admin/login", validate(loginSchema), authController.adminLogin);
+router.post("/register", authLimiter, validate(registerSchema), authController.register);
+router.post("/login", authLimiter, validate(loginSchema), authController.login);
+router.post("/admin/login", authLimiter, validate(loginSchema), authController.adminLogin);
 
 // Protected routes
 router.use(requireAuth);

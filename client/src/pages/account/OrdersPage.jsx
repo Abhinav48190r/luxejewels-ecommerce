@@ -57,10 +57,10 @@ const OrdersPage = () => {
           <div>
             <p className="eyebrow mb-3">Order History</p>
             <h1 className="font-serif text-4xl md:text-6xl font-bold text-obsidian-50">
-              Your <span className="text-gradient-gold italic font-normal">Orders</span>
+              Your <span className="text-gradient-gold">Orders</span>
             </h1>
           </div>
-          <Link to="/products" className="group inline-flex items-center gap-3 text-[10px] uppercase tracking-[0.24em] font-semibold text-obsidian-100 hover:text-gold-500 transition-colors">
+          <Link to="/products" className="group inline-flex items-center gap-3 text-xs uppercase tracking-[0.24em] font-semibold text-obsidian-100 hover:text-gold-500 transition-colors">
             Continue Shopping <ArrowRight size={14} className="group-hover:translate-x-1 transition-transform" />
           </Link>
         </div>
@@ -87,7 +87,7 @@ const OrdersPage = () => {
             <div className="flex gap-2 mb-6 overflow-x-auto no-scrollbar pb-2" role="tablist" aria-label="Filter orders">
               {FILTERS.map((f) => (
                 <button key={f.key} type="button" role="tab" aria-selected={filter === f.key} onClick={() => setFilter(f.key)}
-                  className={`px-5 py-2.5 text-[10px] uppercase tracking-[0.2em] font-semibold whitespace-nowrap rounded-full border transition-all duration-300 ${filter === f.key ? 'bg-gold-400/15 text-gold-600 border-gold-400/50 shadow-gold-glow' : 'bg-obsidian-700/10 text-obsidian-400 border-obsidian-700/40 hover:text-obsidian-100 hover:border-obsidian-600/60'}`}>
+                  className={`px-5 py-2.5 text-xs uppercase tracking-[0.2em] font-semibold whitespace-nowrap rounded-full border transition-all duration-300 ${filter === f.key ? 'bg-gold-400/15 text-gold-600 border-gold-400/50 shadow-gold-glow' : 'bg-obsidian-700/10 text-obsidian-400 border-obsidian-700/40 hover:text-obsidian-100 hover:border-obsidian-600/60'}`}>
                   {f.label}
                 </button>
               ))}
@@ -112,7 +112,7 @@ const OrdersPage = () => {
                             {' · '}{items.length} {items.length === 1 ? 'item' : 'items'}
                           </p>
                         </div>
-                        <span className={`inline-flex items-center px-3 py-1 rounded-full border text-[10px] uppercase tracking-[0.15em] font-semibold ${statusBadgeClass(awaitingPayment ? 'amber' : st.tone)}`}>
+                        <span className={`inline-flex items-center px-3 py-1 rounded-full border text-xs uppercase tracking-[0.15em] font-semibold ${statusBadgeClass(awaitingPayment ? 'amber' : st.tone)}`}>
                           {refundPending ? 'Cancelled · refund pending' : st.label}
                         </span>
                       </div>
@@ -147,7 +147,7 @@ const OrdersPage = () => {
                             </Link>
                           )}
                           <Link to={`/account/orders/${order.id}`}
-                            className="group inline-flex items-center gap-2 text-[10px] uppercase tracking-[0.2em] font-semibold text-gold-500 hover:text-gold-400 transition-colors after:absolute after:inset-0 after:content-['']">
+                            className="group inline-flex items-center gap-2 text-xs uppercase tracking-[0.2em] font-semibold text-gold-500 hover:text-gold-400 transition-colors after:absolute after:inset-0 after:content-['']">
                             View details <ArrowRight size={12} className="group-hover:translate-x-1 transition-transform" />
                           </Link>
                         </div>

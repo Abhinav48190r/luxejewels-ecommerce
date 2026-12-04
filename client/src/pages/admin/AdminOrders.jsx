@@ -19,7 +19,7 @@ const TABS = [
 const LIMIT = 15;
 
 const Badge = ({ tone, children }) => (
-  <span className={`inline-flex items-center px-2.5 py-1 rounded-full border text-[10px] uppercase tracking-[0.12em] font-semibold whitespace-nowrap ${statusBadgeClass(tone)}`}>{children}</span>
+  <span className={`inline-flex items-center px-2.5 py-1 rounded-full border text-xs uppercase tracking-[0.12em] font-semibold whitespace-nowrap ${statusBadgeClass(tone)}`}>{children}</span>
 );
 
 const AdminOrders = () => {
@@ -75,7 +75,7 @@ const AdminOrders = () => {
       <div className="mb-8">
         <p className="eyebrow mb-3">Sales</p>
         <h1 className="font-serif text-4xl lg:text-5xl font-bold text-obsidian-50">
-          Ord<span className="text-gradient-gold italic font-normal">ers</span>
+          Orders
         </h1>
         <p className="text-obsidian-400 mt-2 tabular-nums">
           {meta.total ?? 0} {meta.total === 1 ? 'order' : 'orders'}{tab || q ? ' match' : ' in total'}
@@ -86,7 +86,7 @@ const AdminOrders = () => {
         {TABS.map((t) => (
           <button key={t.key} type="button" role="tab" aria-selected={tab === t.key}
             onClick={() => update({ tab: t.key, page: '' })}
-            className={`px-4 py-2.5 text-[10px] uppercase tracking-[0.2em] font-semibold whitespace-nowrap rounded-full border transition-all duration-300 ${tab === t.key ? 'bg-gold-400/15 text-gold-600 border-gold-400/50' : 'text-obsidian-400 border-obsidian-700/40 hover:text-obsidian-100 hover:border-obsidian-600/60'}`}>
+            className={`px-4 py-2.5 text-xs uppercase tracking-[0.2em] font-semibold whitespace-nowrap rounded-full border transition-all duration-300 ${tab === t.key ? 'bg-gold-400/15 text-gold-600 border-gold-400/50' : 'text-obsidian-400 border-obsidian-700/40 hover:text-obsidian-100 hover:border-obsidian-600/60'}`}>
             {t.label}
           </button>
         ))}
@@ -120,7 +120,7 @@ const AdminOrders = () => {
           <div className="hidden md:block overflow-x-auto">
             <table className="w-full">
               <thead>
-                <tr className="border-b border-white/5 text-left text-[10px] font-semibold uppercase tracking-[0.2em] text-gold-500">
+                <tr className="border-b border-white/5 text-left text-xs font-semibold uppercase tracking-[0.2em] text-gold-500">
                   <th scope="col" className="px-5 py-4">Order</th>
                   <th scope="col" className="px-5 py-4">Customer</th>
                   <th scope="col" className="px-5 py-4">Total</th>
@@ -137,7 +137,7 @@ const AdminOrders = () => {
                     <tr key={o.id} className="relative hover:bg-white/[0.03] transition-colors">
                       <td className="px-5 py-4">
                         <Link to={`/admin/orders/${o.id}`} className="font-mono text-xs text-obsidian-50 hover:text-gold-500 after:absolute after:inset-0 after:content-['']">{o.orderNumber}</Link>
-                        <p className="text-[11px] text-obsidian-400 mt-1 tabular-nums">{o.orderItems?.length || 0} {o.orderItems?.length === 1 ? 'item' : 'items'}</p>
+                        <p className="text-xs text-obsidian-400 mt-1 tabular-nums">{o.orderItems?.length || 0} {o.orderItems?.length === 1 ? 'item' : 'items'}</p>
                       </td>
                       <td className="px-5 py-4">
                         <p className="text-sm font-medium text-obsidian-100">{o.user?.name || '—'}</p>
@@ -147,7 +147,7 @@ const AdminOrders = () => {
                       <td className="px-5 py-4"><Badge tone={b.tone}>{b.label}</Badge></td>
                       <td className="px-5 py-4">
                         <p className={`text-xs font-medium ${o.paymentStatus === 'PAID' ? 'text-jade-400' : 'text-obsidian-200'}`}>{PAYMENT_STATUS[o.paymentStatus] || o.paymentStatus}</p>
-                        <p className="text-[11px] text-obsidian-400">{PAYMENT_METHOD[o.paymentMethod] || o.paymentMethod || '—'}</p>
+                        <p className="text-xs text-obsidian-400">{PAYMENT_METHOD[o.paymentMethod] || o.paymentMethod || '—'}</p>
                       </td>
                       <td className="px-5 py-4 text-xs text-obsidian-400 tabular-nums whitespace-nowrap">{formatDate(o.createdAt)}</td>
                       <td className="px-5 py-4 text-right"><ArrowRight size={14} className="inline text-obsidian-500" aria-hidden="true" /></td>

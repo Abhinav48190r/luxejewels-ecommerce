@@ -149,7 +149,7 @@ const AdminProducts = () => {
         <div>
           <p className="eyebrow mb-3">Catalog</p>
           <h1 className="font-serif text-4xl lg:text-5xl font-bold text-obsidian-50">
-            Prod<span className="text-gradient-gold italic font-normal">ucts</span>
+            Products
           </h1>
           <p className="text-obsidian-400 mt-2 tabular-nums">
             {meta.total || 0} {meta.total === 1 ? 'product' : 'products'} in catalog
@@ -235,7 +235,7 @@ const AdminProducts = () => {
 
         {selectedIds.length > 0 && (
           <div className="flex flex-wrap items-center gap-3 mt-5 pt-5 border-t border-obsidian-700/30">
-            <span className="text-[10px] uppercase tracking-[0.24em] font-semibold text-gold-500">
+            <span className="text-xs uppercase tracking-[0.24em] font-semibold text-gold-500">
               {selectedIds.length} selected
             </span>
             <button
@@ -301,12 +301,12 @@ const AdminProducts = () => {
                       className="rounded border-obsidian-600 bg-obsidian-700/30 text-gold-400 focus:ring-gold-400 cursor-pointer"
                     />
                   </th>
-                  <th className="text-left px-5 py-4 text-[10px] font-semibold uppercase tracking-[0.24em] text-gold-500/80">Product</th>
-                  <th className="text-left px-5 py-4 text-[10px] font-semibold uppercase tracking-[0.24em] text-gold-500/80">Category</th>
-                  <th className="text-left px-5 py-4 text-[10px] font-semibold uppercase tracking-[0.24em] text-gold-500/80">Price</th>
-                  <th className="text-left px-5 py-4 text-[10px] font-semibold uppercase tracking-[0.24em] text-gold-500/80">Options</th>
-                  <th className="text-left px-5 py-4 text-[10px] font-semibold uppercase tracking-[0.24em] text-gold-500/80">Status</th>
-                  <th className="text-right px-5 py-4 text-[10px] font-semibold uppercase tracking-[0.24em] text-gold-500/80">Actions</th>
+                  <th className="text-left px-5 py-4 text-xs font-semibold uppercase tracking-[0.24em] text-gold-500/80">Product</th>
+                  <th className="text-left px-5 py-4 text-xs font-semibold uppercase tracking-[0.24em] text-gold-500/80">Category</th>
+                  <th className="text-left px-5 py-4 text-xs font-semibold uppercase tracking-[0.24em] text-gold-500/80">Price</th>
+                  <th className="text-left px-5 py-4 text-xs font-semibold uppercase tracking-[0.24em] text-gold-500/80">Options</th>
+                  <th className="text-left px-5 py-4 text-xs font-semibold uppercase tracking-[0.24em] text-gold-500/80">Status</th>
+                  <th className="text-right px-5 py-4 text-xs font-semibold uppercase tracking-[0.24em] text-gold-500/80">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-obsidian-700/30">
@@ -345,7 +345,7 @@ const AdminProducts = () => {
                             <p className="font-medium text-obsidian-100 text-sm truncate max-w-[240px]">
                               {product.name}
                             </p>
-                            <p className="text-[10px] font-mono text-obsidian-500 mt-0.5">
+                            <p className="text-xs font-mono text-obsidian-500 mt-0.5">
                               {product.variants?.[0]?.sku || 'No SKU'}
                             </p>
                           </div>
@@ -358,7 +358,7 @@ const AdminProducts = () => {
                         <p className="font-serif text-base text-gradient-gold tabular-nums">
                           {inr(Math.round(displayPrice))}
                         </p>
-                        <p className="text-[10px] text-obsidian-400 mt-0.5">from · live price</p>
+                        <p className="text-xs text-obsidian-400 mt-0.5">from · live price</p>
                       </td>
                       <td className="px-5 py-4">
                         <span className="text-sm font-medium tabular-nums text-obsidian-100">

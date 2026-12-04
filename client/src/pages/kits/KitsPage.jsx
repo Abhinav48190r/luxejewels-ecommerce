@@ -164,10 +164,10 @@ const KitsPage = () => {
           <p className="eyebrow mb-4">Curated Collections</p>
           <h1 className="font-serif text-5xl md:text-6xl lg:text-7xl font-bold text-obsidian-50 mb-6">
             Jewellery{' '}
-            <span className="text-gradient-gold italic font-normal">Sets</span>
+            <span className="text-gradient-gold">Sets</span>
           </h1>
           <p className="text-obsidian-300 text-lg leading-relaxed">
-            Complete jewelry assemblies — bridal hath phools, matching couple
+            Complete jewellery assemblies — bridal hath phools, matching couple
             bands, and coordinated sets crafted as one.
           </p>
         </div>
@@ -226,7 +226,7 @@ const KitsPage = () => {
             <SlidersHorizontal size={16} />
             Filters
             {activeFilterCount > 0 && (
-              <span className="absolute -top-1 -right-1 w-5 h-5 rounded-full bg-gold-400 text-obsidian-950 text-[10px] font-bold flex items-center justify-center">
+              <span className="absolute -top-1 -right-1 w-5 h-5 rounded-full bg-gold-400 text-obsidian-950 text-xs font-bold flex items-center justify-center">
                 {activeFilterCount}
               </span>
             )}
@@ -236,7 +236,7 @@ const KitsPage = () => {
         {/* Active filter pills */}
         {hasFilters && (
           <div className="flex flex-wrap items-center gap-2 mt-3 pt-3 border-t border-white/5">
-            <span className="text-[10px] uppercase tracking-[0.24em] text-obsidian-500 font-semibold">
+            <span className="text-xs uppercase tracking-[0.24em] text-obsidian-500 font-semibold">
               Active:
             </span>
 
@@ -272,7 +272,7 @@ const KitsPage = () => {
 
             <button
               onClick={clearFilters}
-              className="ml-auto text-[10px] uppercase tracking-[0.24em] text-ruby-400 hover:text-ruby-300 font-semibold transition-colors"
+              className="ml-auto text-xs uppercase tracking-[0.24em] text-ruby-400 hover:text-ruby-300 font-semibold transition-colors"
             >
               Clear all
             </button>
@@ -292,7 +292,7 @@ const KitsPage = () => {
         <div>
           <div className="flex items-center gap-2 mb-3">
             <Sparkles size={12} className="text-gold-400" />
-            <span className="text-[10px] uppercase tracking-[0.24em] font-semibold text-gold-400/80">
+            <span className="text-xs uppercase tracking-[0.24em] font-semibold text-gold-400/80">
               Kit Type
             </span>
           </div>
@@ -317,7 +317,7 @@ const KitsPage = () => {
           <div>
             <div className="flex items-center gap-2 mb-3">
               <Crown size={12} className="text-gold-400" />
-              <span className="text-[10px] uppercase tracking-[0.24em] font-semibold text-gold-400/80">
+              <span className="text-xs uppercase tracking-[0.24em] font-semibold text-gold-400/80">
                 Ring Count
               </span>
             </div>
@@ -348,7 +348,7 @@ const KitsPage = () => {
           <div>
             <div className="flex items-center gap-2 mb-3">
               <Gem size={12} className="text-gold-400" />
-              <span className="text-[10px] uppercase tracking-[0.24em] font-semibold text-gold-400/80">
+              <span className="text-xs uppercase tracking-[0.24em] font-semibold text-gold-400/80">
                 Metal
               </span>
             </div>

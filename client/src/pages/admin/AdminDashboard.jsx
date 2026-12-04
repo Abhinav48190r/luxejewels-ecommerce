@@ -121,7 +121,7 @@ const AdminDashboard = () => {
         <div>
           <p className="eyebrow mb-3">Overview</p>
           <h1 className="font-serif text-4xl lg:text-5xl font-bold text-obsidian-50">
-            Dash<span className="text-gradient-gold italic font-normal">board</span>
+            Dashboard
           </h1>
           <p className="text-obsidian-400 mt-2">
             Welcome back. Here's what's happening with your store today.
@@ -170,10 +170,10 @@ const AdminDashboard = () => {
             <p className="font-sans text-[28px] leading-none font-semibold text-obsidian-50 tracking-tight tabular-nums mb-2">
               {stat.value}
             </p>
-            <p className="text-[10px] uppercase tracking-[0.24em] text-gold-500">
+            <p className="text-xs uppercase tracking-[0.24em] text-gold-500">
               {stat.label}
             </p>
-            {stat.hint && <p className="text-[11px] text-obsidian-400 mt-1">{stat.hint}</p>}
+            {stat.hint && <p className="text-xs text-obsidian-400 mt-1">{stat.hint}</p>}
           </div>
         ))}
       </div>
@@ -216,7 +216,7 @@ const AdminDashboard = () => {
                         backgroundColor: ct.status[s.status] || ct.muted,
                       }}
                     />
-                    <span className="text-[10px] uppercase tracking-[0.2em] text-obsidian-400 truncate">
+                    <span className="text-xs uppercase tracking-[0.2em] text-obsidian-400 truncate">
                       {ADMIN_ORDER_STATUS[s.status] || s.status}
                     </span>
                     <span className="ml-auto text-xs font-semibold text-obsidian-100 tabular-nums">
@@ -259,7 +259,7 @@ const AdminDashboard = () => {
                 <p className="font-sans text-2xl leading-none font-semibold text-obsidian-50 tabular-nums">
                   {s.value}
                 </p>
-                <p className="text-[10px] uppercase tracking-[0.24em] text-obsidian-400 mt-1.5">
+                <p className="text-xs uppercase tracking-[0.24em] text-obsidian-400 mt-1.5">
                   {s.label}
                 </p>
               </div>
@@ -314,7 +314,7 @@ const AdminDashboard = () => {
                   <p className="font-serif text-2xl font-bold text-obsidian-50 tabular-nums mb-1">
                     {inr(Math.round(m.revenue))}
                   </p>
-                  <p className="text-[10px] text-obsidian-500 mb-4">
+                  <p className="text-xs text-obsidian-500 mb-4">
                     Revenue from {m.quantity} pieces across {m.orderCount} order
                     {m.orderCount !== 1 ? 's' : ''}
                   </p>
@@ -380,12 +380,12 @@ const AdminDashboard = () => {
                     <p className="text-sm text-obsidian-100 font-medium truncate">
                       {p.name}
                     </p>
-                    <p className="text-[10px] text-obsidian-500 mt-0.5">
+                    <p className="text-xs text-obsidian-500 mt-0.5">
                       {p.soldCount} sold · ₹
                       {Math.round(p.revenue).toLocaleString('en-IN')}
                     </p>
                   </div>
-                  <span className="text-[10px] uppercase tracking-[0.15em] font-semibold text-gold-400 bg-gold-400/10 border border-gold-400/30 px-2 py-1 rounded-full flex-shrink-0">
+                  <span className="text-xs uppercase tracking-[0.15em] font-semibold text-gold-400 bg-gold-400/10 border border-gold-400/30 px-2 py-1 rounded-full flex-shrink-0">
                     Rank #{p.rank}
                   </span>
                 </div>
@@ -437,7 +437,7 @@ const AdminDashboard = () => {
                       {p.name}
                     </p>
                   </div>
-                  <span className="text-[10px] uppercase tracking-[0.15em] font-semibold text-ruby-400 bg-ruby-400/10 border border-ruby-400/30 px-2 py-1 rounded-full flex-shrink-0 flex items-center gap-1">
+                  <span className="text-xs uppercase tracking-[0.15em] font-semibold text-ruby-400 bg-ruby-400/10 border border-ruby-400/30 px-2 py-1 rounded-full flex-shrink-0 flex items-center gap-1">
                     <Heart size={9} fill="currentColor" />
                     {p.likeCount}
                   </span>
@@ -476,7 +476,7 @@ const AdminDashboard = () => {
                   <span className="text-sm font-medium text-obsidian-100 truncate">
                     {c.name}
                   </span>
-                  <span className="text-[10px] uppercase tracking-[0.15em] font-semibold text-gold-400 bg-gold-400/10 border border-gold-400/30 px-2 py-0.5 rounded-full flex-shrink-0 ml-2">
+                  <span className="text-xs uppercase tracking-[0.15em] font-semibold text-gold-400 bg-gold-400/10 border border-gold-400/30 px-2 py-0.5 rounded-full flex-shrink-0 ml-2">
                     {c.purchaseCount} purchased
                   </span>
                 </div>
@@ -531,7 +531,7 @@ const AdminDashboard = () => {
             </div>
             <Link
               to="/admin/orders"
-              className="group inline-flex items-center gap-2 text-[10px] uppercase tracking-[0.24em] font-semibold text-gold-400 hover:text-gold-300 transition-colors"
+              className="group inline-flex items-center gap-2 text-xs uppercase tracking-[0.24em] font-semibold text-gold-400 hover:text-gold-300 transition-colors"
             >
               View All
               <ArrowRight
@@ -545,7 +545,7 @@ const AdminDashboard = () => {
             <div className="overflow-x-auto">
               <table className="w-full min-w-[640px]">
                 <thead>
-                  <tr className="border-b border-white/5 text-[10px] uppercase tracking-[0.2em] text-gold-400/80">
+                  <tr className="border-b border-white/5 text-xs uppercase tracking-[0.2em] text-gold-400/80">
                     <th className="text-left px-6 py-3 font-semibold">Order</th>
                     <th className="text-left px-4 py-3 font-semibold">Customer</th>
                     <th className="text-left px-4 py-3 font-semibold">Email</th>
@@ -582,7 +582,7 @@ const AdminDashboard = () => {
                           </span>
                         </td>
                         <td className="px-6 py-3 text-right">
-                          <span className={`inline-flex items-center text-[10px] uppercase tracking-[0.12em] font-semibold px-2 py-1 rounded-full border whitespace-nowrap ${statusBadgeClass(b.tone)}`}>
+                          <span className={`inline-flex items-center text-xs uppercase tracking-[0.12em] font-semibold px-2 py-1 rounded-full border whitespace-nowrap ${statusBadgeClass(b.tone)}`}>
                             {b.label}
                           </span>
                         </td>
@@ -609,7 +609,7 @@ const AdminDashboard = () => {
             </div>
             <Link
               to="/admin/inventory"
-              className="group inline-flex items-center gap-2 text-[10px] uppercase tracking-[0.24em] font-semibold text-gold-400 hover:text-gold-300 transition-colors"
+              className="group inline-flex items-center gap-2 text-xs uppercase tracking-[0.24em] font-semibold text-gold-400 hover:text-gold-300 transition-colors"
             >
               Manage
               <ArrowRight
@@ -630,12 +630,12 @@ const AdminDashboard = () => {
                         <p className="text-sm text-obsidian-100 truncate">
                           {product.name}
                         </p>
-                        <p className="text-[10px] font-mono text-obsidian-500 mt-0.5">
+                        <p className="text-xs font-mono text-obsidian-500 mt-0.5">
                           {product.sku || '—'}
                         </p>
                       </div>
                       <span
-                        className={`text-[9px] uppercase tracking-[0.15em] font-semibold px-2 py-1 rounded-full border flex-shrink-0 ${
+                        className={`text-xs uppercase tracking-[0.15em] font-semibold px-2 py-1 rounded-full border flex-shrink-0 ${
                           isOut
                             ? 'text-ruby-300 bg-ruby-500/10 border-ruby-500/30'
                             : 'text-gold-300 bg-gold-500/10 border-gold-500/30'

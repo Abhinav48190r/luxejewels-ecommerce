@@ -67,7 +67,7 @@ const AdminCoupons = () => {
         <div>
           <p className="eyebrow mb-3">Promotions</p>
           <h1 className="font-serif text-4xl lg:text-5xl font-bold text-obsidian-50">
-            Cou<span className="text-gradient-gold italic font-normal">pons</span>
+            Coupons
           </h1>
           <p className="text-obsidian-400 mt-2 tabular-nums">
             {coupons.length} {coupons.length === 1 ? 'coupon' : 'coupons'} configured
@@ -196,7 +196,7 @@ const AdminCoupons = () => {
                 </div>
 
                 <div className="pt-5 border-t border-obsidian-700/30">
-                  <div className="flex justify-between text-[10px] uppercase tracking-[0.2em] text-obsidian-400 mb-2">
+                  <div className="flex justify-between text-xs uppercase tracking-[0.2em] text-obsidian-400 mb-2">
                     <span>Used</span>
                     <span className="tabular-nums">
                       {coupon.usedCount} / {coupon.usageLimit}
@@ -213,14 +213,14 @@ const AdminCoupons = () => {
                 <div className="flex gap-1 mt-5 pt-4 border-t border-obsidian-700/30">
                   <button
                     onClick={() => navigate(`/admin/coupons/${coupon.id}/edit`)}
-                    className="flex-1 inline-flex items-center justify-center gap-1.5 py-2 text-[10px] uppercase tracking-[0.2em] font-semibold text-obsidian-300 hover:text-gold-500 hover:bg-gold-400/5 rounded-lg transition-colors"
+                    className="flex-1 inline-flex items-center justify-center gap-1.5 py-2 text-xs uppercase tracking-[0.2em] font-semibold text-obsidian-300 hover:text-gold-500 hover:bg-gold-400/5 rounded-lg transition-colors"
                   >
                     <Edit size={12} />
                     Edit
                   </button>
                   {coupon.isActive && <button
                     onClick={() => handleDelete(coupon.id)}
-                    className="flex-1 inline-flex items-center justify-center gap-1.5 py-2 text-[10px] uppercase tracking-[0.2em] font-semibold text-obsidian-300 hover:text-ruby-500 hover:bg-ruby-500/5 rounded-lg transition-colors"
+                    className="flex-1 inline-flex items-center justify-center gap-1.5 py-2 text-xs uppercase tracking-[0.2em] font-semibold text-obsidian-300 hover:text-ruby-500 hover:bg-ruby-500/5 rounded-lg transition-colors"
                   >
                     <Trash2 size={12} />
                     Disable

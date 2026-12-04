@@ -43,7 +43,7 @@ const CustomerGrowthChart = ({ data = [], height = 260 }) => {
           <XAxis
             dataKey="label"
             stroke={ct.axis}
-            tick={{ fill: ct.tick, fontSize: 11 }}
+            tick={{ fill: ct.tick, fontSize: 12 }}
             axisLine={false}
             tickLine={false}
             interval="preserveStartEnd"
@@ -52,7 +52,7 @@ const CustomerGrowthChart = ({ data = [], height = 260 }) => {
 
           <YAxis
             stroke={ct.axis}
-            tick={{ fill: ct.tick, fontSize: 11 }}
+            tick={{ fill: ct.tick, fontSize: 12 }}
             axisLine={false}
             tickLine={false}
             allowDecimals={false}

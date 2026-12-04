@@ -20,7 +20,7 @@
   "dependencies": {
     "@prisma/client": "^5.22.0",
     "bcryptjs": "^2.4.3",
-    "cloudinary": "^1.41.3",
+    "cloudinary": "^2.11.0",
     "compression": "^1.8.2",
     "cors": "^2.8.5",
     "crypto-js": "^4.2.0",
@@ -34,10 +34,17 @@
     "multer-storage-cloudinary": "^4.0.0",
     "nodemailer": "^10.0.1",
     "razorpay": "^2.9.8",
-    "zod": "^3.22.4"
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "nodemon": "^3.0.2",
     "prisma": "^5.6.0"
+  },
+  "overrides": {
+    "multer-storage-cloudinary": {
+      "cloudinary": "$cloudinary"
+    },
+    "qs": "^6.17.1",
+    "minimatch": "^11.0.10"
   }
 }

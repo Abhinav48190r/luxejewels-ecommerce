@@ -59,7 +59,7 @@ const Footer = () => {
     {
       title: 'Shop',
       links: [
-        { label: 'All Jewelry', to: '/products' },
+        { label: 'All Jewellery', to: '/products' },
         { label: 'New Arrivals', to: '/products?sort=newest' },
         { label: 'Best Sellers', to: '/products?sort=popularity' },
         { label: 'Collections', to: '/collections' }
@@ -80,7 +80,7 @@ const Footer = () => {
         { label: 'Contact', to: '/contact' },
         { label: 'Shipping & Returns', to: '/shipping' },
         { label: 'Size Guide', to: '/size-guide' },
-        { label: 'Jewelry Care', to: '/care' }
+        { label: 'Jewellery Care', to: '/care' }
       ]
     },
     {
@@ -144,14 +144,14 @@ const Footer = () => {
         <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-10">
           {/* Brand */}
           <div className="col-span-2">
-            <Link to="/" className="inline-flex items-center gap-2 mb-6 group">
+            <Link to="/" className="inline-flex items-center gap-2 min-h-[44px] mb-6 group">
               <span className="font-serif text-3xl font-bold">
                 <span className="text-obsidian-50">Luxe</span>
                 <span className="text-gradient-gold">Jewels</span>
               </span>
             </Link>
             <p className="text-obsidian-400 text-sm leading-relaxed max-w-sm mb-8">
-              Since 1995, we've crafted jewelry that celebrates life's most precious
+              Since 1995, we've crafted jewellery that celebrates life's most precious
               moments — each piece responsibly sourced, meticulously made, and designed to last forever.
             </p>
 
@@ -183,12 +183,12 @@ const Footer = () => {
               <h4 className="eyebrow mb-5">
                 {section.title}
               </h4>
-              <ul className="space-y-3">
+              <ul className="space-y-0.5 lg:space-y-3">
                 {section.links.map((link) => (
                   <li key={link.label}>
                     <Link
                       to={link.to}
-                      className="text-sm text-obsidian-400 hover:text-obsidian-50 hover:underline underline-offset-4 inline-block"
+                      className="text-sm text-obsidian-400 hover:text-obsidian-50 hover:underline underline-offset-4 inline-flex items-center min-h-[44px] min-w-[44px] lg:min-h-0 lg:min-w-0"
                     >
                       {link.label}
                     </Link>
@@ -206,9 +206,9 @@ const Footer = () => {
               © {year} LuxeJewels. All rights reserved.
             </p>
             <div className="flex gap-7 text-xs text-obsidian-500">
-              <Link to="/privacy" className="hover:text-obsidian-50 hover:underline underline-offset-4">Privacy</Link>
-              <Link to="/terms" className="hover:text-obsidian-50 hover:underline underline-offset-4">Terms</Link>
-              <Link to="/shipping" className="hover:text-obsidian-50 hover:underline underline-offset-4">Shipping</Link>
+              <Link to="/privacy" className="inline-flex items-center min-h-[44px] px-1 hover:text-obsidian-50 hover:underline underline-offset-4">Privacy</Link>
+              <Link to="/terms" className="inline-flex items-center min-h-[44px] px-1 hover:text-obsidian-50 hover:underline underline-offset-4">Terms</Link>
+              <Link to="/shipping" className="inline-flex items-center min-h-[44px] px-1 hover:text-obsidian-50 hover:underline underline-offset-4">Shipping</Link>
             </div>
           </div>
         </div>

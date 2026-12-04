@@ -124,7 +124,9 @@ const CheckoutPage = () => {
     const errs = validateDetails(details);
     setDetailErrors(errs);
     if (Object.keys(errs).length) {
-      document.getElementById(`co-${Object.keys(errs)[0]}`)?.focus();
+      const first = document.getElementById(`co-${Object.keys(errs)[0]}`);
+      first?.scrollIntoView({ block: "center", behavior: "smooth" });
+      first?.focus({ preventScroll: true });
       toast.error('Please complete your delivery details');
       return;
     }
@@ -224,8 +226,7 @@ const CheckoutPage = () => {
 
         <div className="mt-6 mb-12">
           <h1 className="font-serif text-5xl md:text-6xl font-bold text-obsidian-50">
-            Check
-            <span className="text-gradient-gold italic font-normal">out</span>
+            Checkout
           </h1>
           <p className="text-obsidian-400 mt-3">
             Complete your order in a few steps
@@ -243,7 +244,7 @@ const CheckoutPage = () => {
                 </p>
                 <Link
                   to="/account/addresses?return=/checkout&new=1"
-                  className="text-[10px] uppercase tracking-[0.24em] text-gold-500 hover:text-gold-400 font-semibold flex items-center gap-1.5 transition-colors"
+                  className="text-xs uppercase tracking-[0.24em] text-gold-500 hover:text-gold-400 font-semibold flex items-center gap-1.5 transition-colors"
                 >
                   <Plus size={12} /> Add New
                 </Link>
@@ -400,7 +401,7 @@ const CheckoutPage = () => {
 
                 <h2 className="font-serif text-2xl text-obsidian-50 mb-6">
                   Your{' '}
-                  <span className="text-gradient-gold italic font-normal">
+                  <span className="text-gradient-gold">
                     Order
                   </span>
                 </h2>
@@ -428,7 +429,7 @@ const CheckoutPage = () => {
                             {name}
                           </p>
                           {item.configLabel && (
-                            <p className="text-[11px] text-obsidian-400 mt-0.5 line-clamp-2">{item.configLabel}</p>
+                            <p className="text-xs text-obsidian-400 mt-0.5 line-clamp-2">{item.configLabel}</p>
                           )}
                           <div className="flex justify-between gap-2 mt-1 text-xs tabular-nums">
                             <span className="text-obsidian-400">Qty {item.quantity}</span>
@@ -443,7 +444,7 @@ const CheckoutPage = () => {
                 {/* Summary lines */}
                 <div className="space-y-3 text-sm">
                   <SummaryRow
-                    label="Metal value"
+                    label="Metal & wastage"
                     value={inr(cartTotals.metal || 0)}
                   />
                   <SummaryRow
@@ -502,7 +503,7 @@ const CheckoutPage = () => {
                 <div className="my-6 divider-glow" />
 
                 <div className="flex justify-between items-baseline">
-                  <span className="text-[10px] uppercase tracking-[0.24em] font-semibold text-gold-500">
+                  <span className="text-xs uppercase tracking-[0.24em] font-semibold text-gold-500">
                     Total
                   </span>
                   <span className="font-serif text-3xl font-bold text-gradient-gold tabular-nums">
@@ -647,7 +648,7 @@ const SummaryRow = ({ label, value, valueClass = 'text-obsidian-100' }) => (
 // Guest contact + delivery details (validated with the same rules as saved addresses)
 const GuestField = ({ id, label, error, hint, className = '', children }) => (
   <div className={className}>
-    <label htmlFor={id} className="block text-[11px] font-semibold uppercase tracking-[0.16em] text-obsidian-300 mb-2">{label}</label>
+    <label htmlFor={id} className="block text-xs font-semibold uppercase tracking-[0.16em] text-obsidian-300 mb-2">{label}</label>
     {children}
     {error ? <p id={`${id}-err`} className="text-xs text-ruby-600 mt-1.5 break-words" role="alert">{error}</p>
       : hint ? <p className="text-xs text-obsidian-400 mt-1.5">{hint}</p> : null}

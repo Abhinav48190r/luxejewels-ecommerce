@@ -6,7 +6,7 @@ const CHAIN = [['14', 'Choker — sits at the base of the neck'], ['16', 'Collar
 const Table = ({ head, rows }) => (
   <div className="overflow-x-auto rounded-xl border border-white/10">
     <table className="w-full text-sm">
-      <thead><tr className="bg-white/[0.04]">{head.map((h) => <th key={h} scope="col" className="px-4 py-2.5 text-left text-[10px] font-semibold uppercase tracking-[0.18em] text-gold-400/80">{h}</th>)}</tr></thead>
+      <thead><tr className="bg-white/[0.04]">{head.map((h) => <th key={h} scope="col" className="px-4 py-2.5 text-left text-xs font-semibold uppercase tracking-[0.18em] text-gold-400/80">{h}</th>)}</tr></thead>
       <tbody>{rows.map((r) => <tr key={r[0]} className="border-t border-white/5">{r.map((c, i) => <td key={i} className="px-4 py-2 text-obsidian-200 tabular-nums">{c}</td>)}</tr>)}</tbody>
     </table>
   </div>

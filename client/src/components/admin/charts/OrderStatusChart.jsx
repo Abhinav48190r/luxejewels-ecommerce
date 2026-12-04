@@ -48,7 +48,7 @@ const OrderStatusChart = ({ data: raw = [], height = 240 }) => {
           <p className="font-serif text-3xl text-obsidian-50 tabular-nums">
             {total}
           </p>
-          <p className="text-[10px] uppercase tracking-[0.24em] text-gold-400/80 mt-1">
+          <p className="text-xs uppercase tracking-[0.24em] text-gold-400/80 mt-1">
             Orders
           </p>
         </div>

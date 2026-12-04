@@ -71,7 +71,7 @@ function PriceCheck({ M }) {
           <>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div className="glass-card p-4"><div className="text-xs text-obsidian-400">Customer pays</div><div className="font-serif text-2xl text-gold-300 tabular-nums">{inr(p.total)}</div></div>
-              <div className="glass-card p-4"><div className="text-xs text-obsidian-400">Margin before GST</div><div className={`font-serif text-2xl tabular-nums ${p.belowFloor ? 'text-ruby-400' : 'text-jade-400'}`}>{p.marginPct}%</div><div className="text-[11px] text-obsidian-500">floor {p.floorPct}%</div></div>
+              <div className="glass-card p-4"><div className="text-xs text-obsidian-400">Margin before GST</div><div className={`font-serif text-2xl tabular-nums ${p.belowFloor ? 'text-ruby-400' : 'text-jade-400'}`}>{p.marginPct}%</div><div className="text-xs text-obsidian-500">floor {p.floorPct}%</div></div>
               <div className="glass-card p-4"><div className="text-xs text-obsidian-400">Net weight</div><div className="font-serif text-2xl tabular-nums text-obsidian-50">{p.weight} g</div></div>
             </div>
             {(res.errors || []).concat(p.warnings || []).map((w, i) => <Note key={i} tone="warn">{w}</Note>)}
@@ -170,7 +170,7 @@ export default function PricingMasterPage() {
       <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-5 mb-6">
         <div>
           <p className="eyebrow mb-3">Configuration</p>
-          <h1 className="font-serif text-4xl lg:text-5xl font-bold text-obsidian-50">Master <span className="text-gradient-gold italic font-normal">Panel</span></h1>
+          <h1 className="font-serif text-4xl lg:text-5xl font-bold text-obsidian-50">Master <span className="text-gradient-gold">Panel</span></h1>
           <p className="text-obsidian-400 mt-2 max-w-2xl">Every number a price depends on. The product form, set form, storefront, cart and orders all read from here.</p>
         </div>
         <div className="flex gap-3 flex-wrap items-center">
@@ -181,10 +181,10 @@ export default function PricingMasterPage() {
       </div>
 
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-6">
-        <div className="glass-card p-4"><div className="text-xs text-obsidian-400">{gold.name} {gold.base} rate</div><div className="font-serif text-2xl text-gold-300 tabular-nums">{inr(gold.rate)}</div><div className="text-[11px] text-obsidian-500">{gold.unit === '10g' ? 'per 10 g' : gold.unit === 'kg' ? 'per kg' : 'per g'} · {stale.length ? <span className="text-amber-400">{stale.length} metal(s) not updated today</span> : 'all updated today'}</div></div>
-        <div className="glass-card p-4"><div className="text-xs text-obsidian-400">Stone prices</div><div className="font-serif text-2xl text-obsidian-50">{M.stones.rows.filter((r) => Number(r.cost)).length}</div><div className="text-[11px] text-obsidian-500">rate-list rows</div></div>
-        <div className="glass-card p-4"><div className="text-xs text-obsidian-400">Making rules</div><div className="font-serif text-2xl text-obsidian-50">{M.making.rules.filter((r) => r.on !== false).length}</div><div className="text-[11px] text-obsidian-500">active</div></div>
-        <div className="glass-card p-4"><div className="text-xs text-obsidian-400">Jewellery types</div><div className="font-serif text-2xl text-obsidian-50">{M.cats.length}</div><div className="text-[11px] text-obsidian-500">templates · v{state.version}</div></div>
+        <div className="glass-card p-4"><div className="text-xs text-obsidian-400">{gold.name} {gold.base} rate</div><div className="font-serif text-2xl text-gold-300 tabular-nums">{inr(gold.rate)}</div><div className="text-xs text-obsidian-500">{gold.unit === '10g' ? 'per 10 g' : gold.unit === 'kg' ? 'per kg' : 'per g'} · {stale.length ? <span className="text-amber-400">{stale.length} metal(s) not updated today</span> : 'all updated today'}</div></div>
+        <div className="glass-card p-4"><div className="text-xs text-obsidian-400">Stone prices</div><div className="font-serif text-2xl text-obsidian-50">{M.stones.rows.filter((r) => Number(r.cost)).length}</div><div className="text-xs text-obsidian-500">rate-list rows</div></div>
+        <div className="glass-card p-4"><div className="text-xs text-obsidian-400">Making rules</div><div className="font-serif text-2xl text-obsidian-50">{M.making.rules.filter((r) => r.on !== false).length}</div><div className="text-xs text-obsidian-500">active</div></div>
+        <div className="glass-card p-4"><div className="text-xs text-obsidian-400">Jewellery types</div><div className="font-serif text-2xl text-obsidian-50">{M.cats.length}</div><div className="text-xs text-obsidian-500">templates · v{state.version}</div></div>
       </div>
 
       <nav className="flex flex-wrap gap-2 mb-6" aria-label="Master Panel sections">

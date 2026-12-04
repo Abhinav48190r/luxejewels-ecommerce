@@ -16,7 +16,7 @@ const TABS = [
 
 const Field = ({ id, label, hint, children }) => (
   <div>
-    <label htmlFor={id} className="block text-[10px] font-semibold uppercase tracking-[0.24em] text-gold-500 mb-2">{label}</label>
+    <label htmlFor={id} className="block text-xs font-semibold uppercase tracking-[0.24em] text-gold-500 mb-2">{label}</label>
     {children}
     {hint && <p className="text-xs text-obsidian-400 mt-1.5">{hint}</p>}
   </div>
@@ -83,7 +83,7 @@ const AdminSettings = () => {
       <div className="mb-8">
         <p className="eyebrow mb-3">Configuration</p>
         <h1 className="font-serif text-4xl lg:text-5xl font-bold text-obsidian-50">
-          Sett<span className="text-gradient-gold italic font-normal">ings</span>
+          Settings
         </h1>
         <p className="text-obsidian-400 mt-2">These settings are live — the store uses them straight away.</p>
       </div>
@@ -92,7 +92,7 @@ const AdminSettings = () => {
         {TABS.map(({ key, label, icon: Icon }) => (
           <button key={key} type="button" role="tab" aria-selected={tab === key}
             onClick={() => { if (dirty && !window.confirm('You have unsaved changes on this tab. Leave without saving?')) return; setData(saved); setTab(key); }}
-            className={`inline-flex items-center gap-2 px-5 py-2.5 text-[11px] uppercase tracking-[0.2em] font-semibold whitespace-nowrap rounded-full border transition-all ${tab === key ? 'bg-gold-400/15 text-gold-600 border-gold-400/50' : 'text-obsidian-400 border-obsidian-700/40 hover:text-obsidian-100'}`}>
+            className={`inline-flex items-center gap-2 px-5 py-2.5 text-xs uppercase tracking-[0.2em] font-semibold whitespace-nowrap rounded-full border transition-all ${tab === key ? 'bg-gold-400/15 text-gold-600 border-gold-400/50' : 'text-obsidian-400 border-obsidian-700/40 hover:text-obsidian-100'}`}>
             <Icon size={14} /> {label}
           </button>
         ))}

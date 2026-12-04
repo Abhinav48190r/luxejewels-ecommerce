@@ -30,7 +30,7 @@ const addressBody = z.object({
       .string()
       .min(2, "Country is required")
       .max(100, "Country name is too long"),
-    isDefault: z.boolean().optional().default(false),
+    isDefault: z.boolean().optional(),
   });
 
 // Indian addresses: 10-digit mobile (optionally +91 / 0) and a 6-digit PIN code

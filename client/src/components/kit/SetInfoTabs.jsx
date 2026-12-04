@@ -42,7 +42,7 @@ export default function SetInfoTabs({ kit, quote }) {
       <div className="flex overflow-x-auto no-scrollbar gap-1 mb-10" role="tablist" aria-label="Set information">
         {tabs.map(([k, l]) => (
           <button key={k} type="button" role="tab" aria-selected={tab === k} aria-controls={`set-tab-${k}`} onClick={() => setTab(k)}
-            className={`px-6 py-3 text-[11px] uppercase tracking-[0.24em] font-semibold whitespace-nowrap rounded-full transition-all duration-300 ${tab === k ? 'bg-gold-400/15 text-gold-600 border border-gold-400/50 shadow-gold-glow' : 'text-obsidian-400 hover:text-obsidian-100 border border-transparent hover:border-obsidian-700/40'}`}>
+            className={`px-6 py-3 text-xs uppercase tracking-[0.24em] font-semibold whitespace-nowrap rounded-full transition-all duration-300 ${tab === k ? 'bg-gold-400/15 text-gold-600 border border-gold-400/50 shadow-gold-glow' : 'text-obsidian-400 hover:text-obsidian-100 border border-transparent hover:border-obsidian-700/40'}`}>
             {l}
           </button>
         ))}
@@ -54,7 +54,7 @@ export default function SetInfoTabs({ kit, quote }) {
             <p className="text-obsidian-200 leading-[1.9] text-base">{kit.description || kit.shortDescription}</p>
             {o?.components?.length > 0 && (
               <div className="glass-card p-6 md:p-8">
-                <h4 className="text-[10px] uppercase tracking-[0.24em] font-semibold text-gold-500 mb-4">Make it yours</h4>
+                <h4 className="text-xs uppercase tracking-[0.24em] font-semibold text-gold-500 mb-4">Make it yours</h4>
                 <ul className="space-y-2.5 text-sm text-obsidian-300">
                   {o.components.map((c) => (
                     <li key={c.id} className="flex gap-3">
@@ -71,7 +71,7 @@ export default function SetInfoTabs({ kit, quote }) {
               </div>
             )}
             <div className="glass-card p-6 md:p-8 border-l-2 !border-l-gold-400">
-              <h4 className="text-[10px] uppercase tracking-[0.24em] font-semibold text-gold-500 mb-3">Caring for your set</h4>
+              <h4 className="text-xs uppercase tracking-[0.24em] font-semibold text-gold-500 mb-3">Caring for your set</h4>
               <ul className="space-y-2 text-sm text-obsidian-300 leading-relaxed list-disc pl-5">{CARE.map((t) => <li key={t}>{t}</li>)}</ul>
             </div>
           </div>
@@ -133,7 +133,7 @@ export default function SetInfoTabs({ kit, quote }) {
                 <FileCheck size={28} className="text-obsidian-950" strokeWidth={1.5} />
               </div>
               <div className="space-y-4 text-obsidian-300 leading-relaxed">
-                <p className="text-[10px] uppercase tracking-[0.28em] text-gold-500 font-semibold">Certified authentic</p>
+                <p className="text-xs uppercase tracking-[0.28em] text-gold-500 font-semibold">Certified authentic</p>
                 <h3 className="font-serif text-2xl md:text-3xl text-obsidian-50">Hallmarked, every piece</h3>
                 <p>Every gold part of your set carries the BIS hallmark and its own 6-digit HUID, which you can verify on the BIS CARE app.</p>
                 {(o?.stones || []).length > 0 && <p>Diamonds and gemstones are graded for colour, clarity and cut; laboratory-grown diamonds are always disclosed as such. A certificate from IGI or GIA is available on request.</p>}

@@ -106,7 +106,7 @@ const AdminAnalytics = () => {
         <div>
           <p className="eyebrow mb-3">Insights</p>
           <h1 className="font-serif text-4xl lg:text-5xl font-bold text-obsidian-50">
-            Analy<span className="text-gradient-gold italic font-normal">tics</span>
+            Analytics
           </h1>
           <p className="text-obsidian-400 mt-2">
             Business insights and performance metrics
@@ -164,7 +164,7 @@ const AdminAnalytics = () => {
             <p className="font-sans text-[28px] leading-none font-semibold text-obsidian-50 tabular-nums tracking-tight mb-2">
               {stat.value}
             </p>
-            <p className="text-[10px] uppercase tracking-[0.24em] text-gold-400/80">
+            <p className="text-xs uppercase tracking-[0.24em] text-gold-400/80">
               {stat.label}
             </p>
           </div>
@@ -256,7 +256,7 @@ const AdminAnalytics = () => {
                         backgroundColor: ct.status[s.status] || ct.muted,
                       }}
                     />
-                    <span className="text-[10px] uppercase tracking-[0.2em] text-obsidian-400 truncate">
+                    <span className="text-xs uppercase tracking-[0.2em] text-obsidian-400 truncate">
                       {ADMIN_ORDER_STATUS[s.status] || s.status}
                     </span>
                     <span className="ml-auto text-xs font-semibold text-obsidian-100 tabular-nums">

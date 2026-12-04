@@ -183,7 +183,7 @@ export function StonePricesSection({ M, set }) {
     return (
       <div className="min-w-[110px]">
         <NumIn className="!w-[104px] text-right" value={r ? r.cost : ''} placeholder={base && num(base.cost) ? String(Math.round((num(base.cost) * num(shp?.pct)) / 100)) : '—'} onChange={(v) => setCost(q, v)} aria-label={`${q} cost`} />
-        <div className="text-[11px] text-obsidian-500 mt-0.5">{r && num(r.cost) ? 'sells ' + inr(sellOf(r)) : base && num(base.cost) ? 'from Round' : 'no price'}</div>
+        <div className="text-xs text-obsidian-500 mt-0.5">{r && num(r.cost) ? 'sells ' + inr(sellOf(r)) : base && num(base.cost) ? 'from Round' : 'no price'}</div>
       </div>
     );
   };

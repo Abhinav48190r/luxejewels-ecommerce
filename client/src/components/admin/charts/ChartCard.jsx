@@ -4,7 +4,7 @@ export const CustomTooltip = ({ active, payload, label, formatter }) => {
   return (
     <div className="rounded-lg py-2.5 px-3.5 bg-obsidian-900/95 border border-gold-400/30 shadow-2xl">
       {label && (
-        <p className="text-[10px] uppercase tracking-[0.2em] text-gold-400/80 mb-1.5">
+        <p className="text-xs uppercase tracking-[0.2em] text-gold-400/80 mb-1.5">
           {label}
         </p>
       )}

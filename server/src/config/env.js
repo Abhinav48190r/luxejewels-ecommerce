@@ -10,6 +10,16 @@ if (missing.length > 0) {
   process.exit(1);
 }
 
+// A short or example JWT secret lets anyone forge logins: refuse to run in production.
+if (
+  process.env.NODE_ENV === "production" &&
+  (process.env.JWT_SECRET.length < 48 ||
+    /change-this|your-super-secret/i.test(process.env.JWT_SECRET))
+) {
+  console.error("❌ JWT_SECRET must be at least 48 random characters in production");
+  process.exit(1);
+}
+
 // ============================================
 // NORMALIZE JWT EXPIRY
 // ============================================

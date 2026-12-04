@@ -111,7 +111,7 @@ const AdminCollectionForm = () => {
         <div>
           <Link
             to="/admin/collections"
-            className="group inline-flex items-center gap-2 text-[10px] uppercase tracking-[0.24em] font-semibold text-obsidian-400 hover:text-gold-500 transition-colors mb-4"
+            className="group inline-flex items-center gap-2 min-h-[44px] text-xs uppercase tracking-[0.24em] font-semibold text-obsidian-400 hover:text-gold-500 transition-colors mb-4"
           >
             <ArrowLeft size={12} className="group-hover:-translate-x-1 transition-transform" />
             Back to Collections
@@ -119,7 +119,7 @@ const AdminCollectionForm = () => {
           <p className="eyebrow mb-3">Catalog</p>
           <h1 className="font-serif text-4xl lg:text-5xl font-bold text-obsidian-50">
             {isEdit ? 'Edit ' : 'New '}
-            <span className="text-gradient-gold italic font-normal">Collection</span>
+            <span className="text-gradient-gold">Collection</span>
           </h1>
           <p className="text-obsidian-400 mt-2">
             {isEdit
@@ -139,12 +139,12 @@ const AdminCollectionForm = () => {
           <div className="absolute top-0 left-0 right-0 h-px hidden" />
 
           <h2 className="font-serif text-xl text-obsidian-50 mb-6">
-            Basic <span className="text-gradient-gold italic font-normal">Information</span>
+            Basic <span className="text-gradient-gold">Information</span>
           </h2>
 
           <div className="space-y-5">
             <div>
-              <label className="block text-[10px] font-semibold uppercase tracking-[0.24em] text-gold-500/80 mb-2">
+              <label className="block text-xs font-semibold uppercase tracking-[0.24em] text-gold-500/80 mb-2">
                 Collection Name *
               </label>
               <input
@@ -159,7 +159,7 @@ const AdminCollectionForm = () => {
             </div>
 
             <div>
-              <label className="block text-[10px] font-semibold uppercase tracking-[0.24em] text-gold-500/80 mb-2">
+              <label className="block text-xs font-semibold uppercase tracking-[0.24em] text-gold-500/80 mb-2">
                 Description
               </label>
               <textarea
@@ -178,7 +178,7 @@ const AdminCollectionForm = () => {
           <div className="absolute top-0 left-0 right-0 h-px hidden" />
 
           <h2 className="font-serif text-xl text-obsidian-50 mb-6">
-            Cover <span className="text-gradient-gold italic font-normal">Image</span>
+            Cover <span className="text-gradient-gold">Image</span>
           </h2>
 
           <ImageUpload

@@ -88,22 +88,22 @@ const ComponentRow = ({ component, breakdown }) => {
           {name}
         </p>
         <div className="flex flex-wrap gap-x-2 gap-y-0.5 mt-0.5">
-          <span className="text-[10px] uppercase tracking-[0.15em] text-gold-500/80">
+          <span className="text-xs uppercase tracking-[0.15em] text-gold-500/80">
             {ROLE_LABELS[component.role]}
           </span>
           {size && (
-            <span className="text-[10px] uppercase tracking-[0.15em] text-obsidian-500">
+            <span className="text-xs uppercase tracking-[0.15em] text-obsidian-500">
               · {size}
             </span>
           )}
           {component.fingerSlot && (
-            <span className="text-[10px] uppercase tracking-[0.15em] text-obsidian-500">
+            <span className="text-xs uppercase tracking-[0.15em] text-obsidian-500">
               · {FINGER_NAMES[component.fingerSlot]} finger
             </span>
           )}
         </div>
         {(metal || karat || stone) && (
-          <p className="text-[10px] text-obsidian-500 mt-1 truncate">
+          <p className="text-xs text-obsidian-500 mt-1 truncate">
             {[karat, metal, stone].filter(Boolean).join(' · ')}
           </p>
         )}
@@ -111,7 +111,7 @@ const ComponentRow = ({ component, breakdown }) => {
 
       <div className="flex-shrink-0 text-right">
         {component.quantity > 1 && (
-          <p className="text-[10px] uppercase tracking-[0.15em] text-obsidian-500 tabular-nums">
+          <p className="text-xs uppercase tracking-[0.15em] text-obsidian-500 tabular-nums">
             ×{component.quantity}
           </p>
         )}
@@ -121,7 +121,7 @@ const ComponentRow = ({ component, breakdown }) => {
           </p>
         )}
         {breakdown?.stoneValue > 0 && (
-          <p className="text-[9px] text-obsidian-500 flex items-center gap-1 justify-end mt-0.5">
+          <p className="text-xs text-obsidian-500 flex items-center gap-1 justify-end mt-0.5">
             <Gem size={8} /> ₹{formatINR(breakdown.stoneValue)}
           </p>
         )}
@@ -167,10 +167,10 @@ const KitComponentGroup = ({ groupId, components, title, breakdowns = {} }) => {
       <div className="flex items-center justify-between gap-3 mb-3">
         <div className="flex items-center gap-2">
           <Star size={12} className="text-gold-400 fill-gold-400" />
-          <span className="text-[10px] uppercase tracking-[0.24em] text-gold-400/80 font-semibold">
+          <span className="text-xs uppercase tracking-[0.24em] text-gold-400/80 font-semibold">
             {displayTitle}
           </span>
-          <span className="text-[10px] text-obsidian-500 tabular-nums">
+          <span className="text-xs text-obsidian-500 tabular-nums">
             ({components.length} component{components.length !== 1 ? 's' : ''})
           </span>
         </div>

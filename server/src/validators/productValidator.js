@@ -557,7 +557,7 @@ export const createKitSchema = z.object({
   shortDescription: optionalString(),
   slug: optionalString(),
   kitType: z.enum(KIT_TYPES, {
-    errorMap: () => ({ message: "Please select a valid kit type" }),
+    error: "Please select a valid kit type",
   }),
   categoryId: optionalString(),
   brand: optionalString(),

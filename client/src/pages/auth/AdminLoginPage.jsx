@@ -70,7 +70,7 @@ const AdminLoginPage = () => {
             </div>
             <p className="eyebrow mb-2">Admin Portal</p>
             <h1 className="font-serif text-3xl font-bold text-obsidian-50">
-              Staff <span className="text-gradient-gold italic font-normal">Sign In</span>
+              Staff <span className="text-gradient-gold">Sign In</span>
             </h1>
             <p className="text-sm text-obsidian-400 mt-2">
               Authorized personnel only.
@@ -86,7 +86,7 @@ const AdminLoginPage = () => {
 
           <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
             <div>
-              <label className="block text-[10px] font-semibold uppercase tracking-[0.24em] text-gold-400/80 mb-2">
+              <label className="block text-xs font-semibold uppercase tracking-[0.24em] text-gold-400/80 mb-2">
                 Admin Email
               </label>
               <input
@@ -100,7 +100,7 @@ const AdminLoginPage = () => {
             </div>
 
             <div>
-              <label className="block text-[10px] font-semibold uppercase tracking-[0.24em] text-gold-400/80 mb-2">
+              <label className="block text-xs font-semibold uppercase tracking-[0.24em] text-gold-400/80 mb-2">
                 Password
               </label>
               <div className="relative">
@@ -114,8 +114,7 @@ const AdminLoginPage = () => {
                 <button
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 p-2 text-obsidian-400 hover:text-gold-300 transition-colors"
-                  tabIndex={-1}
+                  className="absolute right-1 top-1/2 -translate-y-1/2 w-11 h-11 inline-flex items-center justify-center text-obsidian-400 hover:text-gold-300 transition-colors"
                   aria-label={showPassword ? 'Hide password' : 'Show password'}
                 >
                   {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}

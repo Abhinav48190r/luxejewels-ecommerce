@@ -36,6 +36,11 @@ async function initialMaster() {
 
 export async function loadMaster(force = false) {
   if (current && !force && Date.now() - current.loadedAt < RELOAD_MS) return current;
+  // cheap version check first; the (large) master JSON is only read when it changed
+  if (current) {
+    const v = await prisma.pricingMaster.findUnique({ where: { id: "main" }, select: { version: true } });
+    if (v && v.version === current.version) { current.loadedAt = Date.now(); return current; }
+  }
   let row = await prisma.pricingMaster.findUnique({ where: { id: "main" } });
   if (!row) {
     const data = await initialMaster();

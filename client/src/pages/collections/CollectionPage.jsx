@@ -106,7 +106,7 @@ const CollectionPage = () => {
         {/* Back link */}
         <Link
           to="/collections"
-          className="inline-flex items-center gap-2 text-[10px] uppercase tracking-[0.24em] text-obsidian-300 hover:text-gold-300 font-semibold mb-8 transition-colors group"
+          className="inline-flex items-center gap-2 text-xs uppercase tracking-[0.24em] text-obsidian-300 hover:text-gold-300 font-semibold mb-8 transition-colors group"
         >
           <ArrowLeft size={14} className="group-hover:-translate-x-1 transition-transform" />
           All Collections
@@ -153,7 +153,7 @@ const CollectionPage = () => {
             <div className="flex items-center gap-3">
               <div className="flex items-center gap-2">
                 <SlidersHorizontal size={14} className="text-gold-400" />
-                <label className="text-[10px] uppercase tracking-[0.24em] text-gold-400/80 font-semibold hidden sm:inline">
+                <label className="text-xs uppercase tracking-[0.24em] text-gold-400/80 font-semibold hidden sm:inline">
                   Sort by
                 </label>
               </div>

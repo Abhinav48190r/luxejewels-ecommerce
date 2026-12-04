@@ -81,7 +81,7 @@ const AdminCollections = () => {
         <div>
           <p className="eyebrow mb-3">Catalog</p>
           <h1 className="font-serif text-4xl lg:text-5xl font-bold text-obsidian-50">
-            Collec<span className="text-gradient-gold italic font-normal">tions</span>
+            Collections
           </h1>
           <p className="text-obsidian-400 mt-2 tabular-nums">
             {collections.length} {collections.length === 1 ? 'collection' : 'collections'}
@@ -166,7 +166,7 @@ const AdminCollections = () => {
 
                 <div className="absolute bottom-3 left-3 flex items-center gap-1.5 px-3 py-1.5 glass-card !rounded-full !p-0 !py-1.5 !px-3">
                   <Package size={10} className="text-gold-400" />
-                  <span className="text-[10px] font-semibold uppercase tracking-[0.15em] text-obsidian-100 tabular-nums">
+                  <span className="text-xs font-semibold uppercase tracking-[0.15em] text-obsidian-100 tabular-nums">
                     {collection._count?.products || 0} items
                   </span>
                 </div>
@@ -183,14 +183,14 @@ const AdminCollections = () => {
                 <div className="flex gap-1 pt-4 border-t border-obsidian-700/30">
                   <button
                     onClick={() => navigate(`/admin/collections/${collection.id}/edit`)}
-                    className="flex-1 inline-flex items-center justify-center gap-1.5 py-2 text-[10px] uppercase tracking-[0.2em] font-semibold text-obsidian-300 hover:text-gold-500 hover:bg-gold-400/5 rounded-lg transition-colors"
+                    className="flex-1 inline-flex items-center justify-center gap-1.5 py-2 text-xs uppercase tracking-[0.2em] font-semibold text-obsidian-300 hover:text-gold-500 hover:bg-gold-400/5 rounded-lg transition-colors"
                   >
                     <Edit size={12} />
                     Edit
                   </button>
                   <button
                     onClick={() => handleToggleActive(collection)}
-                    className={`flex-1 inline-flex items-center justify-center gap-1.5 py-2 text-[10px] uppercase tracking-[0.2em] font-semibold rounded-lg transition-colors ${
+                    className={`flex-1 inline-flex items-center justify-center gap-1.5 py-2 text-xs uppercase tracking-[0.2em] font-semibold rounded-lg transition-colors ${
                       collection.isActive
                         ? 'text-obsidian-300 hover:text-gold-500 hover:bg-gold-400/5'
                         : 'text-jade-400 hover:bg-jade-500/5'

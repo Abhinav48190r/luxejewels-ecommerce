@@ -56,14 +56,14 @@ const AdminStaffForm = () => {
         <div>
           <Link
             to="/admin/staff"
-            className="group inline-flex items-center gap-2 text-[10px] uppercase tracking-[0.24em] font-semibold text-obsidian-400 hover:text-gold-500 transition-colors mb-4"
+            className="group inline-flex items-center gap-2 min-h-[44px] text-xs uppercase tracking-[0.24em] font-semibold text-obsidian-400 hover:text-gold-500 transition-colors mb-4"
           >
             <ArrowLeft size={12} className="group-hover:-translate-x-1 transition-transform" />
             Back to Staff
           </Link>
           <p className="eyebrow mb-3">System</p>
           <h1 className="font-serif text-4xl lg:text-5xl font-bold text-obsidian-50">
-            Add <span className="text-gradient-gold italic font-normal">Staff Member</span>
+            Add <span className="text-gradient-gold">Staff Member</span>
           </h1>
           <p className="text-obsidian-400 mt-2">
             Grant admin access to a team member
@@ -93,12 +93,12 @@ const AdminStaffForm = () => {
           <div className="absolute top-0 left-0 right-0 h-px hidden" />
 
           <h2 className="font-serif text-xl text-obsidian-50 mb-6">
-            Account <span className="text-gradient-gold italic font-normal">Details</span>
+            Account <span className="text-gradient-gold">Details</span>
           </h2>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-5">
             <div className="md:col-span-2">
-              <label className="block text-[10px] font-semibold uppercase tracking-[0.24em] text-gold-500/80 mb-2">
+              <label className="block text-xs font-semibold uppercase tracking-[0.24em] text-gold-500/80 mb-2">
                 Full Name *
               </label>
               <input
@@ -112,7 +112,7 @@ const AdminStaffForm = () => {
             </div>
 
             <div>
-              <label className="block text-[10px] font-semibold uppercase tracking-[0.24em] text-gold-500/80 mb-2">
+              <label className="block text-xs font-semibold uppercase tracking-[0.24em] text-gold-500/80 mb-2">
                 Email *
               </label>
               <input
@@ -126,7 +126,7 @@ const AdminStaffForm = () => {
             </div>
 
             <div>
-              <label className="block text-[10px] font-semibold uppercase tracking-[0.24em] text-gold-500/80 mb-2">
+              <label className="block text-xs font-semibold uppercase tracking-[0.24em] text-gold-500/80 mb-2">
                 Phone
               </label>
               <input
@@ -139,7 +139,7 @@ const AdminStaffForm = () => {
             </div>
 
             <div className="md:col-span-2">
-              <label className="block text-[10px] font-semibold uppercase tracking-[0.24em] text-gold-500/80 mb-2">
+              <label className="block text-xs font-semibold uppercase tracking-[0.24em] text-gold-500/80 mb-2">
                 Password *
               </label>
               <input

@@ -58,7 +58,7 @@ const ProductCard = memo(({ product }) => {
       <button
         type="button"
         onClick={handleWishlist}
-        className="absolute top-3 right-3 z-20 w-10 h-10 rounded-full flex items-center justify-center bg-white/95 text-[#0C0A09] shadow-sm hover:bg-white"
+        className="absolute top-2 right-2 z-20 w-11 h-11 rounded-full flex items-center justify-center bg-white/95 text-[#0C0A09] shadow-sm hover:bg-white"
         aria-label={inWishlist ? `Remove ${product.name} from wishlist` : `Save ${product.name} to wishlist`}
         aria-pressed={inWishlist}
         title={inWishlist ? 'Saved' : 'Save'}
@@ -68,13 +68,13 @@ const ProductCard = memo(({ product }) => {
 
       {/* INFO */}
       <div className="p-4 sm:p-5 flex flex-col flex-1">
-        <p className="text-[11px] uppercase tracking-[0.16em] text-obsidian-400 mb-1.5 font-medium truncate">{product.category?.name || 'Jewellery'}</p>
+        <p className="text-xs uppercase tracking-[0.08em] text-obsidian-400 mb-1.5 font-medium line-clamp-2">{product.category?.name || 'Jewellery'}</p>
         <h3 className="text-[15px] sm:text-base font-semibold text-obsidian-50 leading-snug mb-3 line-clamp-2 tracking-[-0.01em]">
           <Link to={href} className="focus:outline-none after:absolute after:inset-0 after:content-[''] hover:underline underline-offset-4">{product.name}</Link>
         </h3>
         <div className="mt-auto flex items-end justify-between gap-2">
           <div className="min-w-0">
-            {product.livePricing && <span className="block text-[11px] text-obsidian-400">From</span>}
+            {product.livePricing && <span className="block text-xs text-obsidian-400">From</span>}
             <span className="text-base sm:text-lg font-bold tabular-nums text-obsidian-50">{inr(Math.round(finalPrice))}</span>
             {comparePrice && comparePrice > finalPrice && (
               <span className="ml-1.5 text-xs text-obsidian-400 line-through tabular-nums">{inr(Math.round(comparePrice))}</span>
@@ -91,7 +91,7 @@ const ProductCard = memo(({ product }) => {
         <button
           type="button"
           onClick={() => setQuickOpen(true)}
-          className="btn-liquid-gold relative z-10 mt-4 w-full !py-2.5 text-[13px]"
+          className="btn-liquid-gold relative z-10 mt-4 w-full !px-3 !py-2.5 text-[13px] whitespace-nowrap"
           aria-label={`Add ${product.name} to bag`}
         >
           <Plus size={15} /> Add to bag

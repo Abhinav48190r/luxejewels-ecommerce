@@ -168,7 +168,7 @@ const AdminOrderDetail = () => {
         <div>
           <button
             onClick={() => navigate('/admin/orders')}
-            className="group inline-flex items-center gap-2 text-[10px] uppercase tracking-[0.24em] font-semibold text-obsidian-400 hover:text-gold-300 transition-colors mb-4"
+            className="group inline-flex items-center gap-2 min-h-[44px] text-xs uppercase tracking-[0.24em] font-semibold text-obsidian-400 hover:text-gold-300 transition-colors mb-4"
           >
             <ArrowLeft
               size={12}
@@ -197,7 +197,7 @@ const AdminOrderDetail = () => {
             <button
               onClick={handleCancel}
               disabled={updating}
-              className="px-5 py-3 text-[10px] uppercase tracking-[0.2em] font-semibold text-ruby-400 hover:bg-ruby-500/10 rounded-full border border-ruby-400/30 hover:border-ruby-400/60 transition-all disabled:opacity-50"
+              className="px-5 py-3 text-xs uppercase tracking-[0.2em] font-semibold text-ruby-400 hover:bg-ruby-500/10 rounded-full border border-ruby-400/30 hover:border-ruby-400/60 transition-all disabled:opacity-50"
             >
               Cancel Order
             </button>
@@ -226,7 +226,7 @@ const AdminOrderDetail = () => {
 
         <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-5">
           <div className="flex items-center gap-3 flex-wrap">
-            <span className={`inline-flex items-center px-3 py-1 rounded-full border text-[10px] uppercase tracking-[0.14em] font-semibold ${statusBadgeClass(badge.tone)}`}>{badge.label}</span>
+            <span className={`inline-flex items-center px-3 py-1 rounded-full border text-xs uppercase tracking-[0.14em] font-semibold ${statusBadgeClass(badge.tone)}`}>{badge.label}</span>
             <span className={`text-xs font-medium ${order.paymentStatus === 'PAID' ? 'text-jade-400' : 'text-obsidian-300'}`}>{PAYMENT_STATUS[order.paymentStatus] || order.paymentStatus}</span>
             {order.trackingNumber && (
               <span className="text-xs text-obsidian-300">· {order.trackingCompany || 'Courier'} <span className="font-mono text-obsidian-100">{order.trackingNumber}</span></span>
@@ -239,14 +239,14 @@ const AdminOrderDetail = () => {
             )}
             {order.paymentMethod === 'COD' && order.paymentStatus !== 'PAID' && !['CANCELLED', 'REFUNDED'].includes(order.status) && (
               <button type="button" onClick={handleMarkPaid} disabled={updating}
-                className="px-4 py-2.5 text-[10px] uppercase tracking-[0.18em] font-semibold rounded-full border border-jade-500/40 text-jade-400 hover:bg-jade-500/10 disabled:opacity-40">
+                className="px-4 py-2.5 text-xs uppercase tracking-[0.18em] font-semibold rounded-full border border-jade-500/40 text-jade-400 hover:bg-jade-500/10 disabled:opacity-40">
                 Cash received
               </button>
             )}
-            {next.length > 0 && <span className="text-[10px] uppercase tracking-[0.2em] text-obsidian-400 mr-1">Move to</span>}
+            {next.length > 0 && <span className="text-xs uppercase tracking-[0.2em] text-obsidian-400 mr-1">Move to</span>}
             {next.map((st, i) => (
               <button key={st} type="button" onClick={() => handleStatusChange(st)} disabled={updating}
-                className={`px-4 py-2.5 text-[10px] uppercase tracking-[0.18em] font-semibold rounded-full border transition-all duration-300 disabled:opacity-40 ${i === 0 ? 'bg-gold-400/15 text-gold-600 border-gold-400/50 hover:bg-gold-400/25' : 'text-obsidian-300 border-obsidian-700/50 hover:text-obsidian-50 hover:border-obsidian-600'}`}>
+                className={`px-4 py-2.5 text-xs uppercase tracking-[0.18em] font-semibold rounded-full border transition-all duration-300 disabled:opacity-40 ${i === 0 ? 'bg-gold-400/15 text-gold-600 border-gold-400/50 hover:bg-gold-400/25' : 'text-obsidian-300 border-obsidian-700/50 hover:text-obsidian-50 hover:border-obsidian-600'}`}>
                 {ADMIN_ORDER_STATUS[st]}
               </button>
             ))}
@@ -267,7 +267,7 @@ const AdminOrderDetail = () => {
               <Package size={16} className="text-gold-400" strokeWidth={1.75} />
               <h2 className="font-serif text-xl text-obsidian-50">
                 Items{' '}
-                <span className="text-gradient-gold italic font-normal">
+                <span className="text-gradient-gold">
                   ({order.orderItems?.length || 0})
                 </span>
               </h2>
@@ -304,7 +304,7 @@ const AdminOrderDetail = () => {
                           {item.productName}
                         </p>
                         {item.variantSku && (
-                          <p className="text-[10px] font-mono text-obsidian-500 mt-1">
+                          <p className="text-xs font-mono text-obsidian-500 mt-1">
                             SKU: {item.variantSku}
                           </p>
                         )}
@@ -314,7 +314,7 @@ const AdminOrderDetail = () => {
                           </p>
                         )}
                         {(item.kitSnapshot?.components || []).filter((c) => c.included).length > 0 && (
-                          <ul className="text-[11px] text-obsidian-400 mt-1 space-y-0.5">
+                          <ul className="text-xs text-obsidian-400 mt-1 space-y-0.5">
                             {item.kitSnapshot.components.filter((c) => c.included).map((c) => (
                               <li key={c.id}>• {c.name}{c.count > 1 ? ` × ${c.count}` : ''}{(c.units || []).some((u) => u.size) ? ` — size ${(c.units || []).map((u) => u.size || '—').join(', ')}` : ''}{c.weight ? ` · ${c.weight} g` : ''}</li>
                             ))}
@@ -324,7 +324,7 @@ const AdminOrderDetail = () => {
                           Qty {item.quantity} × {inr(item.price)}
                         </p>
                         {isKit && snapshot.componentCount > 0 && (
-                          <p className="text-[10px] text-gold-500 mt-1 flex items-center gap-1">
+                          <p className="text-xs text-gold-500 mt-1 flex items-center gap-1">
                             <Sparkles size={10} /> {snapshot.componentCount} pieces
                           </p>
                         )}
@@ -339,7 +339,7 @@ const AdminOrderDetail = () => {
                       <div className="px-6 pb-4">
                         <button
                           onClick={() => toggleItem(item.id)}
-                          className="inline-flex items-center gap-1.5 text-[10px] uppercase tracking-[0.15em] text-gold-500 hover:text-gold-400 transition-colors"
+                          className="inline-flex items-center gap-1.5 text-xs uppercase tracking-[0.15em] text-gold-500 hover:text-gold-400 transition-colors"
                         >
                           <Info size={11} />
                           {expanded ? 'Hide' : 'Show'} breakdown
@@ -393,7 +393,7 @@ const AdminOrderDetail = () => {
                             {/* Kit components */}
                             {isKit && componentBreakdowns.length > 0 && (
                               <div className="pt-3 mt-3 border-t border-white/10">
-                                <p className="text-[10px] uppercase tracking-[0.15em] text-gold-500/80 mb-2 flex items-center gap-1.5">
+                                <p className="text-xs uppercase tracking-[0.15em] text-gold-500/80 mb-2 flex items-center gap-1.5">
                                   <Sparkles size={10} /> Components
                                 </p>
                                 <div className="space-y-1.5">
@@ -406,7 +406,7 @@ const AdminOrderDetail = () => {
                                         <p className="text-obsidian-100 truncate">
                                           {c.name}
                                         </p>
-                                        <p className="text-[10px] text-obsidian-500">
+                                        <p className="text-xs text-obsidian-500">
                                           {c.role}
                                           {c.componentSize &&
                                             ` · ${c.componentSize}`}
@@ -436,7 +436,7 @@ const AdminOrderDetail = () => {
               <div className="p-6 border-b border-white/5">
                 <h2 className="font-serif text-xl text-obsidian-50">
                   Order{' '}
-                  <span className="text-gradient-gold italic font-normal">
+                  <span className="text-gradient-gold">
                     Timeline
                   </span>
                 </h2>
@@ -462,7 +462,7 @@ const AdminOrderDetail = () => {
                             {h.note}
                           </p>
                         )}
-                        <p className="text-[10px] uppercase tracking-[0.2em] text-obsidian-500 mt-1.5">
+                        <p className="text-xs uppercase tracking-[0.2em] text-obsidian-500 mt-1.5">
                           {new Date(h.createdAt).toLocaleString('en-IN', {
                             day: 'numeric',
                             month: 'short',
@@ -486,7 +486,7 @@ const AdminOrderDetail = () => {
           <div className="glass-panel p-6">
             <div className="flex items-center gap-3 mb-4">
               <User size={16} className="text-gold-400" strokeWidth={1.75} />
-              <h3 className="text-[10px] uppercase tracking-[0.24em] font-semibold text-gold-400/80">
+              <h3 className="text-xs uppercase tracking-[0.24em] font-semibold text-gold-400/80">
                 Customer
               </h3>
             </div>
@@ -509,7 +509,7 @@ const AdminOrderDetail = () => {
           <div className="glass-panel p-6">
             <div className="flex items-center gap-3 mb-4">
               <MapPin size={16} className="text-gold-400" strokeWidth={1.75} />
-              <h3 className="text-[10px] uppercase tracking-[0.24em] font-semibold text-gold-400/80">
+              <h3 className="text-xs uppercase tracking-[0.24em] font-semibold text-gold-400/80">
                 Shipping To
               </h3>
             </div>
@@ -536,13 +536,13 @@ const AdminOrderDetail = () => {
                 className="text-gold-400"
                 strokeWidth={1.75}
               />
-              <h3 className="text-[10px] uppercase tracking-[0.24em] font-semibold text-gold-400/80">
+              <h3 className="text-xs uppercase tracking-[0.24em] font-semibold text-gold-400/80">
                 Payment Summary
               </h3>
             </div>
             <div className="space-y-2.5 text-sm">
               {parseFloat(order.metalValue || 0) > 0 && (
-                <Row label="Metal value" value={order.metalValue} />
+                <Row label="Metal & wastage" value={order.metalValue} />
               )}
               {parseFloat(order.makingCharges || 0) > 0 && (
                 <Row label="Making charges" value={order.makingCharges} />
@@ -604,16 +604,16 @@ const AdminOrderDetail = () => {
       <Modal isOpen={shipOpen} onClose={() => setShipOpen(false)} title="Mark as shipped" size="md">
         <form onSubmit={submitShip} className="space-y-5">
           <div>
-            <label htmlFor="ship-company" className="block text-[10px] font-semibold uppercase tracking-[0.24em] text-gold-500 mb-2">Courier</label>
+            <label htmlFor="ship-company" className="block text-xs font-semibold uppercase tracking-[0.24em] text-gold-500 mb-2">Courier</label>
             <input id="ship-company" list="ship-couriers" value={ship.trackingCompany} onChange={(e) => setShip({ ...ship, trackingCompany: e.target.value })} className="input-glass" />
             <datalist id="ship-couriers">{COURIERS.map((c) => <option key={c} value={c} />)}</datalist>
           </div>
           <div>
-            <label htmlFor="ship-tn" className="block text-[10px] font-semibold uppercase tracking-[0.24em] text-gold-500 mb-2">Tracking number *</label>
+            <label htmlFor="ship-tn" className="block text-xs font-semibold uppercase tracking-[0.24em] text-gold-500 mb-2">Tracking number *</label>
             <input id="ship-tn" autoFocus value={ship.trackingNumber} onChange={(e) => setShip({ ...ship, trackingNumber: e.target.value })} className="input-glass font-mono" maxLength={60} />
           </div>
           <div>
-            <label htmlFor="ship-days" className="block text-[10px] font-semibold uppercase tracking-[0.24em] text-gold-500 mb-2">Expected delivery in (days)</label>
+            <label htmlFor="ship-days" className="block text-xs font-semibold uppercase tracking-[0.24em] text-gold-500 mb-2">Expected delivery in (days)</label>
             <input id="ship-days" type="number" min="1" max="60" value={ship.estimatedDays} onChange={(e) => setShip({ ...ship, estimatedDays: e.target.value })} className="input-glass" />
           </div>
           <div className="flex gap-3 pt-2">

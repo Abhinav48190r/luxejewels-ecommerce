@@ -54,7 +54,7 @@ const LoginPage = () => {
       <div className="mb-10">
         <p className="eyebrow mb-3">Welcome Back</p>
         <h1 className="font-serif text-4xl lg:text-5xl font-bold text-obsidian-50 leading-tight mb-3">
-          Sign <span className="text-gradient-gold italic font-normal">In</span>
+          Sign <span className="text-gradient-gold">In</span>
         </h1>
         <p className="text-obsidian-400">
           Access your account to view orders, wishlist, and more.
@@ -79,7 +79,7 @@ const LoginPage = () => {
       {/* Form */}
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
         <div>
-          <label className="block text-[10px] font-semibold uppercase tracking-[0.24em] text-gold-400/80 mb-2">
+          <label className="block text-xs font-semibold uppercase tracking-[0.24em] text-gold-400/80 mb-2">
             Email Address
           </label>
           <input
@@ -96,13 +96,13 @@ const LoginPage = () => {
 
         <div>
           <div className="flex items-center justify-between mb-2">
-            <label className="text-[10px] font-semibold uppercase tracking-[0.24em] text-gold-400/80">
+            <label className="text-xs font-semibold uppercase tracking-[0.24em] text-gold-400/80">
               Password
             </label>
             {/* Password reset by email isn't set up yet — send people to support */}
             <Link
               to="/contact"
-              className="text-[10px] uppercase tracking-[0.2em] text-gold-400 hover:text-gold-300 font-medium transition-colors"
+              className="text-xs uppercase tracking-[0.2em] text-gold-400 hover:text-gold-300 font-medium transition-colors"
             >
               Trouble signing in?
             </Link>
@@ -118,8 +118,9 @@ const LoginPage = () => {
             <button
               type="button"
               onClick={() => setShowPassword(!showPassword)}
-              className="absolute right-3 top-1/2 -translate-y-1/2 p-2 text-obsidian-400 hover:text-gold-300 transition-colors"
-              tabIndex={-1}
+              className="absolute right-1 top-1/2 -translate-y-1/2 w-11 h-11 inline-flex items-center justify-center text-obsidian-400 hover:text-gold-300 transition-colors"
+              aria-label={showPassword ? 'Hide password' : 'Show password'}
+              aria-pressed={showPassword}
             >
               {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
             </button>
@@ -148,7 +149,7 @@ const LoginPage = () => {
       {/* Divider */}
       <div className="mt-10 flex items-center gap-4">
         <div className="flex-1 h-px bg-gradient-to-r from-transparent to-white/10" />
-        <span className="text-[10px] uppercase tracking-[0.28em] text-obsidian-500">or</span>
+        <span className="text-xs uppercase tracking-[0.28em] text-obsidian-500">or</span>
         <div className="flex-1 h-px bg-gradient-to-l from-transparent to-white/10" />
       </div>
 

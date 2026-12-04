@@ -5,7 +5,7 @@ import Breadcrumb from '../../components/common/Breadcrumb';
 const Section = ({ number, title, children }) => (
   <section className="scroll-mt-32">
     <div className="flex items-baseline gap-3 mb-4">
-      <span className="font-serif text-2xl text-gradient-gold italic">
+      <span className="font-serif text-2xl text-gradient-gold">
         {String(number).padStart(2, '0')}
       </span>
       <h2 className="font-serif text-2xl md:text-3xl text-obsidian-50 font-bold">
@@ -48,7 +48,7 @@ const ShippingPage = () => {
         <div className="relative">
           <Link
             to="/"
-            className="group inline-flex items-center gap-2 text-[10px] uppercase tracking-[0.24em] font-semibold text-obsidian-400 hover:text-gold-500 transition-colors mb-6"
+            className="group inline-flex items-center gap-2 min-h-[44px] text-xs uppercase tracking-[0.24em] font-semibold text-obsidian-400 hover:text-gold-500 transition-colors mb-6"
           >
             <ArrowLeft
               size={12}
@@ -66,7 +66,7 @@ const ShippingPage = () => {
 
           <h1 className="font-serif text-4xl md:text-5xl lg:text-6xl font-bold text-obsidian-50 mb-4">
             Shipping{' '}
-            <span className="text-gradient-gold italic font-normal">Policy</span>
+            <span className="text-gradient-gold">Policy</span>
           </h1>
           <p className="text-obsidian-400">
             Last updated: <span className="text-obsidian-200">{lastUpdated}</span>
@@ -86,7 +86,7 @@ const ShippingPage = () => {
             <div className="w-11 h-11 mx-auto mb-3 rounded-xl bg-gold-500/10 border border-gold-400/30 flex items-center justify-center">
               <item.icon size={18} className="text-gold-400" strokeWidth={1.75} />
             </div>
-            <p className="text-[10px] uppercase tracking-[0.2em] text-gold-400/80 mb-1">
+            <p className="text-xs uppercase tracking-[0.2em] text-gold-400/80 mb-1">
               {item.label}
             </p>
             <p className="font-serif text-lg text-obsidian-50">{item.value}</p>
@@ -113,7 +113,7 @@ const ShippingPage = () => {
           <div className="glass-card p-6 mt-4">
             <div className="grid sm:grid-cols-2 gap-4">
               <div>
-                <p className="text-[10px] uppercase tracking-[0.2em] text-gold-400/80 mb-2">
+                <p className="text-xs uppercase tracking-[0.2em] text-gold-400/80 mb-2">
                   Standard Shipping
                 </p>
                 <p className="text-obsidian-100 font-medium mb-1">
@@ -123,7 +123,7 @@ const ShippingPage = () => {
                 <p className="text-sm text-obsidian-400">₹99 for orders below ₹5,000</p>
               </div>
               <div>
-                <p className="text-[10px] uppercase tracking-[0.2em] text-gold-400/80 mb-2">
+                <p className="text-xs uppercase tracking-[0.2em] text-gold-400/80 mb-2">
                   Express Shipping
                 </p>
                 <p className="text-obsidian-100 font-medium mb-1">
@@ -163,13 +163,13 @@ const ShippingPage = () => {
             <table className="w-full text-sm border-collapse">
               <thead>
                 <tr className="border-b border-white/10">
-                  <th className="text-left py-3 pr-4 text-[10px] uppercase tracking-[0.2em] text-gold-400/80 font-semibold">
+                  <th className="text-left py-3 pr-4 text-xs uppercase tracking-[0.2em] text-gold-400/80 font-semibold">
                     Region
                   </th>
-                  <th className="text-left py-3 pr-4 text-[10px] uppercase tracking-[0.2em] text-gold-400/80 font-semibold">
+                  <th className="text-left py-3 pr-4 text-xs uppercase tracking-[0.2em] text-gold-400/80 font-semibold">
                     Standard
                   </th>
-                  <th className="text-left py-3 text-[10px] uppercase tracking-[0.2em] text-gold-400/80 font-semibold">
+                  <th className="text-left py-3 text-xs uppercase tracking-[0.2em] text-gold-400/80 font-semibold">
                     Express
                   </th>
                 </tr>
@@ -246,7 +246,7 @@ const ShippingPage = () => {
           <BulletList
             items={[
               'Discreet outer packaging with no brand markings for security',
-              'Signature LuxeJewels jewelry box with velvet interior',
+              'Signature LuxeJewels jewellery box with velvet interior',
               'Certificate of authenticity and care instructions included',
               'Tamper-evident security seal on the outer box',
               'Fully insured during transit for the full order value',
@@ -368,7 +368,7 @@ const ShippingPage = () => {
           <Link
             key={link.label}
             to={link.to}
-            className="px-5 py-2.5 rounded-full text-xs uppercase tracking-[0.18em] font-semibold border border-white/10 text-obsidian-300 hover:border-gold-400/50 hover:text-gold-300 transition-all duration-300"
+            className="inline-flex items-center min-h-[44px] px-5 py-2.5 rounded-full text-xs uppercase tracking-[0.18em] font-semibold border border-white/10 text-obsidian-300 hover:border-gold-400/50 hover:text-gold-300 transition-all duration-300"
           >
             {link.label}
           </Link>

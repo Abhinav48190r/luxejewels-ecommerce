@@ -21,7 +21,7 @@ const tenDigitPhone = (v) => { const d = digits(v); return d.length === 12 && d.
 
 const Field = ({ id, label, required, error, hint, className = '', children }) => (
   <div className={className}>
-    <label htmlFor={id} className="block text-[10px] font-semibold uppercase tracking-[0.24em] text-gold-500/80 mb-2">
+    <label htmlFor={id} className="block text-xs font-semibold uppercase tracking-[0.24em] text-gold-500/80 mb-2">
       {label}{required ? ' *' : ''}
     </label>
     {children}
@@ -108,7 +108,9 @@ const AddressesPage = () => {
     const found = validate();
     setErrors(found);
     if (Object.keys(found).length) {
-      document.getElementById(`addr-${Object.keys(found)[0]}`)?.focus();
+      const first = document.getElementById(`addr-${Object.keys(found)[0]}`);
+      first?.scrollIntoView({ block: "center", behavior: "smooth" });
+      first?.focus({ preventScroll: true });
       return;
     }
 
@@ -225,7 +227,7 @@ const AddressesPage = () => {
             <p className="eyebrow mb-3">Shipping</p>
             <h1 className="font-serif text-4xl md:text-5xl font-bold text-obsidian-50">
               {isFirstTime ? 'Add Your ' : 'Saved '}
-              <span className="text-gradient-gold italic font-normal">
+              <span className="text-gradient-gold">
                 {isFirstTime ? 'Address' : 'Addresses'}
               </span>
             </h1>
@@ -266,9 +268,9 @@ const AddressesPage = () => {
             <div className="flex items-center justify-between mb-8">
               <h2 className="font-serif text-2xl text-obsidian-50">
                 {editingAddress ? (
-                  <>Edit <span className="text-gradient-gold italic font-normal">Address</span></>
+                  <>Edit <span className="text-gradient-gold">Address</span></>
                 ) : (
-                  <>New <span className="text-gradient-gold italic font-normal">Address</span></>
+                  <>New <span className="text-gradient-gold">Address</span></>
                 )}
               </h2>
               {!isFirstTime && (
@@ -394,7 +396,7 @@ const AddressesPage = () => {
                   <button
                     onClick={() => handleEdit(address)}
                     aria-label={`Edit address of ${address.fullName}`}
-                    className="flex-1 inline-flex items-center justify-center gap-2 py-2 text-[10px] uppercase tracking-[0.2em] font-semibold text-obsidian-300 hover:text-gold-500 transition-colors rounded-lg hover:bg-gold-400/5"
+                    className="flex-1 inline-flex items-center justify-center gap-2 py-2 text-xs uppercase tracking-[0.2em] font-semibold text-obsidian-300 hover:text-gold-500 transition-colors rounded-lg hover:bg-gold-400/5"
                   >
                     <Edit3 size={12} />
                     Edit
@@ -402,7 +404,7 @@ const AddressesPage = () => {
                   <button
                     onClick={() => handleDelete(address.id)}
                     aria-label={`Remove address of ${address.fullName}`}
-                    className="flex-1 inline-flex items-center justify-center gap-2 py-2 text-[10px] uppercase tracking-[0.2em] font-semibold text-obsidian-300 hover:text-ruby-500 transition-colors rounded-lg hover:bg-ruby-500/5"
+                    className="flex-1 inline-flex items-center justify-center gap-2 py-2 text-xs uppercase tracking-[0.2em] font-semibold text-obsidian-300 hover:text-ruby-500 transition-colors rounded-lg hover:bg-ruby-500/5"
                   >
                     <Trash2 size={12} />
                     Remove

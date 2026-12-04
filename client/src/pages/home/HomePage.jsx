@@ -14,9 +14,9 @@ import {
 const FALLBACK_HERO = {
   image: 'https://images.unsplash.com/photo-1611591437281-460bfbe1220a?w=1920&q=90',
   title: 'Timeless\nElegance\nRefined',
-  subtitle: 'New Collection · Winter 2025',
+  subtitle: `New Collection · ${new Date().getFullYear()}`,
   description:
-    "Discover handcrafted jewelry designed to celebrate life's most precious moments. Each piece tells a story.",
+    "Discover handcrafted jewellery designed to celebrate life's most precious moments. Each piece tells a story.",
   link: '/products',
   buttonText: 'Explore Collection',
   secondaryLink: '/collections',
@@ -217,13 +217,13 @@ const HomePage = () => {
         {!loading && <img
           key={heroImage}
           src={heroImage}
-          alt="Luxury Jewelry"
+          alt="Luxury Jewellery"
           fetchpriority="high"
           decoding="async"
           className="absolute inset-0 w-full h-full object-cover animate-fade-in"
         />}
 
-        <div className="absolute inset-0 bg-gradient-to-r from-black/50 via-black/20 to-black/10" />
+        <div className="absolute inset-0 bg-gradient-to-r from-black/65 via-black/30 to-black/10" />
         <div className="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-black/20" />
 
         <div
@@ -235,7 +235,7 @@ const HomePage = () => {
           <div className="max-w-2xl animate-fade-up">
             <div className="flex items-center gap-3 mb-8">
               <div className="w-12 h-px bg-gold-500" />
-              <p className="text-[10px] font-semibold uppercase tracking-[0.3em] text-gold-300">
+              <p className="text-xs font-semibold uppercase tracking-[0.3em] text-gold-200">
                 {heroEyebrow}
               </p>
             </div>
@@ -247,7 +247,7 @@ const HomePage = () => {
                 <>
                   Timeless
                   <br />
-                  <span className="text-gold-300 italic font-normal">
+                  <span className="text-gold-300">
                     Elegance
                   </span>
                   <br />
@@ -270,7 +270,7 @@ const HomePage = () => {
               </Link>
               <Link
                 to={FALLBACK_HERO.secondaryLink}
-                className="inline-flex items-center justify-center gap-2 px-8 py-3.5 rounded-full font-medium text-white transition-all duration-500 cursor-pointer bg-white/10 border border-white/25 hover:bg-white/20 hover:border-gold-400/60"
+                className="inline-flex items-center justify-center gap-2 px-6 py-3 min-h-[44px] rounded-[var(--radius-control)] font-medium text-sm text-white transition-colors cursor-pointer bg-white/10 border border-white/40 hover:bg-white/20 hover:border-white"
               >
                 {FALLBACK_HERO.secondaryButtonText}
               </Link>
@@ -286,7 +286,7 @@ const HomePage = () => {
                   <p className="font-serif text-3xl text-gold-300 mb-1">
                     {num}
                   </p>
-                  <p className="text-[10px] uppercase tracking-[0.2em] text-white/60">
+                  <p className="text-xs uppercase tracking-[0.2em] text-white/60">
                     {label}
                   </p>
                 </div>
@@ -304,7 +304,7 @@ const HomePage = () => {
           <p className="font-serif text-base text-obsidian-50 leading-snug mb-3">
             "The most beautiful ring I've ever owned."
           </p>
-          <p className="text-[10px] uppercase tracking-[0.2em] text-gold-500">
+          <p className="text-xs uppercase tracking-[0.2em] text-gold-500">
             — Sarah M., Verified Buyer
           </p>
         </div>
@@ -342,7 +342,7 @@ const HomePage = () => {
               {[
                 { icon: Award, title: 'Certified Authentic', desc: 'IGI & GIA certified' },
                 { icon: Truck, title: 'Free Shipping', desc: 'Orders above ₹5,000' },
-                { icon: ShieldCheck, title: 'Lifetime Warranty', desc: 'On all jewelry' },
+                { icon: ShieldCheck, title: 'Lifetime Warranty', desc: 'On all jewellery' },
                 { icon: Gem, title: 'Ethically Sourced', desc: 'Conflict-free stones' },
               ].map(({ icon: Icon, title, desc }, i) => (
                 <div key={i} className="flex items-center gap-4 px-6 py-5">
@@ -371,7 +371,7 @@ const HomePage = () => {
             <p className="eyebrow mb-3">Explore</p>
             <h2 className="font-serif text-4xl md:text-5xl lg:text-6xl text-obsidian-50 font-bold">
               Shop by{' '}
-              <span className="text-gradient-gold italic font-normal">
+              <span className="text-gradient-gold">
                 Category
               </span>
             </h2>
@@ -410,7 +410,7 @@ const HomePage = () => {
                   <h3 className="font-serif text-xl md:text-2xl text-white mb-2">
                     {category.name}
                   </h3>
-                  <div className="flex items-center gap-2 text-gold-300 text-[10px] font-semibold uppercase tracking-[0.24em] translate-y-2 opacity-0 group-hover:translate-y-0 group-hover:opacity-100 transition-all duration-500">
+                  <div className="flex items-center gap-2 text-gold-300 text-xs font-semibold uppercase tracking-[0.24em] translate-y-2 opacity-0 group-hover:translate-y-0 group-hover:opacity-100 transition-all duration-500">
                     Shop Now <ArrowRight size={12} />
                   </div>
                 </div>
@@ -439,12 +439,12 @@ const HomePage = () => {
                 </div>
                 <h2 className="font-serif text-4xl md:text-5xl lg:text-6xl text-obsidian-50 font-bold">
                   Signature{' '}
-                  <span className="text-gradient-gold italic font-normal">
+                  <span className="text-gradient-gold">
                     Sets
                   </span>
                 </h2>
                 <p className="text-obsidian-400 mt-4 max-w-xl">
-                  Complete jewelry assemblies — bridal hath phools, matching
+                  Complete jewellery assemblies — bridal hath phools, matching
                   couple bands, and coordinated sets crafted as one.
                 </p>
               </div>
@@ -472,7 +472,7 @@ const HomePage = () => {
               <p className="eyebrow mb-3">Signature</p>
               <h2 className="font-serif text-4xl md:text-5xl lg:text-6xl text-obsidian-50 font-bold">
                 Featured{' '}
-                <span className="text-gradient-gold italic font-normal">
+                <span className="text-gradient-gold">
                   Pieces
                 </span>
               </h2>
@@ -518,7 +518,7 @@ const HomePage = () => {
           <div className="max-w-2xl">
             <div className="flex items-center gap-3 mb-8">
               <Sparkles size={18} className="text-gold-300" />
-              <p className="text-[10px] font-semibold uppercase tracking-[0.3em] text-gold-300">
+              <p className="text-xs font-semibold uppercase tracking-[0.3em] text-gold-200">
                 The Diamond Edit
               </p>
             </div>
@@ -526,7 +526,7 @@ const HomePage = () => {
             <h2 className="font-serif text-5xl md:text-6xl lg:text-7xl text-white leading-[1.05] mb-8">
               Brilliance,
               <br />
-              <span className="text-gold-300 italic font-normal">
+              <span className="text-gold-300">
                 perfected.
               </span>
             </h2>
@@ -569,13 +569,13 @@ const HomePage = () => {
                 </div>
                 <h2 className="font-serif text-4xl md:text-5xl lg:text-6xl text-obsidian-50 font-bold">
                   New Arrival{' '}
-                  <span className="text-gradient-gold italic font-normal">
+                  <span className="text-gradient-gold">
                     Sets
                   </span>
                 </h2>
                 <p className="text-obsidian-400 mt-4 max-w-xl">
                   Freshly curated assemblies — the latest additions to our
-                  jewelry line, ready to be treasured.
+                  jewellery line, ready to be treasured.
                 </p>
               </div>
               <Link
@@ -602,7 +602,7 @@ const HomePage = () => {
               <p className="eyebrow mb-3">Just In</p>
               <h2 className="font-serif text-4xl md:text-5xl lg:text-6xl text-obsidian-50 font-bold">
                 New{' '}
-                <span className="text-gradient-gold italic font-normal">
+                <span className="text-gradient-gold">
                   Arrivals
                 </span>
               </h2>
@@ -634,7 +634,7 @@ const HomePage = () => {
               <p className="eyebrow mb-3">Most Loved</p>
               <h2 className="font-serif text-4xl md:text-5xl lg:text-6xl text-obsidian-50 font-bold">
                 Best{' '}
-                <span className="text-gradient-gold italic font-normal">
+                <span className="text-gradient-gold">
                   Sellers
                 </span>
               </h2>
@@ -682,7 +682,7 @@ const HomePage = () => {
                 <p className="font-serif text-5xl text-gradient-gold mb-1">
                   30+
                 </p>
-                <p className="text-[10px] uppercase tracking-[0.24em] text-obsidian-300">
+                <p className="text-xs uppercase tracking-[0.24em] text-obsidian-300">
                   Years of Craft
                 </p>
               </div>
@@ -693,7 +693,7 @@ const HomePage = () => {
               <h2 className="font-serif text-4xl md:text-5xl text-obsidian-50 font-bold mb-6">
                 Crafted by hand,
                 <br />
-                <span className="text-gradient-gold italic font-normal">
+                <span className="text-gradient-gold">
                   made to last.
                 </span>
               </h2>
@@ -702,7 +702,7 @@ const HomePage = () => {
                 Every LuxeJewels piece begins with a sketch and ends in the
                 hands of a master craftsman. We work with only the finest
                 materials — 18K gold, platinum, and ethically sourced diamonds
-                — to create jewelry that will be treasured for generations.
+                — to create jewellery that will be treasured for generations.
               </p>
 
               <div className="space-y-4">
@@ -747,7 +747,7 @@ const HomePage = () => {
             <p className="eyebrow mb-4">Kind Words</p>
             <h2 className="font-serif text-4xl md:text-5xl lg:text-6xl text-obsidian-50 font-bold">
               From Our{' '}
-              <span className="text-gradient-gold italic font-normal">
+              <span className="text-gradient-gold">
                 Clients
               </span>
             </h2>
@@ -791,7 +791,7 @@ const HomePage = () => {
                   <p className="font-medium text-sm text-obsidian-100">
                     {t.name}
                   </p>
-                  <p className="text-[10px] uppercase tracking-[0.24em] text-gold-500 mt-1">
+                  <p className="text-xs uppercase tracking-[0.24em] text-gold-500 mt-1">
                     {t.role}
                   </p>
                 </div>
@@ -812,16 +812,16 @@ const HomePage = () => {
             </div>
             <h2 className="font-serif text-4xl md:text-5xl lg:text-6xl text-obsidian-50 font-bold mb-6">
               Find Your{' '}
-              <span className="text-gradient-gold italic font-normal">
+              <span className="text-gradient-gold">
                 Forever Piece
               </span>
             </h2>
             <p className="text-obsidian-300 max-w-lg mx-auto mb-10">
-              Browse our full collection of handcrafted fine jewelry — each
+              Browse our full collection of handcrafted fine jewellery — each
               piece designed to be worn today and treasured always.
             </p>
             <Link to="/products" className="btn-liquid-gold group">
-              Shop All Jewelry
+              Shop All Jewellery
               <ArrowRight
                 size={18}
                 className="group-hover:translate-x-1 transition-transform"
