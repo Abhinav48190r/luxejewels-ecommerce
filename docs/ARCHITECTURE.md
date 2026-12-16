@@ -44,6 +44,43 @@ ESLint warns when a file outside `src/repositories` (and `src/config`) imports P
 - `0001_baseline` is the schema as it stood when migrations were introduced.
 - Money is stored as `Decimal`, never float. Orders keep a full price snapshot, so invoices never change after the fact.
 
+## Errors
+
+- **Throw `AppError` for expected failures.** It lives in `src/lib/errors.ts`; use the helpers such as `badRequest`, `notFound` and `conflict`.
+- **Response shape.** The error middleware answers `{ success: false, code, message, errors? }` with the right status.
+- **Older code still works.** `new Error(msg)` with a `statusCode` property is still understood while modules move over.
+- **Unexpected errors** are logged with their stack and answer `500 Internal server error`. Details appear only when `DEBUG_ERRORS=true` and never in production.
+
+## Logging
+
+- **Use the logger, not `console`.** Import `logger` from `src/lib/logger.ts`. Inside a request, use `req.log`, which carries the request id.
+- **Output format.** Production writes JSON lines; development writes one readable line per event.
+- **Masking.** Before anything is written, these are masked:
+  - passwords, tokens, PAN, phone and email;
+  - auth and cookie headers;
+  - secret query values such as `?token=`.
+- **Request ids.** Every response carries `X-Request-Id`. A caller can send its own id to trace a request across systems.
+
+## Feature flags
+
+Optional modules ship switched off and are turned on in **Admin → Settings → Modules**. The current modules are Bespoke Studio, Gold Scheme, gift cards and returns.
+
+- **Where they live.** The list is in `@luxe/shared/features`, and the values are stored with the store settings in each environment's database.
+- **Guarding routes.** Wrap a module's routes with `requireFeature("<key>")`, which answers 404 while the module is off.
+- **Storefront.** It reads the flags from `GET /api/settings`.
+
+## API documentation
+
+- **Source.** `src/docs/openapi.ts` builds an OpenAPI 3.1 document from the routes Express actually mounts, including each operation's access level.
+- **Where to get it.** It is served at `GET /api/docs/openapi.json` (admins only in production) and written to `docs/openapi.json` by `npm run docs:openapi`.
+- **CI.** CI fails when the committed file is stale.
+- **Next step.** Request and response schemas are added as routes move to shared Zod schemas (M1).
+
+## Tests
+
+- **Unit tests** use Node's built-in runner (`node --test`), so no extra framework is needed. They live in `apps/api/tests/*.test.js`.
+- **API suites** in `tests/api` run against a real API and a fresh database. See `tests/api/README.md`.
+
 ## Health
 
 | Endpoint | Meaning |

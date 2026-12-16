@@ -412,6 +412,18 @@ Milestones follow the SOW timeline phases.
 
 ## M0 — Foundation (monorepo + TypeScript)
 
+> **Status (2026-12-16):**
+>
+> **Done:**
+> - D-0.01 to D-0.08, D-0.10 to D-0.13, D-0.15, D-0.18, D-0.19 and D-0.20.
+> - D-0.14: decided to keep Node's built-in test runner instead of adding Vitest.
+>
+> **Moved:**
+> - D-0.09 (typed API client) and D-0.21 (design tokens) move to M2, with the web TypeScript work.
+> - D-0.17 (seed scripts in TS) moves to M1, alongside the repositories.
+>
+> **Blocked:** D-0.16 (staging) needs the client's hosting accounts.
+
 | ID | Task | Scope & field detail |
 |---|---|---|
 | D-0.01 | Monorepo scaffold | npm workspaces: `apps/web`, `apps/api`, `packages/shared`; root scripts `dev`, `build`, `test`, `lint`, `typecheck` (FR-P01) |
