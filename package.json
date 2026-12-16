@@ -1,26 +1,54 @@
 {
-  "name": "jewelry-ecommerce",
+  "name": "luxejewels",
   "version": "1.0.0",
-  "description": "Full-stack jewelry e-commerce website",
-  "main": "index.js",
-  "scripts": {
-    "setup": "npm install && npm run setup:server && npm run setup:client",
-    "setup:server": "cd server && npm install",
-    "setup:client": "cd client && npm install",
-    "dev": "concurrently \"npm run dev:server\" \"npm run dev:client\"",
-    "dev:server": "cd server && npm run dev",
-    "dev:client": "cd client && npm run dev",
-    "build": "npm run build:server && npm run build:client",
-    "build:server": "cd server && npm run build",
-    "build:client": "cd client && npm run build",
-    "start": "cd server && npm start",
-    "seed": "cd server && npm run seed",
-    "migrate": "cd server && npm run migrate"
+  "private": true,
+  "description": "LuxeJewels fine-jewellery storefront, admin and pricing engine (monorepo)",
+  "type": "module",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "engines": {
+    "node": ">=22.18"
   },
-  "keywords": ["jewelry", "ecommerce", "fullstack", "react", "express", "prisma"],
-  "author": "Your Name",
-  "license": "MIT",
+  "scripts": {
+    "dev": "concurrently -n api,web -c yellow,cyan \"npm run dev -w @luxe/api\" \"npm run dev -w @luxe/web\"",
+    "dev:api": "npm run dev -w @luxe/api",
+    "dev:web": "npm run dev -w @luxe/web",
+    "build": "npm run build -w @luxe/web",
+    "start": "npm start -w @luxe/api",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "lint": "npm run lint --workspaces --if-present",
+    "test": "npm test --workspaces --if-present",
+    "test:api": "node tests/api/run.mjs",
+    "db:generate": "npm run generate -w @luxe/api",
+    "db:migrate:deploy": "npm run migrate:deploy -w @luxe/api",
+    "db:seed": "npm run seed -w @luxe/api",
+    "db:seed:demo": "npm run seed:demo -w @luxe/api"
+  },
+  "license": "UNLICENSED",
   "devDependencies": {
-    "concurrently": "^8.2.2"
+    "@eslint/js": "^10.0.1",
+    "concurrently": "^9.2.1",
+    "eslint": "^10.17.0",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "eslint-plugin-react-refresh": "^0.5.8",
+    "eslint-plugin-unused-imports": "^4.4.1",
+    "globals": "^17.15.0",
+    "typescript": "^5.9.3",
+    "typescript-eslint": "^8.76.0"
+  },
+  "overrides": {
+    "multer-storage-cloudinary": {
+      "cloudinary": "$cloudinary"
+    },
+    "qs": "^6.17.1",
+    "minimatch": "^11.0.10"
+  },
+  "allowScripts": {
+    "@prisma/client@5.22.0": true,
+    "@prisma/engines@5.22.0": true,
+    "esbuild@0.28.2": true,
+    "prisma@5.22.0": true
   }
 }

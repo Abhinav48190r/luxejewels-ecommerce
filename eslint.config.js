@@ -1,0 +1,69 @@
+// One lint config for the whole monorepo.
+import js from "@eslint/js";
+import globals from "globals";
+import tseslint from "typescript-eslint";
+import reactHooks from "eslint-plugin-react-hooks";
+import reactRefresh from "eslint-plugin-react-refresh";
+import unusedImports from "eslint-plugin-unused-imports";
+import { defineConfig, globalIgnores } from "eslint/config";
+
+export default defineConfig([
+  globalIgnores(["**/dist/**", "**/node_modules/**", "**/coverage/**", "apps/web/public/sw.js"]),
+
+  // Shared base for every JS/TS file
+  {
+    files: ["**/*.{js,mjs,jsx,ts,tsx}"],
+    extends: [js.configs.recommended, tseslint.configs.recommended],
+    plugins: { "unused-imports": unusedImports },
+    rules: {
+      "no-unused-vars": "off",
+      "@typescript-eslint/no-unused-vars": "off",
+      "unused-imports/no-unused-imports": "error",
+      "unused-imports/no-unused-vars": ["error", { args: "after-used", argsIgnorePattern: "^_", varsIgnorePattern: "^_", caughtErrors: "none", ignoreRestSiblings: true }],
+      "@typescript-eslint/no-explicit-any": "warn",
+      "no-empty": ["error", { allowEmptyCatch: true }],
+      eqeqeq: ["error", "smart"],
+      "@typescript-eslint/no-unused-expressions": ["error", { allowTernary: true, allowShortCircuit: true }],
+      "no-useless-assignment": "warn",
+    },
+  },
+
+  // Storefront + admin (browser)
+  {
+    files: ["apps/web/src/**/*.{js,jsx,ts,tsx}"],
+    extends: [reactHooks.configs.flat.recommended, reactRefresh.configs.vite],
+    // React Compiler rules flag older patterns across working screens. Warnings for now;
+    // each screen is cleaned up when it moves to TypeScript (M2), then these become errors.
+    rules: {
+      "react-hooks/immutability": "warn",
+      "react-hooks/set-state-in-effect": "warn",
+      "react-hooks/purity": "warn",
+      "react-hooks/refs": "warn",
+      "react-hooks/preserve-manual-memoization": "warn",
+      "react-refresh/only-export-components": "warn",
+    },
+    languageOptions: {
+      globals: globals.browser,
+      parserOptions: { ecmaFeatures: { jsx: true } },
+    },
+  },
+
+  // API, scripts, tests (Node)
+  {
+    files: ["apps/api/**/*.{js,ts}", "tests/**/*.{js,mjs}", "packages/**/*.ts", "*.js"],
+    languageOptions: { globals: globals.node },
+  },
+
+  // Layering rule (FR-P03): only repositories talk to Prisma.
+  // Warning while the API is being split into layers; becomes an error at the end of M1.
+  {
+    files: ["apps/api/src/**/*.{js,ts}"],
+    ignores: ["apps/api/src/repositories/**", "apps/api/src/config/**"],
+    rules: {
+      "no-restricted-imports": ["warn", {
+        paths: [{ name: "@prisma/client", message: "Use a repository in src/repositories instead of Prisma directly." }],
+        patterns: [{ group: ["**/config/database*", "**/config/prisma*"], message: "Use a repository in src/repositories instead of Prisma directly." }],
+      }],
+    },
+  },
+]);
