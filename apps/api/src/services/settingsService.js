@@ -2,6 +2,7 @@
 // contact details (contact page), shipping fee + free-shipping limit (cart/checkout/orders),
 // delivery estimate (order dates) and which payment methods are offered.
 import prisma from "../config/database.js";
+import { DEFAULT_FEATURES, parseFeatureFlags, isFeatureKey } from "@luxe/shared/features";
 
 export const DEFAULT_SETTINGS = {
   store: {
@@ -25,6 +26,8 @@ export const DEFAULT_SETTINGS = {
     codEnabled: true,
     codMaxOrder: 50000, // cash on delivery only up to this order total (0 = no limit)
   },
+  // modules that ship switched off (Admin → Settings → Modules)
+  features: { ...DEFAULT_FEATURES },
 };
 
 const bad = (m) => { const e = new Error(m); e.statusCode = 400; return e; };
@@ -44,6 +47,7 @@ const merge = (saved) => ({
   store: { ...DEFAULT_SETTINGS.store, ...(saved?.store || {}) },
   shipping: { ...DEFAULT_SETTINGS.shipping, ...(saved?.shipping || {}) },
   payment: { ...DEFAULT_SETTINGS.payment, ...(saved?.payment || {}) },
+  features: parseFeatureFlags(saved?.features).flags,
 });
 
 let cache = null;
@@ -62,10 +66,10 @@ class SettingsService {
   // What the storefront may see (no internal limits beyond what checkout needs)
   async getPublic() {
     const s = await this.get();
-    return { store: s.store, shipping: s.shipping, payment: s.payment };
+    return { store: s.store, shipping: s.shipping, payment: s.payment, features: s.features };
   }
 
-  // section: "store" | "shipping" | "payment"
+  // section: "store" | "shipping" | "payment" | "features"
   async update(section, input = {}) {
     const current = await this.get();
     const next = { ...current };
@@ -92,6 +96,10 @@ class SettingsService {
       const codEnabled = !!input.codEnabled;
       if (!razorpayEnabled && !codEnabled) throw bad("Keep at least one way to pay switched on");
       next.payment = { razorpayEnabled, codEnabled, codMaxOrder: money(input.codMaxOrder ?? 0, "Cash-on-delivery limit") };
+    } else if (section === "features") {
+      const { flags, unknown } = parseFeatureFlags(input, current.features);
+      if (unknown.length) throw bad(`Unknown module: ${unknown.join(", ")}`);
+      next.features = flags;
     } else {
       throw bad("Unknown settings section");
     }
@@ -103,6 +111,13 @@ class SettingsService {
     cache = next;
     cacheAt = Date.now();
     return next;
+  }
+
+  // Whether a module is switched on (unknown names count as off)
+  async isFeatureOn(key) {
+    if (!isFeatureKey(key)) return false;
+    const { features } = await this.get();
+    return features[key] === true;
   }
 
   // Shipping fee for a cart subtotal (before GST), using the current settings

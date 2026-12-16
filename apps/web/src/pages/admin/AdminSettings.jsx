@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { Store, Truck, CreditCard, Save, Info } from 'lucide-react';
+import { Store, Truck, CreditCard, LayoutGrid, Save, Info } from 'lucide-react';
+import { FEATURES, FEATURE_KEYS } from '@luxe/shared/features';
 import toast from 'react-hot-toast';
 import { adminService } from '../../services/adminService';
 import { settingsService } from '../../services/settingsService';
@@ -12,6 +13,7 @@ const TABS = [
   { key: 'store', label: 'Store', icon: Store },
   { key: 'shipping', label: 'Shipping', icon: Truck },
   { key: 'payment', label: 'Payments', icon: CreditCard },
+  { key: 'features', label: 'Modules', icon: LayoutGrid },
 ];
 
 const Field = ({ id, label, hint, children }) => (
@@ -149,6 +151,16 @@ const AdminSettings = () => {
               </Field>
             )}
             {!p.razorpayEnabled && !p.codEnabled && <p className="text-sm text-ruby-400" role="alert">Keep at least one way to pay switched on.</p>}
+          </>
+        )}
+
+        {tab === 'features' && (
+          <>
+            <p className="text-sm text-obsidian-400">Optional modules start switched off. Turning one on shows it on the storefront straight away.</p>
+            {FEATURE_KEYS.map((k) => (
+              <Toggle key={k} id={`feature-${k}`} checked={!!data.features?.[k]} onChange={(v) => set('features', k, v)}
+                title={FEATURES[k].label} hint={FEATURES[k].hint} />
+            ))}
           </>
         )}
 

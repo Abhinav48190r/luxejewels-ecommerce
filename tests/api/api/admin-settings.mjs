@@ -45,9 +45,19 @@ const days = r.j.data?.estimatedDelivery ? Math.round((new Date(r.j.data.estimat
 ok("New order gets the delivery estimate from settings", r.s === 201 && days === 9, `${days} days, fee ₹${r.j.data?.shippingFee}`);
 const newOrder = r.j.data;
 
+// feature flags (Admin → Settings → Modules)
+ok("Modules start switched off", pub.j.data.features && Object.values(pub.j.data.features).every((v) => v === false), JSON.stringify(pub.j.data.features));
+r = await call("PUT", "/admin/settings/features", { teleport: true }, TA);
+ok("Unknown module rejected", r.s === 400, r.j.message);
+ok("Customer can't switch modules", (await call("PUT", "/admin/settings/features", { returns: true }, TC)).s === 403);
+r = await call("PUT", "/admin/settings/features", { returns: true }, TA);
+ok("Module switched on", r.s === 200 && r.j.data.features.returns === true && r.j.data.features.bespoke === false);
+ok("Storefront sees the module", (await call("GET", "/settings")).j.data.features.returns === true);
+
 // restore the original settings
-for (const sec of ["shipping", "payment", "store"]) await call("PUT", `/admin/settings/${sec}`, orig[sec], TA);
+for (const sec of ["shipping", "payment", "store", "features"]) await call("PUT", `/admin/settings/${sec}`, orig[sec], TA);
 ok("Settings restored", (await call("GET", "/settings")).j.data.shipping.standardFee === orig.shipping.standardFee);
+ok("Modules restored", (await call("GET", "/settings")).j.data.features.returns === orig.features.returns);
 if (newOrder?.id) await call("POST", `/admin/orders/${newOrder.id}/cancel`, null, TA);
 
 // activity log
