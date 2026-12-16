@@ -8,8 +8,10 @@ import Loader from '../../components/common/Loader';
 import Breadcrumb from '../../components/common/Breadcrumb';
 import AccountNav from '../../components/account/AccountNav';
 import { Heart, ArrowRight } from 'lucide-react';
+import { useSeo } from '../../hooks/useSeo';
 
 const WishlistPage = () => {
+  useSeo({ title: 'Wishlist', noindex: true });
   const { wishlist, loading } = useWishlist();
   const { isAuthenticated } = useAuth();
   const navigate = useNavigate();

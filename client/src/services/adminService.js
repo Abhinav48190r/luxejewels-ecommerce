@@ -60,6 +60,9 @@ export const adminService = {
   // ============================================
   // INVENTORY
   // ============================================
+  exportStock: async (format = "csv") => (await api.get("/admin/inventory/export", { params: { format }, responseType: "blob" })).data,
+  importStock: async (csv, apply = false) => (await api.post(`/admin/inventory/import${apply ? "?apply=1" : ""}`, { csv })).data,
+
   getInventory: async (params = {}) => {
     const response = await api.get("/admin/inventory", { params });
     return response.data;
@@ -196,6 +199,13 @@ export const adminService = {
   // ============================================
   // ACTIVITY LOG
   // ============================================
+  getSalesReport: async (params = {}) => (await api.get("/admin/reports/sales", { params })).data,
+  downloadSalesReport: async (params = {}) => (await api.get("/admin/reports/sales", { params, responseType: "blob" })).data,
+  getAbandoned: async () => (await api.get("/admin/abandoned")).data,
+  sendBagReminder: async (userId) => (await api.post(`/admin/abandoned/${userId}/remind`)).data,
+  getEmails: async (params = {}) => (await api.get("/admin/emails", { params })).data,
+  getEmail: async (id) => (await api.get(`/admin/emails/${id}`)).data,
+
   getActivityLog: async (params = {}) => {
     const response = await api.get("/admin/activity", { params });
     return response.data;

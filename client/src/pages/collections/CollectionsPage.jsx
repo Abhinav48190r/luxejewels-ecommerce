@@ -7,8 +7,10 @@ import EmptyState from '../../components/common/EmptyState';
 import Breadcrumb from '../../components/common/Breadcrumb';
 import { FolderOpen, ArrowRight, Package, Sparkles } from 'lucide-react';
 import OptimizedImage from '../../components/common/OptimizedImage';
+import { useSeo } from '../../hooks/useSeo';
 
 const CollectionsPage = () => {
+  useSeo({ title: 'Collections', description: 'Handpicked collections of fine jewellery, priced live at today\'s metal rate.' });
   const [collections, setCollections] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);

@@ -76,3 +76,14 @@ export const paymentLimiter = rateLimit({
   standardHeaders: true,
   legacyHeaders: false,
 });
+
+// ============================================
+// FORGOT PASSWORD (emails a code): every request counts
+// ============================================
+export const forgotLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: isDev ? 20 : 5,
+  message: { success: false, message: "Too many code requests. Please try again in 15 minutes." },
+  standardHeaders: true,
+  legacyHeaders: false,
+});

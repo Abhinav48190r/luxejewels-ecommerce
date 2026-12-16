@@ -42,6 +42,14 @@ export default function RatesSection({ M, set, reload }) {
     setBusy(false);
   };
 
+  const fetchNow = async () => {
+    setBusy(true);
+    try { const r = await pricingEngineService.fetchRates(); toast.success(r.message); await reload(); }
+    catch (e) { toast.error(e.response?.data?.message || 'Could not fetch rates'); await reload(); }
+    setBusy(false);
+  };
+  const LF = R.lastFetch;
+
   return (
     <>
       {P && (
@@ -72,11 +80,32 @@ export default function RatesSection({ M, set, reload }) {
         );
       })}
 
+      <Card title="Rate API" hint="International spot price (USD per troy ounce, api.gold-api.com) × USD→INR (open.er-api.com) + import duty, for the base purity. Big moves still wait for approval." right={<button className="btn-glass !py-2 !px-4 text-xs" disabled={busy} onClick={fetchNow}>{busy ? 'Working…' : 'Fetch rates now'}</button>}>
+        {!LF ? <p className="text-sm text-obsidian-400">No rates fetched yet. {R.source === 'api' ? 'The first fetch runs at the time set below.' : 'Choose “Rate API” below (and save) to fetch every day, or press “Fetch rates now”.'}</p> : (
+          <div className="space-y-2 text-sm">
+            <p className={LF.ok ? 'text-obsidian-300' : 'text-ruby-400'}>Last fetch {new Date(LF.at).toLocaleString('en-IN')} — {LF.ok ? `USD→INR ${Number(LF.usdInr).toFixed(2)}, duty ${LF.duty}%` : LF.error}</p>
+            {LF.results?.length > 0 && (
+              <ul className="grid sm:grid-cols-3 gap-2">
+                {LF.results.map((r) => (
+                  <li key={r.metal} className="p-3 border border-[var(--color-border)] rounded-lg">
+                    <p className="font-medium text-obsidian-50">{r.metal}</p>
+                    {r.rate ? <p className="tabular-nums text-obsidian-300">{inr(r.old)} → <b>{inr(r.rate)}</b> ({r.pct >= 0 ? '+' : ''}{r.pct}%)</p> : null}
+                    <p className={`text-xs ${r.status === 'applied' ? 'text-jade-400' : r.status === 'pending' ? 'text-gold-500' : 'text-obsidian-400'}`}>{r.status === 'pending' ? 'waiting for approval' : r.status}</p>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        )}
+      </Card>
+
       <Card title="Premium, alerts and other rates" hint="Changes here are saved with “Save Master Panel”.">
         <Grid cols="md:grid-cols-4">
           <Field label="Your premium over the source rate (%)" hint="City premium and dealer charges. Never GST or profit."><NumIn value={R.premium} onChange={(v) => set(['rates', 'premium'], v)} /></Field>
           <Field label="Hold for approval if a rate moves more than (%)"><NumIn value={R.alertPct} onChange={(v) => set(['rates', 'alertPct'], v)} /></Field>
           <Field label="Where the rate comes from"><Sel value={R.source} onChange={(v) => set(['rates', 'source'], v)} options={[['manual', 'Typed by the team each morning'], ['api', 'Rate API (typed rates still allowed)']]} /></Field>
+          {R.source === 'api' && <Field label="Fetch the rate every day at" hint="Server time; then hourly checks pick it up"><input type="time" className="input-glass" value={R.fetchAt || '09:30'} onChange={(e) => set(['rates', 'fetchAt'], e.target.value)} /></Field>}
+          {R.source === 'api' && <Field label="Import duty added to the spot price (%)" hint="India: customs duty on gold/silver"><NumIn value={R.duty ?? 6} onChange={(v) => set(['rates', 'duty'], v)} /></Field>}
           <Field label="Warn if today's rate is missing after"><input type="time" className="input-glass" value={R.staleAfter || ''} onChange={(e) => set(['rates', 'staleAfter'], e.target.value)} /></Field>
           <Field label="Cost rate: below selling by (%)" hint="Used to check margin"><NumIn value={R.costBelow} onChange={(v) => set(['rates', 'costBelow'], v)} /></Field>
           <Field label="Exchange rate: below selling by (%)" hint="Old gold against a new purchase"><NumIn value={R.exchBelow} onChange={(v) => set(['rates', 'exchBelow'], v)} /></Field>

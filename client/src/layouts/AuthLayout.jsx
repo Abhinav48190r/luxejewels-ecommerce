@@ -1,8 +1,10 @@
 import { Outlet, Link } from 'react-router-dom';
 import { Gem, ArrowLeft, Sun, Moon } from 'lucide-react';
 import { useTheme } from '../context/ThemeContext';
+import { useSeo } from '../hooks/useSeo';
 
 const AuthLayout = () => {
+  useSeo({ title: 'Sign in', noindex: true });
   const { theme, toggleTheme } = useTheme();
   const isDark = theme === 'dark';
 

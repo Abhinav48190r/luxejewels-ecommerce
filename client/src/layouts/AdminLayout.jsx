@@ -3,7 +3,7 @@ import { Outlet, NavLink, useNavigate, useLocation } from 'react-router-dom';
 import {
   LayoutDashboard, Package, ShoppingCart, Users, Tag, FolderOpen,
   Ticket, Star, Settings, LogOut, Menu, X, BarChart3, Boxes,
-  Truck, Shield, Activity, Home, Image as ImageIcon, Sun, Moon,
+  Truck, Shield, Activity, Mail, ShoppingBag, Home, Image as ImageIcon, Sun, Moon,
   MessageSquare, Layers, IndianRupee, LayoutGrid,
   ChevronDown, Gem, Coins, Palette, Hammer, Sparkles, Diamond,
   Hexagon, Ruler, Scale, Gift, RotateCcw,
@@ -11,6 +11,7 @@ import {
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
 import { MASTER_ORDER, MASTER_CONFIGS, PRICING_MASTERS } from '../config/masterConfigs';
+import { useSeo } from '../hooks/useSeo';
 
 
 // Icon map for master sub-items
@@ -20,6 +21,7 @@ const MASTER_ICONS = {
 };
 
 const AdminLayout = () => {
+  useSeo({ title: 'Admin', noindex: true });
   const { logout, user } = useAuth();
   const { theme, toggleTheme } = useTheme();
   const navigate = useNavigate();
@@ -380,6 +382,7 @@ const AdminLayout = () => {
             <div className="space-y-0.5 mt-1">
               {[
                 { icon: Users, label: 'Customers', path: '/admin/customers' },
+                { icon: ShoppingBag, label: 'Abandoned bags', path: '/admin/abandoned' },
                 { icon: Star, label: 'Reviews', path: '/admin/reviews' },
                 { icon: MessageSquare, label: 'Chat History', path: '/admin/chat-history' },
               ].map((item) => (
@@ -424,6 +427,7 @@ const AdminLayout = () => {
               {[
                 { icon: Shield, label: 'Staff', path: '/admin/staff' },
                 { icon: Activity, label: 'Activity Log', path: '/admin/activity' },
+                { icon: Mail, label: 'Email Log', path: '/admin/emails' },
                 { icon: Settings, label: 'Settings', path: '/admin/settings' },
               ].map((item) => (
                 <NavLink

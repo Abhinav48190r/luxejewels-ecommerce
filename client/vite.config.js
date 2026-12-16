@@ -27,6 +27,12 @@ export default defineConfig({
         target: "http://localhost:5000",
         changeOrigin: true,
       },
+      // the sitemap is built by the API from live products
+      "/sitemap.xml": {
+        target: "http://localhost:5000",
+        changeOrigin: true,
+        rewrite: () => "/api/seo/sitemap.xml",
+      },
     },
   },
 

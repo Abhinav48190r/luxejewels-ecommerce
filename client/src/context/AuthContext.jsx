@@ -1,4 +1,4 @@
-import { createContext, useContext, useState, useEffect } from 'react';
+import { createContext, useContext, useEffect, useState } from 'react';
 import { authService } from '../services/authService';
 
 const AuthContext = createContext();
@@ -12,23 +12,47 @@ export const useAuth = () => {
 };
 
 export const AuthProvider = ({ children }) => {
-  const [user, setUser] = useState(null);
-  const [loading, setLoading] = useState(true);
+  // Read the saved session synchronously, so the very first render already knows
+  // the visitor is signed in (otherwise pages like Checkout briefly see a guest
+  // with an empty bag and redirect away on refresh).
+  // The sign-in itself is an httpOnly cookie; "user" in storage is only the profile we
+  // show, and it is checked with the server right after the page loads.
+  const [user, setUser] = useState(() => {
+    try {
+      const storedUser = localStorage.getItem('user');
+      if (storedUser) return JSON.parse(storedUser);
+    } catch {
+      try { localStorage.removeItem('user'); } catch { /* blocked */ }
+    }
+    return null;
+  });
+  const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
 
   useEffect(() => {
-    const token = localStorage.getItem('token');
-    const storedUser = localStorage.getItem('user');
-
-    if (token && storedUser) {
-      try {
-        setUser(JSON.parse(storedUser));
-      } catch (e) {
-        localStorage.removeItem('token');
-        localStorage.removeItem('user');
-      }
+    // the API client tells us when the session is really gone
+    const onSignedOut = () => setUser(null);
+    window.addEventListener('luxe-signed-out', onSignedOut);
+    // confirm the remembered session (refreshes the cookie if needed)
+    if (user) {
+      authService.getCurrentUser()
+        .then((r) => {
+          if (!r?.data) return;
+          // only replace the user object if something really changed, so pages that
+          // react to "user" (e.g. checkout) don't run their effects again for nothing
+          const fresh = { id: r.data.id, name: r.data.name, email: r.data.email, phone: r.data.phone ?? null, role: r.data.role };
+          setUser((cur) => {
+            const same = cur && ['id', 'name', 'email', 'role'].every((k) => cur[k] === fresh[k]);
+            if (same) return cur;
+            const u = { ...cur, ...fresh };
+            try { localStorage.setItem('user', JSON.stringify(u)); } catch { /* blocked */ }
+            return u;
+          });
+        })
+        .catch(() => { /* handled by the API client */ });
     }
-    setLoading(false);
+    return () => window.removeEventListener('luxe-signed-out', onSignedOut);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   // ============================================
@@ -40,8 +64,7 @@ export const AuthProvider = ({ children }) => {
       const response = await authService.register(data);
 
       if (response.success) {
-        const { user, token } = response.data;
-        localStorage.setItem('token', token);
+        const { user } = response.data;
         localStorage.setItem('user', JSON.stringify(user));
         setUser(user);
         return { success: true, data: response.data };
@@ -59,6 +82,12 @@ export const AuthProvider = ({ children }) => {
     }
   };
 
+  // a session handed back by another flow (e.g. password reset)
+  const startSession = ({ user: u }) => {
+    localStorage.setItem('user', JSON.stringify(u));
+    setUser(u);
+  };
+
   // ============================================
   // LOGIN
   // ============================================
@@ -71,8 +100,7 @@ export const AuthProvider = ({ children }) => {
       const response = await loginFn(data);
 
       if (response.success) {
-        const { user, token } = response.data;
-        localStorage.setItem('token', token);
+        const { user } = response.data;
         localStorage.setItem('user', JSON.stringify(user));
         setUser(user);
         return { success: true, data: response.data };
@@ -94,7 +122,7 @@ export const AuthProvider = ({ children }) => {
   // LOGOUT
   // ============================================
   const logout = () => {
-    localStorage.removeItem('token');
+    authService.logout().catch(() => { /* cookies may already be gone */ });
     localStorage.removeItem('user');
     setUser(null);
   };
@@ -111,6 +139,7 @@ export const AuthProvider = ({ children }) => {
     <AuthContext.Provider
       value={{
         user,
+        startSession,
         loading,
         error,
         register,

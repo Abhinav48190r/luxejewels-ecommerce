@@ -46,3 +46,24 @@ export const changePasswordSchema = z.object({
       .regex(/[0-9]/, "Password must contain at least one number"),
   }),
 });
+
+const strongPassword = z
+  .string()
+  .min(8, "Password must be at least 8 characters")
+  .max(200, "Password is too long")
+  .regex(/[A-Z]/, "Password must contain at least one uppercase letter")
+  .regex(/[0-9]/, "Password must contain at least one number");
+
+export const forgotPasswordSchema = z.object({
+  body: z.object({
+    email: z.string().email("Invalid email address").toLowerCase(),
+  }),
+});
+
+export const resetPasswordSchema = z.object({
+  body: z.object({
+    email: z.string().email("Invalid email address").toLowerCase(),
+    code: z.string().regex(/^[0-9]{6}$/, "Enter the 6-digit code from the email"),
+    newPassword: strongPassword,
+  }),
+});

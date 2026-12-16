@@ -77,6 +77,8 @@ export async function saveMaster(data, { version, userId }) {
   });
   current = { version: next, master: data, engine: createEngine(data), loadedAt: Date.now() };
   clearPriceCaches();
+  // prices moved: see whether any price alert is now due (loaded lazily to avoid an import cycle)
+  import("../services/priceAlertService.js").then((m) => m.default.checkAll()).catch((e) => console.warn("price alerts:", e.message));
   // refresh stored listing prices in the background (lazy import avoids a module cycle)
   import("./reprice.js").then((m) => m.repriceAll()).catch((e) => console.error("Re-pricing not started:", e.message));
   return { version: next };
@@ -137,4 +139,9 @@ export async function rejectPending(userId) {
 
 export async function rateHistory(limit = 100) {
   return prisma.pricingRateLog.findMany({ orderBy: { createdAt: "desc" }, take: Math.min(500, Math.max(1, limit)) });
+}
+
+// Result of the last automatic rate fetch, shown in Admin → Pricing Master
+export async function setFeedStatus(status, userId) {
+  return mutate(async (M) => { M.rates.lastFetch = status; return { status: "saved" }; }, userId);
 }

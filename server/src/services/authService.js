@@ -1,9 +1,17 @@
 import prisma from "../config/database.js";
 import { hashPassword, comparePassword } from "../utils/password.js";
 import { generateToken, generateRefreshToken } from "../utils/jwt.js";
+import crypto from "crypto";
+import { sendMail, layout, escapeHtml } from "../utils/mailer.js";
+import settingsService from "./settingsService.js";
 
 const MAX_FAILED_ATTEMPTS = 5;
 const LOCK_DURATION_MINUTES = 15;
+const RESET_TTL_MS = 10 * 60 * 1000; // a reset code works for 10 minutes
+const RESEND_AFTER_MS = 60 * 1000; // at most one new code a minute
+const MAX_CODE_ATTEMPTS = 5;
+// codes are short, so the hash is keyed with the user id and the server secret
+const hashCode = (userId, code) => crypto.createHmac("sha256", process.env.JWT_SECRET).update(`${userId}:${code}`).digest("hex");
 
 class AuthService {
   // ============================================
@@ -199,6 +207,56 @@ class AuthService {
     // Other sessions were signed out; hand this one a fresh token.
     if (emailChanged) user.token = generateToken({ userId: user.id, role: user.role });
     return user;
+  }
+
+  // ============================================
+  // FORGOT PASSWORD (email a 6-digit code)
+  // ============================================
+  // Always resolves the same way, so it never tells anyone which emails have accounts.
+  async requestPasswordReset(email) {
+    const user = await prisma.user.findUnique({ where: { email: email.toLowerCase().trim() } });
+    if (!user || !user.isActive || user.role !== "CUSTOMER") return;
+    const last = await prisma.passwordReset.findFirst({ where: { userId: user.id }, orderBy: { createdAt: "desc" } });
+    if (last && Date.now() - last.createdAt.getTime() < RESEND_AFTER_MS) return; // too soon: keep the earlier code
+    const code = String(crypto.randomInt(0, 1000000)).padStart(6, "0");
+    await prisma.passwordReset.updateMany({ where: { userId: user.id, usedAt: null }, data: { usedAt: new Date() } }); // only the newest code works
+    await prisma.passwordReset.create({
+      data: { userId: user.id, codeHash: hashCode(user.id, code), expiresAt: new Date(Date.now() + RESET_TTL_MS) },
+    });
+    const { store } = await settingsService.get();
+    const body = `<p style="margin:0 0 16px">Hi ${escapeHtml(user.name)}, use this code to set a new password:</p>
+<p style="margin:0 0 16px;font-size:32px;font-weight:700;letter-spacing:8px;font-family:monospace">${code}</p>
+<p style="margin:0;color:#57534e">It works for 10 minutes. If you didn't ask for this, ignore this email — your password stays the same.</p>`;
+    await sendMail({
+      to: user.email,
+      subject: `${code} is your ${store.storeName} password code`,
+      html: layout({ title: "Reset your password", body, storeName: store.storeName }),
+      text: `Your ${store.storeName} password code is ${code}. It works for 10 minutes.`,
+      kind: "password-reset",
+      redact: [code],
+    });
+  }
+
+  async resetPassword(email, code, newPassword) {
+    const bad = () => { const e = new Error("That code is wrong or has expired. Ask for a new one."); e.statusCode = 400; return e; };
+    const user = await prisma.user.findUnique({ where: { email: email.toLowerCase().trim() } });
+    if (!user || !user.isActive || user.role !== "CUSTOMER") throw bad();
+    const reset = await prisma.passwordReset.findFirst({ where: { userId: user.id, usedAt: null }, orderBy: { createdAt: "desc" } });
+    if (!reset || reset.expiresAt < new Date() || reset.attempts >= MAX_CODE_ATTEMPTS) throw bad();
+    const ok = crypto.timingSafeEqual(Buffer.from(reset.codeHash), Buffer.from(hashCode(user.id, code)));
+    if (!ok) {
+      await prisma.passwordReset.update({ where: { id: reset.id }, data: { attempts: { increment: 1 } } });
+      throw bad();
+    }
+    const now = new Date();
+    await prisma.$transaction([
+      prisma.passwordReset.update({ where: { id: reset.id }, data: { usedAt: now } }),
+      // new password; old sessions signed out; any lockout cleared
+      prisma.user.update({ where: { id: user.id }, data: { password: await hashPassword(newPassword), passwordChangedAt: now, failedLoginAttempts: 0, lockedUntil: null } }),
+    ]);
+    const token = generateToken({ userId: user.id, role: user.role });
+    const { password: _, failedLoginAttempts: __, lockedUntil: ___, passwordChangedAt: ____, ...safe } = user;
+    return { user: safe, token };
   }
 
   // ============================================

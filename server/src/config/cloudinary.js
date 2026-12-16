@@ -12,6 +12,7 @@ cloudinary.config({
 });
 
 // Verify config on startup
+export const cloudinaryReady = !!(env.cloudinary.cloudName && env.cloudinary.apiKey && env.cloudinary.apiSecret);
 if (
   env.cloudinary.cloudName &&
   env.cloudinary.apiKey &&
@@ -31,6 +32,7 @@ export const FOLDERS = {
   collections: "luxejewels/collections",
   banners: "luxejewels/banners",
   avatars: "luxejewels/avatars",
+  reviews: "luxejewels/reviews",
 };
 
 export default cloudinary;

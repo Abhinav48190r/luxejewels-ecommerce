@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>You're offline · LuxeJewels</title>
+<link rel="icon" href="/favicon.svg">
+<style>
+  :root { color-scheme: light dark; }
+  body { margin: 0; min-height: 100vh; display: grid; place-items: center; font-family: Inter, system-ui, sans-serif; background: #FAFAF9; color: #1C1917; padding: 16px; }
+  @media (prefers-color-scheme: dark) { body { background: #0C0A09; color: #F5F5F4; } }
+  main { max-width: 420px; text-align: center; }
+  img { width: 64px; height: 64px; }
+  h1 { font-size: 28px; margin: 20px 0 8px; }
+  p { color: #78716C; line-height: 1.5; }
+  button { margin-top: 20px; min-height: 44px; padding: 0 24px; border: 0; border-radius: 4px; background: #A16207; color: #fff; font: 600 15px Inter, system-ui, sans-serif; cursor: pointer; }
+</style>
+</head>
+<body>
+<main>
+  <img src="/favicon.svg" alt="">
+  <h1>You're offline</h1>
+  <p>Prices follow today's live metal rate, so we need a connection to show them. Your bag is saved — try again when you're back online.</p>
+  <button type="button" onclick="location.reload()">Try again</button>
+</main>
+</body>
+</html>

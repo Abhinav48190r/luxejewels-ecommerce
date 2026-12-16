@@ -17,6 +17,7 @@ import categoryRoutes from "./routes/categoryRoutes.js";
 import collectionRoutes from "./routes/collectionRoutes.js";
 import cartRoutes from "./routes/cartRoutes.js";
 import wishlistRoutes from "./routes/wishlistRoutes.js";
+import priceAlertRoutes from "./routes/priceAlertRoutes.js";
 import orderRoutes from "./routes/orderRoutes.js";
 import reviewRoutes from "./routes/reviewRoutes.js";
 import couponRoutes from "./routes/couponRoutes.js";
@@ -55,7 +56,7 @@ app.use(
     },
     credentials: true,
     methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
-    allowedHeaders: ["Content-Type", "Authorization", "X-AI-Api-Key"],
+    allowedHeaders: ["Content-Type", "Authorization", "X-AI-Api-Key", "X-CSRF"],
   }),
 );
 
@@ -83,7 +84,8 @@ if (env.isDevelopment) {
 
 const limiter = rateLimit({
   windowMs: 15 * 60 * 1000,
-  max: env.isProduction ? 300 : 1000,
+  // RATE_LIMIT_MAX lets automated test runs (many requests from one IP) raise it; login limits stay
+  max: Number(process.env.RATE_LIMIT_MAX) || (env.isProduction ? 300 : 1000),
   message: {
     success: false,
     message: "Too many requests, please try again later",
@@ -134,6 +136,42 @@ app.use("/api/categories", categoryRoutes);
 app.use("/api/collections", collectionRoutes);
 app.use("/api/cart", cartRoutes);
 app.use("/api/wishlist", wishlistRoutes);
+app.use("/api/price-alerts", priceAlertRoutes);
+// sitemap for search engines (the storefront serves it at /sitemap.xml)
+app.get("/api/seo/sitemap.xml", async (req, res, next) => {
+  try {
+    const { default: prisma } = await import("./config/database.js");
+    const site = (process.env.CLIENT_URL || "http://localhost:5173").split(",")[0].trim().replace(/\/$/, "");
+    const [products, kits, categories, collections] = await Promise.all([
+      prisma.product.findMany({ where: { isActive: true }, select: { slug: true, updatedAt: true } }),
+      prisma.productKit.findMany({ where: { isActive: true }, select: { slug: true, updatedAt: true } }),
+      prisma.category.findMany({ where: { isActive: true }, select: { slug: true, updatedAt: true } }),
+      prisma.collection.findMany({ where: { isActive: true }, select: { slug: true, updatedAt: true } }),
+    ]);
+    const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    const url = (p, d, pr) => `<url><loc>${esc(site + p)}</loc>${d ? `<lastmod>${new Date(d).toISOString().slice(0, 10)}</lastmod>` : ""}<priority>${pr}</priority></url>`;
+    const urls = [
+      url("/", null, "1.0"), url("/products", null, "0.9"), url("/kits", null, "0.8"), url("/collections", null, "0.7"),
+      ...["about", "contact", "size-guide", "care", "shipping", "privacy", "terms"].map((p) => url(`/${p}`, null, "0.3")),
+      ...categories.map((c) => url(`/products?category=${encodeURIComponent(c.slug)}`, c.updatedAt, "0.7")),
+      ...collections.map((c) => url(`/collections/${encodeURIComponent(c.slug)}`, c.updatedAt, "0.6")),
+      ...products.map((p) => url(`/products/${encodeURIComponent(p.slug)}`, p.updatedAt, "0.8")),
+      ...kits.map((k) => url(`/kits/${encodeURIComponent(k.slug)}`, k.updatedAt, "0.8")),
+    ];
+    res.type("application/xml").set("Cache-Control", "public, max-age=3600")
+      .send(`<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${urls.join("")}</urlset>`);
+  } catch (e) { next(e); }
+});
+
+// "stop bag reminders" link from the email (no sign-in)
+app.post("/api/bag-reminders/stop", async (req, res, next) => {
+  try {
+    const { default: svc } = await import("./services/bagReminderService.js");
+    await svc.stop(String(req.body?.u || ""), req.body?.t);
+    res.json({ success: true, message: "Bag reminders turned off" });
+  } catch (e) { next(e); }
+});
 app.use("/api/orders", orderRoutes);
 app.use("/api/reviews", reviewRoutes);
 app.use("/api/coupons", couponRoutes);

@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import GiftNote from '../../components/checkout/GiftNote';
 import { useParams, Link } from 'react-router-dom';
 import {
   Check, Package, ArrowRight, Printer, Home, Truck, ChevronDown, ChevronUp,
@@ -9,8 +10,10 @@ import OptimizedImage from '../../components/common/OptimizedImage';
 import { uploadService } from '../../services/uploadService';
 import { orderService } from '../../services/orderService';
 import { inr, ORDER_STATUS, PAYMENT_STATUS, statusBadgeClass } from '../../utils/format';
+import { useSeo } from '../../hooks/useSeo';
 
 const OrderSuccessPage = () => {
+  useSeo({ title: 'Order placed', noindex: true });
   const { orderId } = useParams();
   const [order, setOrder] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -118,6 +121,8 @@ const OrderSuccessPage = () => {
             </div>
           </div>
         </div>
+
+        <GiftNote order={order} className="mb-8" />
 
         {/* What Happens Next */}
         <div className="glass-panel p-8 md:p-10 mb-8">

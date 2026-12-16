@@ -6,6 +6,7 @@ import toast from 'react-hot-toast';
 import Breadcrumb from '../../components/common/Breadcrumb';
 import SizeGuideContent from '../../components/common/SizeGuideContent';
 import { useStoreSettings } from '../../hooks/useStoreSettings';
+import { useSeo } from '../../hooks/useSeo';
 
 const P = ({ children }) => <p className="text-obsidian-300 leading-relaxed">{children}</p>;
 const H = ({ children }) => <h2 className="font-serif text-2xl md:text-3xl text-obsidian-50 font-bold mt-10 mb-3">{children}</h2>;
@@ -132,6 +133,7 @@ export default function InfoPage() {
   const { pathname } = useLocation();
   const slug = pathname.replace(/^\//, '').split('/')[0];
   const page = PAGES[slug] || PAGES.about;
+  useSeo({ title: page.title.join(' '), description: `${page.eyebrow} — LuxeJewels` });
   return (
     <div className="container-lux py-12 lg:py-20 max-w-4xl mx-auto">
       <Breadcrumb items={[{ label: 'Home', link: '/' }, { label: page.title.join(' ') }]} />

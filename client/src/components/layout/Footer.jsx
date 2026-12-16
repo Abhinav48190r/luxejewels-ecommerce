@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, Facebook, Instagram, Twitter } from 'lucide-react';
 import toast from 'react-hot-toast';
+import InstallAppButton from '../common/InstallAppButton';
 
 // ============================================
 // PINTEREST ICON (inline SVG — lucide doesn't ship one)
@@ -205,6 +206,7 @@ const Footer = () => {
             <p className="text-xs text-obsidian-500">
               © {year} LuxeJewels. All rights reserved.
             </p>
+            <InstallAppButton />
             <div className="flex gap-7 text-xs text-obsidian-500">
               <Link to="/privacy" className="inline-flex items-center min-h-[44px] px-1 hover:text-obsidian-50 hover:underline underline-offset-4">Privacy</Link>
               <Link to="/terms" className="inline-flex items-center min-h-[44px] px-1 hover:text-obsidian-50 hover:underline underline-offset-4">Terms</Link>

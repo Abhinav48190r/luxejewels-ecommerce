@@ -107,6 +107,8 @@ const AdminSettings = () => {
               <Field id="st-email" label="Customer care email"><input id="st-email" type="email" autoComplete="off" className="input-glass" value={s.email} onChange={(e) => set('store', 'email', e.target.value)} /></Field>
               <Field id="st-phone" label="Phone"><input id="st-phone" type="tel" className="input-glass" value={s.phone} onChange={(e) => set('store', 'phone', e.target.value)} /></Field>
               <Field id="st-hours" label="Opening hours"><input id="st-hours" className="input-glass" value={s.hours} onChange={(e) => set('store', 'hours', e.target.value)} /></Field>
+              <Field id="st-gstin" label="GSTIN (for tax invoices)"><input id="st-gstin" className="input-glass uppercase" value={s.gstin || ''} onChange={(e) => set('store', 'gstin', e.target.value)} maxLength={15} placeholder="27ABCDE1234F1Z5" /></Field>
+              <Field id="st-state" label="Registered state"><input id="st-state" className="input-glass" value={s.state || ''} onChange={(e) => set('store', 'state', e.target.value)} maxLength={60} placeholder="Maharashtra" /></Field>
               <div className="sm:col-span-2"><Field id="st-address" label="Store address"><textarea id="st-address" rows={2} className="input-glass resize-y" value={s.address} onChange={(e) => set('store', 'address', e.target.value)} /></Field></div>
             </div>
             <p className="flex gap-2 text-xs text-obsidian-400"><Info size={14} className="shrink-0 text-gold-500" />GST and metal rates are set in the <Link to="/admin/pricing" className="text-gold-500 underline">Pricing Master</Link>; prices are always in Indian rupees.</p>

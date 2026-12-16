@@ -13,10 +13,12 @@ import {
   ChevronDown, ChevronUp,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
+import { useSeo } from '../../hooks/useSeo';
 
 const MAX_QTY = 10;
 
 const CartPage = () => {
+  useSeo({ title: 'Your bag', noindex: true });
   const navigate = useNavigate();
   const { isAuthenticated } = useAuth();
   const { cart, loading, error, updateCartItem, removeCartItem, loadCart } = useCart();

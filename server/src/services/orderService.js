@@ -1,4 +1,5 @@
 import prisma from "../config/database.js";
+import { notifyLowStock } from "./stockService.js";
 import { generateOrderNumber } from "../utils/orderNumber.js";
 import cartService from "./cartService.js";
 import { invalidateProductCache } from "../utils/cache.js";
@@ -20,6 +21,7 @@ class OrderService {
       couponCode,
       paymentMethod,
       notes,
+      gift,
     } = orderData;
 
     // 1. Get the fully-computed cart (live prices from the engine; coupon on making only)
@@ -155,6 +157,10 @@ class OrderService {
           billingAddress: JSON.stringify(billingAddress),
           couponCode: appliedCoupon,
           customerNote: notes || null,
+          isGift: !!gift,
+          giftWrap: !!gift?.wrap,
+          giftMessage: gift?.message?.trim() || null,
+          giftHidePrices: !!gift?.hidePrices,
 
           orderItems: {
             create: orderItemsData,
@@ -202,6 +208,9 @@ class OrderService {
     });
 
     invalidateProductCache(); // stock changed
+    // tell the store if this order pushed anything under its low-stock level (in the background)
+    notifyLowStock(cart.items.filter((i) => i.type === "PRODUCT" && i.variantId).map((i) => ({ variantId: i.variantId, quantity: i.quantity })))
+      .catch((e) => console.warn("low-stock alert:", e.message));
     return order;
   }
 

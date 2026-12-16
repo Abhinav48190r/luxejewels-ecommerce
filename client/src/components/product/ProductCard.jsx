@@ -1,6 +1,7 @@
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { Heart, Star, Plus } from 'lucide-react';
-import { memo, useCallback, useState, lazy, Suspense } from 'react';
+import { memo, useCallback, useState, Suspense } from 'react';
+import lazyWithReload from '../../utils/lazyWithReload';
 import { useWishlist } from '../../context/WishlistContext';
 import { useAuth } from '../../context/AuthContext';
 import OptimizedImage from '../common/OptimizedImage';
@@ -8,7 +9,7 @@ import { inr } from '../../utils/format';
 import toast from 'react-hot-toast';
 
 // loaded only when someone opens it
-const QuickAddModal = lazy(() => import('./QuickAddModal'));
+const QuickAddModal = lazyWithReload(() => import('./QuickAddModal'));
 
 // Card → Quick Add (metal / colour / size / qty) or the product page for everything else.
 const ProductCard = memo(({ product }) => {

@@ -13,6 +13,8 @@ import { requireAuth, requireAdmin } from "../middleware/authMiddleware.js";
 import validate from "../middleware/validationMiddleware.js";
 import { invalidateProductCache } from "../utils/cache.js";
 import prisma from "../config/database.js";
+import { buildXlsx, buildCsv } from "../utils/xlsx.js";
+import { lowStockIds, exportRows, importCsv, EXPORT_COLUMNS } from "../services/stockService.js";
 import { saveSpecProduct } from "../pricing/productSpecService.js";
 import { getEngine } from "../pricing/masterStore.js";
 
@@ -23,6 +25,30 @@ import {
 } from "../middleware/invalidateCache.js";
 
 const router = Router();
+
+// Report period: a preset (?range=7d|30d|90d|1y) or ?from=YYYY-MM-DD&to=YYYY-MM-DD (both days included,
+// server local time). Returns [startDate, endDate) plus its length in days.
+const DAY_MS = 24 * 60 * 60 * 1000;
+// calendar day in server local time (IST), not UTC — so midnight orders land on the right day
+const localDay = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+function parseRange(q = {}) {
+  const isDay = (s) => typeof s === "string" && /^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(s);
+  if (isDay(q.from) && isDay(q.to)) {
+    const [fy, fm, fd] = q.from.split("-").map(Number);
+    const [ty, tm, td] = q.to.split("-").map(Number);
+    const startDate = new Date(fy, fm - 1, fd);
+    const endDate = new Date(ty, tm - 1, td + 1);
+    if (Number.isNaN(startDate.getTime()) || Number.isNaN(endDate.getTime()) || endDate <= startDate) {
+      const e = new Error("The start date must be on or before the end date"); e.statusCode = 400; throw e;
+    }
+    const daysBack = Math.round((endDate - startDate) / DAY_MS);
+    if (daysBack > 366) { const e = new Error("Choose a period of one year or less"); e.statusCode = 400; throw e; }
+    return { startDate, endDate, daysBack, label: `${q.from} to ${q.to}` };
+  }
+  const daysBack = { "7d": 7, "90d": 90, "1y": 365 }[q.range] || 30;
+  const endDate = new Date();
+  return { startDate: new Date(endDate.getTime() - daysBack * DAY_MS), endDate, daysBack, label: `Last ${daysBack} days` };
+}
 
 router.use(requireAuth);
 router.use(requireAdmin);
@@ -361,14 +387,9 @@ router.get("/dashboard", async (req, res, next) => {
 // ============================================
 router.get("/analytics", async (req, res, next) => {
   try {
-    const { range = "30d" } = req.query;
-    const now = new Date();
-    const daysBack =
-      range === "7d" ? 7 : range === "90d" ? 90 : range === "1y" ? 365 : 30;
-    const startDate = new Date(now.getTime() - daysBack * 24 * 60 * 60 * 1000);
-    const prevStartDate = new Date(
-      startDate.getTime() - daysBack * 24 * 60 * 60 * 1000,
-    );
+    // preset (7d/30d/90d/1y) or a custom from/to (YYYY-MM-DD, both days included)
+    const { startDate, endDate, daysBack, label } = parseRange(req.query);
+    const prevStartDate = new Date(startDate.getTime() - daysBack * 24 * 60 * 60 * 1000);
 
     const [
       currentRevenue,
@@ -383,7 +404,7 @@ router.get("/analytics", async (req, res, next) => {
       paymentGroups,
     ] = await Promise.all([
       prisma.order.aggregate({
-        where: { paymentStatus: "PAID", createdAt: { gte: startDate } },
+        where: { paymentStatus: "PAID", createdAt: { gte: startDate, lt: endDate } },
         _sum: { total: true },
         _count: true,
       }),
@@ -395,12 +416,12 @@ router.get("/analytics", async (req, res, next) => {
         _sum: { total: true },
         _count: true,
       }),
-      prisma.order.count({ where: { createdAt: { gte: startDate } } }),
+      prisma.order.count({ where: { createdAt: { gte: startDate, lt: endDate } } }),
       prisma.order.count({
         where: { createdAt: { gte: prevStartDate, lt: startDate } },
       }),
       prisma.user.count({
-        where: { role: "CUSTOMER", createdAt: { gte: startDate } },
+        where: { role: "CUSTOMER", createdAt: { gte: startDate, lt: endDate } },
       }),
       prisma.user.count({
         where: {
@@ -409,24 +430,24 @@ router.get("/analytics", async (req, res, next) => {
         },
       }),
       prisma.order.findMany({
-        where: { paymentStatus: "PAID", createdAt: { gte: startDate } },
+        where: { paymentStatus: "PAID", createdAt: { gte: startDate, lt: endDate } },
         select: { total: true, createdAt: true },
         orderBy: { createdAt: "asc" },
       }),
       prisma.user.findMany({
-        where: { role: "CUSTOMER", createdAt: { gte: startDate } },
+        where: { role: "CUSTOMER", createdAt: { gte: startDate, lt: endDate } },
         select: { createdAt: true },
         orderBy: { createdAt: "asc" },
       }),
       prisma.order.groupBy({
         by: ["status"],
-        where: { createdAt: { gte: startDate } },
+        where: { createdAt: { gte: startDate, lt: endDate } },
         _count: true,
       }),
       prisma.order.groupBy({
         by: ["paymentMethod"],
         where: {
-          createdAt: { gte: startDate },
+          createdAt: { gte: startDate, lt: endDate },
           paymentMethod: { not: null },
         },
         _count: true,
@@ -443,7 +464,7 @@ router.get("/analytics", async (req, res, next) => {
 
     const dailyMap = {};
     for (let i = daysBack - 1; i >= 0; i--) {
-      const d = new Date(Date.now() - i * 24 * 60 * 60 * 1000);
+      const d = new Date(endDate.getTime() - 1 - i * 24 * 60 * 60 * 1000);
       const key = d.toISOString().split("T")[0];
       dailyMap[key] = { date: key, revenue: 0, orders: 0, customers: 0 };
     }
@@ -469,7 +490,7 @@ router.get("/analytics", async (req, res, next) => {
       where: {
         // order lines of deleted products keep their history but have no productId
         productId: { not: null },
-        order: { paymentStatus: "PAID", createdAt: { gte: startDate } },
+        order: { paymentStatus: "PAID", createdAt: { gte: startDate, lt: endDate } },
       },
       _sum: { quantity: true, total: true },
       orderBy: { _sum: { total: "desc" } },
@@ -507,7 +528,7 @@ router.get("/analytics", async (req, res, next) => {
 
     const categoryItems = await prisma.orderItem.findMany({
       where: {
-        order: { paymentStatus: "PAID", createdAt: { gte: startDate } },
+        order: { paymentStatus: "PAID", createdAt: { gte: startDate, lt: endDate } },
       },
       select: { total: true, product: { select: { categoryId: true } } },
     });
@@ -549,6 +570,7 @@ router.get("/analytics", async (req, res, next) => {
         revenueChange: pct(totalRevenue, prevRevenue),
         ordersChange: pct(currentOrders, previousOrders),
         customersChange: pct(currentCustomers, previousCustomers),
+        period: { label, from: startDate, to: endDate, days: daysBack },
         revenueByDay,
         orderStatusDistribution: statusGroups.map((g) => ({
           status: g.status,
@@ -588,9 +610,11 @@ router.get("/inventory", async (req, res, next) => {
         },
       ];
     }
-    if (filter === "low") where.stockQuantity = { gt: 0, lte: 10 };
+    // "low" = at or below each item's own alert level (Low-stock alert column)
+    const lowIds = await lowStockIds();
+    if (filter === "low") where.id = { in: lowIds };
     else if (filter === "out") where.stockQuantity = 0;
-    else if (filter === "healthy") where.stockQuantity = { gt: 10 };
+    else if (filter === "healthy") { where.stockQuantity = { gt: 0 }; where.id = { notIn: lowIds }; }
 
     const skip = (parseInt(page) - 1) * parseInt(limit);
     const [inventory, total, healthy, low, out] = await Promise.all([
@@ -606,8 +630,8 @@ router.get("/inventory", async (req, res, next) => {
         take: parseInt(limit),
       }),
       prisma.inventory.count({ where }),
-      prisma.inventory.count({ where: { ...base, stockQuantity: { gt: 10 } } }),
-      prisma.inventory.count({ where: { ...base, stockQuantity: { gt: 0, lte: 10 } } }),
+      prisma.inventory.count({ where: { ...base, stockQuantity: { gt: 0 }, id: { notIn: lowIds } } }),
+      Promise.resolve(lowIds.length),
       prisma.inventory.count({ where: { ...base, stockQuantity: 0 } }),
     ]);
 
@@ -638,6 +662,38 @@ router.get("/inventory", async (req, res, next) => {
         stats: { all: healthy + low + out, healthy, low, out },
       },
     });
+  } catch (error) {
+    next(error);
+  }
+});
+
+// Stock sheet download: ?format=csv|xlsx
+router.get("/inventory/export", async (req, res, next) => {
+  try {
+    const rows = await exportRows();
+    const day = new Date().toISOString().slice(0, 10);
+    if (req.query.format === "xlsx") {
+      res.setHeader("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+      res.setHeader("Content-Disposition", `attachment; filename="stock-${day}.xlsx"`);
+      return res.send(buildXlsx([{ name: "Stock", columns: EXPORT_COLUMNS, rows }]));
+    }
+    res.setHeader("Content-Type", "text/csv; charset=utf-8");
+    res.setHeader("Content-Disposition", `attachment; filename="stock-${day}.csv"`);
+    res.send(buildCsv({ columns: EXPORT_COLUMNS, rows }));
+  } catch (error) {
+    next(error);
+  }
+});
+
+// Stock update from CSV: body { csv }. Without ?apply=1 it only previews the changes.
+router.post("/inventory/import", async (req, res, next) => {
+  try {
+    const csv = req.body?.csv;
+    if (typeof csv !== "string" || !csv.trim()) return res.status(400).json({ success: false, message: "Choose a CSV file" });
+    if (csv.length > 1024 * 1024) return res.status(400).json({ success: false, message: "The file is too big (1 MB max)" });
+    const apply = req.query.apply === "1";
+    const result = await importCsv(csv, { apply });
+    res.json({ success: true, message: apply ? `Updated ${result.changes.length} item(s)` : "Preview ready", data: result });
   } catch (error) {
     next(error);
   }
@@ -1000,6 +1056,175 @@ router.get("/activity", async (req, res, next) => {
   try {
     const { rows, meta } = await activityService.list(req.query);
     res.json({ success: true, message: "Activity log retrieved", data: rows, meta });
+  } catch (error) {
+    next(error);
+  }
+});
+
+// ============================================
+// SALES REPORT — ?from&to|range & format=xlsx|csv|json
+// One row per order in the period; cancelled orders are listed but left out of the totals.
+// ============================================
+router.get("/reports/sales", async (req, res, next) => {
+  try {
+    const { startDate, endDate, label } = parseRange(req.query);
+    const format = ["xlsx", "csv", "json"].includes(req.query.format) ? req.query.format : "json";
+    const [orders, { store }] = await Promise.all([
+      prisma.order.findMany({
+        where: { createdAt: { gte: startDate, lt: endDate } },
+        orderBy: { createdAt: "asc" },
+        take: 5000,
+        select: {
+          orderNumber: true, createdAt: true, status: true, paymentStatus: true, paymentMethod: true, couponCode: true,
+          taxableValue: true, discount: true, tax: true, shippingFee: true, total: true, shippingAddress: true, isGift: true,
+          user: { select: { name: true, email: true } },
+          orderItems: { where: { parentItemId: null }, select: { productName: true, quantity: true, total: true } },
+        },
+      }),
+      settingsService.get(),
+    ]);
+    const n = (v) => Math.round((Number(v) || 0) * 100) / 100;
+    const homeState = String(store.state || "").trim().toLowerCase();
+    const rows = orders.map((o) => {
+      let ship = {};
+      try { ship = typeof o.shippingAddress === "string" ? JSON.parse(o.shippingAddress) : o.shippingAddress || {}; } catch { /* keep empty */ }
+      const intra = String(ship.state || "").trim().toLowerCase() === homeState;
+      const tax = n(o.tax);
+      return {
+        order: o.orderNumber,
+        date: localDay(o.createdAt),
+        customer: o.user?.name || "",
+        email: o.user?.email || "",
+        city: ship.city || "",
+        state: ship.state || "",
+        items: o.orderItems.reduce((s, i) => s + i.quantity, 0),
+        pieces: o.orderItems.map((i) => `${i.productName} ×${i.quantity}`).join("; "),
+        status: o.status,
+        payment: o.paymentMethod || "",
+        paid: o.paymentStatus,
+        coupon: o.couponCode || "",
+        gift: o.isGift ? "Yes" : "",
+        // older orders did not store it: total minus GST and shipping
+        taxable: n(o.taxableValue) || n(n(o.total) - tax - n(o.shippingFee)),
+        discount: n(o.discount),
+        cgst: intra ? n(tax / 2) : 0,
+        sgst: intra ? n(tax / 2) : 0,
+        igst: intra ? 0 : tax,
+        shipping: n(o.shippingFee),
+        total: n(o.total),
+      };
+    });
+    const live = rows.filter((r) => r.status !== "CANCELLED");
+    const sum = (k, list = live) => n(list.reduce((s, r) => s + r[k], 0));
+    const byPay = {};
+    for (const r of live) byPay[r.payment || "—"] = n((byPay[r.payment || "—"] || 0) + r.total);
+    const pieceTotals = {};
+    for (const o of orders.filter((x) => x.status !== "CANCELLED")) for (const i of o.orderItems) {
+      const p = (pieceTotals[i.productName] ||= { piece: i.productName, qty: 0, sales: 0 });
+      p.qty += i.quantity; p.sales = n(p.sales + Number(i.total));
+    }
+    const summary = {
+      store: store.storeName, gstin: store.gstin, period: label,
+      from: localDay(startDate), to: localDay(new Date(endDate.getTime() - 1)),
+      orders: rows.length, cancelled: rows.length - live.length, liveOrders: live.length,
+      paidRevenue: sum("total", live.filter((r) => r.paid === "PAID")),
+      grossSales: sum("total"), taxable: sum("taxable"), discount: sum("discount"),
+      cgst: sum("cgst"), sgst: sum("sgst"), igst: sum("igst"), shipping: sum("shipping"),
+      avgOrder: live.length ? n(sum("total") / live.length) : 0,
+      byPayment: byPay,
+      topPieces: Object.values(pieceTotals).sort((a, b) => b.sales - a.sales).slice(0, 10),
+    };
+
+    const columns = [
+      { key: "order", header: "Order", width: 22 }, { key: "date", header: "Date", width: 12 },
+      { key: "customer", header: "Customer", width: 20 }, { key: "email", header: "Email", width: 28 },
+      { key: "city", header: "City", width: 14 }, { key: "state", header: "State", width: 14 },
+      { key: "items", header: "Items", width: 7 }, { key: "pieces", header: "Pieces", width: 40 },
+      { key: "status", header: "Status", width: 12 }, { key: "payment", header: "Payment", width: 10 },
+      { key: "paid", header: "Paid?", width: 10 }, { key: "coupon", header: "Coupon", width: 10 }, { key: "gift", header: "Gift", width: 6 },
+      { key: "taxable", header: "Taxable value", width: 14, money: true }, { key: "discount", header: "Discount", width: 11, money: true },
+      { key: "cgst", header: "CGST", width: 10, money: true }, { key: "sgst", header: "SGST", width: 10, money: true },
+      { key: "igst", header: "IGST", width: 10, money: true }, { key: "shipping", header: "Shipping", width: 10, money: true },
+      { key: "total", header: "Total", width: 13, money: true },
+    ];
+    const fileBase = `sales-${summary.from}-to-${summary.to}`;
+    if (format === "csv") {
+      res.setHeader("Content-Type", "text/csv; charset=utf-8");
+      res.setHeader("Content-Disposition", `attachment; filename="${fileBase}.csv"`);
+      return res.send(buildCsv({ columns, rows }));
+    }
+    if (format === "xlsx") {
+      const summaryRows = [
+        ["Store", summary.store], ["GSTIN", summary.gstin || ""], ["Period", `${summary.from} to ${summary.to}`],
+        ["Orders", summary.orders], ["Cancelled", summary.cancelled], ["Gross sales (excl. cancelled)", summary.grossSales],
+        ["Paid so far", summary.paidRevenue], ["Taxable value", summary.taxable], ["Discounts", summary.discount],
+        ["CGST", summary.cgst], ["SGST", summary.sgst], ["IGST", summary.igst], ["Shipping charged", summary.shipping],
+        ["Average order", summary.avgOrder],
+        ...Object.entries(summary.byPayment).map(([k, v]) => [`Sales by ${k}`, v]),
+      ].map(([k, v]) => ({ k, v }));
+      const buf = buildXlsx([
+        { name: "Summary", columns: [{ key: "k", header: "Item", width: 32 }, { key: "v", header: "Value", width: 22, money: true }], rows: summaryRows },
+        { name: "Orders", columns, rows },
+        { name: "Top pieces", columns: [{ key: "piece", header: "Piece", width: 36 }, { key: "qty", header: "Qty", width: 8 }, { key: "sales", header: "Sales (incl. GST)", width: 18, money: true }], rows: summary.topPieces },
+      ]);
+      res.setHeader("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+      res.setHeader("Content-Disposition", `attachment; filename="${fileBase}.xlsx"`);
+      return res.send(buf);
+    }
+    res.json({ success: true, message: "Sales report", data: { summary, rows } });
+  } catch (error) {
+    next(error);
+  }
+});
+
+// ============================================
+// ABANDONED BAGS — signed-in customers whose bag hasn't changed for an hour or more
+// ============================================
+router.get("/abandoned", async (req, res, next) => {
+  try {
+    const { default: svc, AUTO_AFTER_H, GAP_H } = await import("../services/bagReminderService.js");
+    res.json({ success: true, message: "Abandoned bags", data: await svc.list(), meta: { autoAfterHours: AUTO_AFTER_H, gapHours: GAP_H } });
+  } catch (error) {
+    next(error);
+  }
+});
+
+router.post("/abandoned/:userId/remind", async (req, res, next) => {
+  try {
+    const { default: svc } = await import("../services/bagReminderService.js");
+    const data = await svc.remind(req.params.userId, { auto: false });
+    res.json({ success: true, message: `Reminder sent to ${data.sentTo}`, data });
+  } catch (error) {
+    next(error);
+  }
+});
+
+// ============================================
+// EMAIL LOG — what the store has sent (password codes, order mails, reminders)
+// ============================================
+router.get("/emails", async (req, res, next) => {
+  try {
+    const page = Math.max(1, parseInt(req.query.page) || 1);
+    const limit = Math.min(50, Math.max(1, parseInt(req.query.limit) || 20));
+    const where = req.query.kind ? { kind: String(req.query.kind).slice(0, 40) } : {};
+    const [rows, total] = await Promise.all([
+      prisma.emailLog.findMany({
+        where, orderBy: { createdAt: "desc" }, skip: (page - 1) * limit, take: limit,
+        select: { id: true, to: true, subject: true, kind: true, status: true, error: true, previewUrl: true, createdAt: true },
+      }),
+      prisma.emailLog.count({ where }),
+    ]);
+    res.json({ success: true, message: "Emails", data: rows, meta: { page, limit, total, pages: Math.ceil(total / limit) } });
+  } catch (error) {
+    next(error);
+  }
+});
+
+router.get("/emails/:id", async (req, res, next) => {
+  try {
+    const row = await prisma.emailLog.findUnique({ where: { id: req.params.id } });
+    if (!row) return res.status(404).json({ success: false, message: "Email not found" });
+    res.json({ success: true, message: "Email", data: row });
   } catch (error) {
     next(error);
   }

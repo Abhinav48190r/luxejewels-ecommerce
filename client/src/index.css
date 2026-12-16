@@ -593,6 +593,9 @@ button[class*="tawk"] {
   @page { margin: 14mm; }
   html, body { background: #fff !important; color: #111 !important; }
   header, footer, nav, .glow-orb, .print\:hidden, [data-toast], #toaster { display: none !important; }
+  /* the invoice uses header/footer for its own content */
+  .invoice-sheet header { display: flex !important; }
+  .invoice-sheet footer { display: block !important; }
   .glass-panel, .glass-card {
     background: #fff !important; box-shadow: none !important; backdrop-filter: none !important;
     border: 1px solid #ddd !important; break-inside: avoid;

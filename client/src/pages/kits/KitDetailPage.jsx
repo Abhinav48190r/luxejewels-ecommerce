@@ -1,6 +1,8 @@
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import { useParams, Link, useNavigate, useLocation } from 'react-router-dom';
 import { Heart } from 'lucide-react';
+import RecentlyViewed from '../../components/product/RecentlyViewed';
+import { addRecent } from '../../utils/recentlyViewed';
 import { useWishlist } from '../../context/WishlistContext';
 import { useAuth } from '../../context/AuthContext';
 import { kitService } from '../../services/kitService';
@@ -19,6 +21,7 @@ import toast from 'react-hot-toast';
 import SetConfigurator from '../../components/kit/SetConfigurator';
 import { useLiveQuote, LivePriceCard } from '../../components/product/LivePricing';
 import SetInfoTabs from '../../components/kit/SetInfoTabs';
+import { useSeo } from '../../hooks/useSeo';
 
 const KIT_TYPE_LABELS = {
   HATH_PHOOL: 'Hath Phool', COUPLE_BANDS: 'Couple Bands', RING_BRACELET_SET: 'Ring + Bracelet Set',
@@ -37,6 +40,19 @@ const KitDetailPage = () => {
   const location = useLocation();
 
   const [kit, setKit] = useState(null);
+  useSeo(kit ? {
+    title: kit.name,
+    description: kit.shortDescription || kit.description,
+    image: kit.images?.[0]?.url,
+    type: 'product',
+    jsonLd: {
+      '@context': 'https://schema.org', '@type': 'Product', name: kit.name,
+      image: (kit.images || []).slice(0, 4).map((i) => i.url),
+      description: String(kit.shortDescription || kit.description || '').slice(0, 500),
+      brand: { '@type': 'Brand', name: 'LuxeJewels' },
+      offers: { '@type': 'Offer', priceCurrency: 'INR', price: Math.round(Number(kit.pricing?.quote?.total || kit.pricing?.from || kit.basePrice) || 0) || undefined, availability: 'https://schema.org/InStock', url: window.location.href },
+    },
+  } : { title: 'Jewellery set' });
   const [loading, setLoading] = useState(true);
   const [activeImage, setActiveImage] = useState(0);
   const [quantity, setQuantity] = useState(1);
@@ -52,7 +68,10 @@ const KitDetailPage = () => {
       try {
         setLoading(true);
         const r = await kitService.getKitBySlug(slug);
-        if (r.success) { setKit(r.data); setActiveImage(0); }
+        if (r.success) {
+          setKit(r.data); setActiveImage(0);
+          addRecent({ type: 'set', slug: r.data.slug, name: r.data.name, image: r.data.images?.[0]?.url, price: r.data.pricing?.from || r.data.basePrice, label: 'Set' });
+        }
       } catch (err) { toast.error('Set not found'); navigate('/kits'); } 
       finally { setLoading(false); }
     };
@@ -320,6 +339,10 @@ const KitDetailPage = () => {
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">{relatedKits.map((k) => <KitCard key={k.id} kit={k} />)}</div>
         </section>
       )}
+
+      <div className="container-lux">
+        <RecentlyViewed exclude={{ type: 'set', slug: kit.slug }} className="mt-20 pt-16 pb-8 border-t border-obsidian-700/30" />
+      </div>
 
       {/* Sticky add-to-bag on mobile */}
       {kit.pricing && (

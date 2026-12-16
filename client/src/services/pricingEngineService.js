@@ -4,12 +4,14 @@ import api from "./api";
 export const pricingEngineService = {
   today: async () => (await api.get("/pricing/today")).data,
   quote: async (body) => (await api.post("/pricing/quote", body)).data,
+  history: async (metal = "gold", days = 30) => (await api.get("/pricing/history", { params: { metal, days } })).data,
 
   // admin
   getMaster: async () => (await api.get("/pricing/admin/master")).data,
   saveMaster: async (data, version) => (await api.put("/pricing/admin/master", { data, version })).data,
   setRate: async (metal, rate) => (await api.post("/pricing/admin/rate", { metal, rate })).data,
   approveRate: async () => (await api.post("/pricing/admin/rate/approve")).data,
+  fetchRates: async () => (await api.post("/pricing/admin/rate/fetch")).data,
   rejectRate: async () => (await api.post("/pricing/admin/rate/reject")).data,
   rateHistory: async (limit = 100) => (await api.get("/pricing/admin/rate-history", { params: { limit } })).data,
   preview: async (body) => (await api.post("/pricing/admin/preview", body)).data,

@@ -10,6 +10,9 @@ export const DEFAULT_SETTINGS = {
     phone: "+91 98765 43210",
     address: "Zaveri Bazaar, Mumbai 400002",
     hours: "Mon – Sat, 10 am – 7 pm IST",
+    // for the GST tax invoice (demo values — replace with the real registration)
+    gstin: "27ABCDE1234F1Z5",
+    state: "Maharashtra",
   },
   shipping: {
     freeShippingThreshold: 5000,
@@ -71,7 +74,9 @@ class SettingsService {
       if (email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) throw bad("Enter a valid email address");
       const storeName = clean(input.storeName, 80);
       if (!storeName) throw bad("Store name is required");
-      next.store = { storeName, email, phone: clean(input.phone, 40), address: clean(input.address, 200), hours: clean(input.hours, 80) };
+      const gstin = clean(input.gstin, 15).toUpperCase();
+      if (gstin && !/^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/.test(gstin)) throw bad("GSTIN should look like 27ABCDE1234F1Z5 (15 characters)");
+      next.store = { storeName, email, phone: clean(input.phone, 40), address: clean(input.address, 200), hours: clean(input.hours, 80), gstin, state: clean(input.state ?? current.store.state, 60) };
     } else if (section === "shipping") {
       const min = days(input.deliveryDaysMin, "Fastest delivery");
       const max = days(input.deliveryDaysMax, "Slowest delivery");

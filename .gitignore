@@ -89,3 +89,6 @@ coverage/
 .claude/
 server/backup_*.sql
 *.local.json
+
+# QA run output
+qa/results.json

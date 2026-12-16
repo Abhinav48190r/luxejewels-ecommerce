@@ -6,6 +6,7 @@ import EmptyState from '../../components/common/EmptyState';
 import Breadcrumb from '../../components/common/Breadcrumb';
 import { inr } from '../../utils/format';
 import { SlidersHorizontal, ChevronDown, ChevronLeft, ChevronRight, X, Search, Check } from 'lucide-react';
+import { useSeo } from '../../hooks/useSeo';
 
 const PAGE_SIZE = 24;
 
@@ -66,8 +67,8 @@ const ProductsPage = () => {
   useEffect(() => { setPrice({ min: minPrice, max: maxPrice }); }, [minPrice, maxPrice]);
   useEffect(() => {
     if (price.min === minPrice && price.max === maxPrice) return undefined;
-    const t = setTimeout(() => setParams({ minPrice: price.min, maxPrice: price.max }), 500);
-    return () => clearTimeout(t);
+    const timer = setTimeout(() => setParams({ minPrice: price.min, maxPrice: price.max }), 500);
+    return () => clearTimeout(timer);
   }, [price.min, price.max]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const query = searchParams.toString();
@@ -113,6 +114,8 @@ const ProductsPage = () => {
   const totalPages = meta.totalPages || 1;
   const oneCategory = selected.category.length === 1 ? labelOf('category', selected.category[0]) : null;
   const title = search ? `Results for “${search}”` : oneCategory || 'All jewellery';
+  // search results aren't indexed; category and full listings are
+  useSeo({ title, description: search ? undefined : `${title} — handcrafted, priced live at today's metal rate.`, noindex: !!search });
 
   const filtersPanel = (
     <div className="space-y-8">

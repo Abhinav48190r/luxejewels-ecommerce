@@ -1,19 +1,32 @@
 import jwt from "jsonwebtoken";
 import prisma from "../config/database.js";
 import env from "../config/env.js";
+import { parseCookies, ACCESS_COOKIE, issuedBefore } from "../utils/session.js";
+
+// Token from "Authorization: Bearer …" (API scripts) or the httpOnly access cookie (browsers).
+// Cookie-authenticated changes must carry X-CSRF: 1 — a custom header other sites can't send
+// without passing our CORS check, so a forged form or link can't act as the user.
+const SAFE = new Set(["GET", "HEAD", "OPTIONS"]);
+export function readToken(req) {
+  const h = req.headers.authorization;
+  if (h && h.startsWith("Bearer ")) return { token: h.slice(7), viaCookie: false };
+  const c = parseCookies(req.headers.cookie)[ACCESS_COOKIE];
+  return c ? { token: c, viaCookie: true } : { token: null, viaCookie: false };
+}
 
 export const requireAuth = async (req, res, next) => {
   try {
-    const authHeader = req.headers.authorization;
+    const { token, viaCookie } = readToken(req);
 
-    if (!authHeader || !authHeader.startsWith("Bearer ")) {
+    if (!token) {
       return res.status(401).json({
         success: false,
         message: "No token provided",
       });
     }
-
-    const token = authHeader.split(" ")[1];
+    if (viaCookie && !SAFE.has(req.method) && req.headers["x-csrf"] !== "1") {
+      return res.status(403).json({ success: false, message: "Missing CSRF header" });
+    }
 
     // Verify token
     const decoded = jwt.verify(token, env.jwt.secret);
@@ -39,10 +52,7 @@ export const requireAuth = async (req, res, next) => {
     }
 
     // Revoked: password or email changed after this token was issued
-    if (
-      user.passwordChangedAt &&
-      decoded.iat < Math.floor(user.passwordChangedAt.getTime() / 1000)
-    ) {
+    if (issuedBefore(decoded, user.passwordChangedAt)) {
       return res.status(401).json({
         success: false,
         message: "Session expired. Please sign in again.",
@@ -91,13 +101,11 @@ export const requireAdmin = (req, res, next) => {
 
 export const optionalAuth = async (req, res, next) => {
   try {
-    const authHeader = req.headers.authorization;
+    const { token, viaCookie } = readToken(req);
 
-    if (!authHeader || !authHeader.startsWith("Bearer ")) {
+    if (!token || (viaCookie && !SAFE.has(req.method) && req.headers["x-csrf"] !== "1")) {
       return next();
     }
-
-    const token = authHeader.split(" ")[1];
     const decoded = jwt.verify(token, env.jwt.secret);
 
     const user = await prisma.user.findUnique({
@@ -112,9 +120,7 @@ export const optionalAuth = async (req, res, next) => {
       },
     });
 
-    const revoked =
-      user?.passwordChangedAt &&
-      decoded.iat < Math.floor(user.passwordChangedAt.getTime() / 1000);
+    const revoked = !!user && issuedBefore(decoded, user.passwordChangedAt);
     if (user && user.isActive && !revoked) {
       delete user.passwordChangedAt;
       req.user = user;

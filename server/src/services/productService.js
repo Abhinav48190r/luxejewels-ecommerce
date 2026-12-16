@@ -323,6 +323,37 @@ class ProductService {
       return { ...rest, rating, reviewCount: _count.reviews };
     });
 
+    // "Complete the look": pieces from OTHER categories that go with this one —
+    // first those sharing a collection, then best sellers / featured. One per category.
+    const lookSelect = {
+      id: true, name: true, slug: true, basePrice: true, compareAtPrice: true, discount: true,
+      isNewArrival: true, isBestSeller: true, categoryId: true,
+      category: { select: { name: true, slug: true } },
+      images: { where: { isPrimary: true }, take: 1, select: { url: true } },
+    };
+    const colIds = (await prisma.productCollection.findMany({ where: { productId: product.id }, select: { collectionId: true } })).map((c) => c.collectionId);
+    const lookBase = { isActive: true, NOT: { categoryId: product.categoryId } };
+    const [sameCollection, popular, inSets] = await Promise.all([
+      colIds.length
+        ? prisma.product.findMany({ where: { ...lookBase, collections: { some: { collectionId: { in: colIds } } } }, take: 12, select: lookSelect })
+        : [],
+      prisma.product.findMany({ where: lookBase, orderBy: [{ isBestSeller: "desc" }, { isFeatured: "desc" }, { createdAt: "desc" }], take: 12, select: lookSelect }),
+      prisma.productKit.findMany({
+        where: { isActive: true, components: { some: { productId: product.id } } },
+        take: 3,
+        select: { id: true, name: true, slug: true, basePrice: true, images: { take: 1, orderBy: { sortOrder: "asc" }, select: { url: true } } },
+      }),
+    ]);
+    const seenCat = new Set();
+    const completeTheLook = [];
+    for (const p of [...sameCollection, ...popular]) {
+      if (completeTheLook.length >= 4 || seenCat.has(p.categoryId)) continue;
+      seenCat.add(p.categoryId);
+      const { categoryId: _c, ...rest } = p;
+      completeTheLook.push({ ...rest, displayPrice: round2(num(rest.basePrice)) });
+    }
+    const partOfSets = inSets.map((k) => ({ id: k.id, name: k.name, slug: k.slug, fromPrice: round2(num(k.basePrice)), image: k.images[0]?.url || null }));
+
     // Products made with the new form: configurator data from the engine
     let pricing = null;
     if (product.pricingSpec) {
@@ -341,6 +372,8 @@ class ProductService {
       rating: parseFloat(avgRating.toFixed(1)),
       reviewCount: product._count.reviews,
       relatedProducts: relatedWithRating,
+      completeTheLook,
+      partOfSets,
     };
 
     cache.set(cacheKey, result, 300);

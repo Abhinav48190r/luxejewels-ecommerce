@@ -1,5 +1,5 @@
 // Size charts + how-to-measure, used on /size-guide and in the product page size-guide popup.
-const RING = [['4', 14.9], ['4.5', 15.3], ['5', 15.7], ['5.5', 16.1], ['6', 16.5], ['6.5', 16.9], ['7', 17.3], ['7.5', 17.7], ['8', 18.1], ['8.5', 18.5], ['9', 18.9], ['9.5', 19.4], ['10', 19.8], ['10.5', 20.2], ['11', 20.6]];
+import { RING, indianSize } from '../../utils/ringSize';
 const BANGLE = [['2.2', 54], ['2.4', 57.2], ['2.6', 60.3], ['2.8', 63.5], ['2.10', 66.7]];
 const CHAIN = [['14', 'Choker — sits at the base of the neck'], ['16', 'Collarbone'], ['18', 'Most popular — just below the collarbone'], ['20', 'Upper chest'], ['22', 'Neckline of most tops'], ['24', 'Mid-chest, good for pendants']];
 
@@ -20,7 +20,7 @@ export default function SizeGuideContent({ only }) {
         <section>
           <h3 className="font-serif text-2xl text-obsidian-50 mb-2">Rings</h3>
           <p className="text-sm text-obsidian-300 mb-4 leading-relaxed">Measure the inside diameter of a ring that already fits the finger, or wrap a strip of paper around the finger, mark where it overlaps, and divide that length by 3.14. Measure in the evening, when fingers are slightly larger.</p>
-          <Table head={['US size', 'Inside diameter (mm)', 'Indian size (approx.)']} rows={RING.map(([s, mm]) => [s, mm.toFixed(1), Math.round((mm - 13) * 2.86)])} />
+          <Table head={['US size', 'Inside diameter (mm)', 'Indian size (approx.)']} rows={RING.map(([s, mm]) => [s, mm.toFixed(1), indianSize(mm)])} />
         </section>
       )}
       {show('bangle') && (

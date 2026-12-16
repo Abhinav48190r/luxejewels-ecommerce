@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
+import RecentlyViewed from '../../components/product/RecentlyViewed';
 import { Link } from 'react-router-dom';
 import { productService } from '../../services/productService';
 import { bannerService } from '../../services/bannerService';
@@ -6,6 +7,7 @@ import { kitService } from '../../services/kitService';
 import ProductCard from '../../components/product/ProductCard';
 import KitCard from '../../components/kit/KitCard';
 import OptimizedImage from '../../components/common/OptimizedImage';
+import { useSeo } from '../../hooks/useSeo';
 import {
   ArrowRight, Sparkles, Award, ShieldCheck, Truck,
   Gem, Star, ChevronRight, ChevronLeft, Layers,
@@ -105,6 +107,15 @@ const KitCarousel = ({ kits }) => {
 };
 
 const HomePage = () => {
+  useSeo({
+    jsonLd: {
+      '@context': 'https://schema.org',
+      '@graph': [
+        { '@type': 'JewelryStore', name: 'LuxeJewels', url: window.location.origin, logo: `${window.location.origin}/icon-512.png`, priceRange: '₹₹–₹₹₹₹', currenciesAccepted: 'INR' },
+        { '@type': 'WebSite', name: 'LuxeJewels', url: window.location.origin, potentialAction: { '@type': 'SearchAction', target: `${window.location.origin}/products?search={search_term_string}`, 'query-input': 'required name=search_term_string' } },
+      ],
+    },
+  });
   const [featuredProducts, setFeaturedProducts] = useState([]);
   const [newArrivals, setNewArrivals] = useState([]);
   const [bestSellers, setBestSellers] = useState([]);
@@ -361,6 +372,11 @@ const HomePage = () => {
           </div>
         </div>
       </section>
+
+      {/* recently viewed — only for returning visitors */}
+      <div className="container-lux">
+        <RecentlyViewed className="pt-12" />
+      </div>
 
       {/* ============================================
           SHOP BY CATEGORY

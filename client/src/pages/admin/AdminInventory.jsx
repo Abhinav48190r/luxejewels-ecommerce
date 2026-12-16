@@ -4,7 +4,7 @@ import Loader from '../../components/common/Loader';
 import Modal from '../../components/common/Modal';
 import {
   Search, Boxes, AlertTriangle, TrendingDown, CheckCircle,
-  Minus, Plus, Save, RefreshCw, ChevronLeft, ChevronRight,
+  Minus, Plus, Save, RefreshCw, ChevronLeft, ChevronRight, Download, Upload,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 
@@ -20,6 +20,50 @@ const AdminInventory = () => {
   const [selectedItem, setSelectedItem] = useState(null);
   const [newStock, setNewStock] = useState('');
   const [threshold, setThreshold] = useState('');
+  // CSV import: preview first, then apply
+  const [importFile, setImportFile] = useState(null); // { name, csv }
+  const [preview, setPreview] = useState(null);
+  const [importing, setImporting] = useState(false);
+
+  const exportStock = async (format) => {
+    try {
+      const blob = await adminService.exportStock(format);
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = `stock-${new Date().toISOString().slice(0, 10)}.${format}`;
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 2000);
+    } catch { toast.error('Could not export the stock sheet'); }
+  };
+
+  const pickImport = async (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    if (file.size > 1024 * 1024) { toast.error('The file is too big (1 MB max)'); return; }
+    const csv = await file.text();
+    setImportFile({ name: file.name, csv });
+    setImporting(true);
+    try {
+      const r = await adminService.importStock(csv, false);
+      setPreview(r.data);
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Could not read the file');
+      setImportFile(null);
+    } finally { setImporting(false); }
+  };
+
+  const applyImport = async () => {
+    setImporting(true);
+    try {
+      const r = await adminService.importStock(importFile.csv, true);
+      toast.success(r.message);
+      setPreview(null); setImportFile(null);
+      loadInventory();
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Import failed');
+    } finally { setImporting(false); }
+  };
 
   const [query, setQuery] = useState('');
   useEffect(() => {
@@ -117,15 +161,61 @@ const AdminInventory = () => {
   return (
     <div className="p-6 lg:p-10 max-w-[1600px] mx-auto">
       {/* Header */}
-      <div className="mb-10">
-        <p className="eyebrow mb-3">Catalog</p>
-        <h1 className="font-serif text-4xl lg:text-5xl font-bold text-obsidian-50">
-          Inventory
-        </h1>
-        <p className="text-obsidian-400 mt-2">
-          Track and manage stock across all product variants
-        </p>
+      <div className="mb-10 flex flex-col lg:flex-row lg:items-end lg:justify-between gap-6">
+        <div>
+          <p className="eyebrow mb-3">Catalog</p>
+          <h1 className="font-serif text-4xl lg:text-5xl font-bold text-obsidian-50">
+            Inventory
+          </h1>
+          <p className="text-obsidian-400 mt-2">
+            Track and manage stock across all product variants. “Low stock” follows each item's own alert level.
+          </p>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <button type="button" onClick={() => exportStock('csv')} className="btn-glass !py-2.5"><Download size={14} /> CSV</button>
+          <button type="button" onClick={() => exportStock('xlsx')} className="btn-glass !py-2.5"><Download size={14} /> Excel</button>
+          <label className={`btn-liquid-gold !py-2.5 cursor-pointer ${importing ? 'opacity-60 pointer-events-none' : ''}`}>
+            <Upload size={14} /> {importing && !preview ? 'Reading…' : 'Import CSV'}
+            <input type="file" accept=".csv,text/csv" className="sr-only" onChange={pickImport} />
+          </label>
+        </div>
       </div>
+
+      <Modal isOpen={!!preview} onClose={() => { if (!importing) { setPreview(null); setImportFile(null); } }} title="Check the stock import" size="lg">
+        {preview && (
+          <div className="space-y-5">
+            <p className="text-sm text-obsidian-300">
+              <b className="text-obsidian-50">{importFile?.name}</b> · {preview.rows} row(s): <b className="text-obsidian-50">{preview.changes.length}</b> change(s), {preview.unchanged} already up to date{preview.errors.length ? <>, <b className="text-ruby-400">{preview.errors.length} problem(s)</b></> : null}.
+            </p>
+            {preview.errors.length > 0 && (
+              <div className="p-4 rounded-lg border border-ruby-500/30 bg-ruby-500/10 max-h-40 overflow-y-auto" role="alert">
+                <p className="text-sm font-semibold text-ruby-400 mb-2">Fix these lines and choose the file again:</p>
+                <ul className="text-sm text-ruby-400 space-y-1">{preview.errors.map((e) => <li key={e.line}>Line {e.line}{e.sku ? ` (${e.sku})` : ''}: {e.message}</li>)}</ul>
+              </div>
+            )}
+            {preview.changes.length > 0 && (
+              <div className="max-h-72 overflow-auto border border-[var(--color-border)] rounded-lg">
+                <table className="w-full text-sm">
+                  <thead><tr className="text-left text-xs uppercase tracking-[0.08em] text-obsidian-400 border-b border-[var(--color-border)]"><th className="p-3">SKU</th><th className="p-3">Piece</th><th className="p-3 text-right">Stock</th><th className="p-3 text-right">Alert at</th></tr></thead>
+                  <tbody>{preview.changes.map((c) => (
+                    <tr key={c.id} className="border-b border-[var(--color-border)]">
+                      <td className="p-3 font-mono text-xs">{c.sku}</td><td className="p-3">{c.product}</td>
+                      <td className="p-3 text-right tabular-nums">{c.from.stock} → <b>{c.to.stock}</b></td>
+                      <td className="p-3 text-right tabular-nums">{c.from.lowStockThreshold} → <b>{c.to.lowStockThreshold}</b></td>
+                    </tr>))}</tbody>
+                </table>
+              </div>
+            )}
+            <p className="text-xs text-obsidian-400">The file needs a <code>sku</code> column and a <code>stock</code> and/or <code>lowStockThreshold</code> column — the Export file works as a template.</p>
+            <div className="flex gap-3">
+              <button type="button" onClick={applyImport} disabled={importing || preview.errors.length > 0 || preview.changes.length === 0} className="btn-liquid-gold">
+                {importing ? 'Applying…' : `Apply ${preview.changes.length} change(s)`}
+              </button>
+              <button type="button" onClick={() => { setPreview(null); setImportFile(null); }} disabled={importing} className="btn-glass">Cancel</button>
+            </div>
+          </div>
+        )}
+      </Modal>
 
       {/* Stats */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">

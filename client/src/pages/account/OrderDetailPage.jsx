@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import GiftNote from '../../components/checkout/GiftNote';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import { orderService } from '../../services/orderService';
 import Loader from '../../components/common/Loader';
@@ -165,13 +166,10 @@ const OrderDetailPage = () => {
           </div>
 
           <div className="flex gap-3 self-start md:self-auto">
-            <button
-              onClick={() => window.print()}
-              className="btn-glass !py-3 !px-5 !text-xs"
-            >
+            <Link to={`/invoice/${order.id}`} className="btn-glass !py-3 !px-5 !text-xs">
               <Printer size={14} />
-              Print
-            </button>
+              Invoice
+            </Link>
             {canCancel && (
               <button
                 onClick={handleCancel}
@@ -531,6 +529,8 @@ const OrderDetailPage = () => {
 
           {/* Right: Summary */}
           <div className="space-y-6">
+            <GiftNote order={order} />
+
             {/* Shipping */}
             <div className="glass-panel p-6">
               <div className="flex items-center gap-3 mb-4">

@@ -53,6 +53,8 @@ const RULES = [
   ["DELETE", /^\/banners\/([^/]+)$/, "catalog", "delete", () => "Deleted a banner"],
   ["POST|PUT|DELETE|PATCH", /^\/admin\/master\/([^/]+)/, "catalog", "list", (q) => `Edited the store list “${q.path.split("/")[3] || ""}”`],
 
+  ["POST", /^\/admin\/abandoned\/([^/]+)\/remind$/, "customer", "reminder", (q, d) => `Sent a bag reminder to ${d?.sentTo || "a customer"}`],
+  ["POST", /^\/admin\/inventory\/import$/, "inventory", "import", (q, d) => (q.query?.apply === "1" ? `Imported stock from a CSV: ${d?.changes?.length ?? 0} item(s) updated` : "")],
   ["PUT", /^\/admin\/inventory\/([^/]+)$/, "inventory", "stock", (q, d) => `Set stock to ${d?.stockQuantity ?? q.body?.stockQuantity}${q.body?.lowStockThreshold != null ? ` (alert at ${q.body.lowStockThreshold})` : ""}`],
   ["PUT", /^\/admin\/customers\/([^/]+)\/status$/, "customer", "status", (q, d) => `${q.body?.isActive ? "Re-activated" : "Deactivated"} customer ${d?.email || ""}`],
   ["POST", /^\/admin\/staff$/, "staff", "create", (q, d) => `Added staff member ${d?.email || q.body?.email || ""}`],
@@ -80,11 +82,13 @@ export function activityLogger(req, res, next) {
       const [, rx, type, action, summarise] = rule;
       const m = path.match(rx);
       const data = payload?.data;
+      const text = summarise(req, data, m);
+      if (!text) return; // e.g. a preview that changed nothing
       activityService.log(req, {
         type,
         action,
         entityId: data?.id || m?.[m.length - 1] || null,
-        summary: summarise(req, data, m).replace(/\s+/g, " ").trim(),
+        summary: text.replace(/\s+/g, " ").trim(),
       });
     } catch (e) {
       console.warn("activity summary failed:", e.message);

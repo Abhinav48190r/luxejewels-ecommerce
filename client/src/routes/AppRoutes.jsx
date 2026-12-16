@@ -1,4 +1,5 @@
-import { lazy, Suspense } from 'react';
+import { Suspense } from 'react';
+import lazyWithReload from '../utils/lazyWithReload';
 import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { ArrowRight } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
@@ -11,82 +12,89 @@ import Loader from '../components/common/Loader';
 // ============================================
 // LAZY LOAD — PUBLIC
 // ============================================
-const HomePage = lazy(() => import('../pages/home/HomePage'));
-const LoginPage = lazy(() => import('../pages/auth/LoginPage'));
-const AdminLoginPage = lazy(() => import('../pages/auth/AdminLoginPage'));
-const RegisterPage = lazy(() => import('../pages/auth/RegisterPage'));
+const HomePage = lazyWithReload(() => import('../pages/home/HomePage'));
+const LoginPage = lazyWithReload(() => import('../pages/auth/LoginPage'));
+const InvoicePage = lazyWithReload(() => import('../pages/account/InvoicePage'));
+const ForgotPasswordPage = lazyWithReload(() => import('../pages/auth/ForgotPasswordPage'));
+const StopPriceAlertPage = lazyWithReload(() => import('../pages/info/StopPriceAlertPage'));
+const SalesReportPage = lazyWithReload(() => import('../pages/admin/SalesReportPage'));
+const AdminLoginPage = lazyWithReload(() => import('../pages/auth/AdminLoginPage'));
+const RegisterPage = lazyWithReload(() => import('../pages/auth/RegisterPage'));
 
-const ProductsPage = lazy(() => import('../pages/products/ProductsPage'));
-const ProductDetailPage = lazy(() => import('../pages/products/ProductDetailPage'));
-const CategoryPage = lazy(() => import('../pages/categories/CategoryPage'));
-const CollectionsPage = lazy(() => import('../pages/collections/CollectionsPage'));
-const CollectionPage = lazy(() => import('../pages/collections/CollectionPage'));
+const ProductsPage = lazyWithReload(() => import('../pages/products/ProductsPage'));
+const ProductDetailPage = lazyWithReload(() => import('../pages/products/ProductDetailPage'));
+const CategoryPage = lazyWithReload(() => import('../pages/categories/CategoryPage'));
+const CollectionsPage = lazyWithReload(() => import('../pages/collections/CollectionsPage'));
+const CollectionPage = lazyWithReload(() => import('../pages/collections/CollectionPage'));
 
 // KITS
-const KitsPage = lazy(() => import('../pages/kits/KitsPage'));
-const KitDetailPage = lazy(() => import('../pages/kits/KitDetailPage'));
+const KitsPage = lazyWithReload(() => import('../pages/kits/KitsPage'));
+const KitDetailPage = lazyWithReload(() => import('../pages/kits/KitDetailPage'));
 
-const CartPage = lazy(() => import('../pages/cart/cartPage'));
-const CheckoutPage = lazy(() => import('../pages/checkout/CheckoutPage'));
-const OrderSuccessPage = lazy(() => import('../pages/checkout/OrderSuccessPage'));
+const CartPage = lazyWithReload(() => import('../pages/cart/cartPage'));
+const CheckoutPage = lazyWithReload(() => import('../pages/checkout/CheckoutPage'));
+const OrderSuccessPage = lazyWithReload(() => import('../pages/checkout/OrderSuccessPage'));
 
-const AccountPage = lazy(() => import('../pages/account/AccountPage'));
-const OrdersPage = lazy(() => import('../pages/account/OrdersPage'));
-const OrderDetailPage = lazy(() => import('../pages/account/OrderDetailPage'));
-const AddressesPage = lazy(() => import('../pages/account/AddressesPage'));
-const WishlistPage = lazy(() => import('../pages/account/WishlistPage'));
+const AccountPage = lazyWithReload(() => import('../pages/account/AccountPage'));
+const OrdersPage = lazyWithReload(() => import('../pages/account/OrdersPage'));
+const OrderDetailPage = lazyWithReload(() => import('../pages/account/OrderDetailPage'));
+const AddressesPage = lazyWithReload(() => import('../pages/account/AddressesPage'));
+const WishlistPage = lazyWithReload(() => import('../pages/account/WishlistPage'));
 
 // ============================================
 // LEGAL
 // ============================================
-const PrivacyPage = lazy(() => import('../pages/legal/PrivacyPage'));
-const TermsPage = lazy(() => import('../pages/legal/TermsPage'));
-const ShippingPage = lazy(() => import('../pages/legal/ShippingPage'));
-const InfoPage = lazy(() => import('../pages/info/InfoPage'));
+const PrivacyPage = lazyWithReload(() => import('../pages/legal/PrivacyPage'));
+const TermsPage = lazyWithReload(() => import('../pages/legal/TermsPage'));
+const ShippingPage = lazyWithReload(() => import('../pages/legal/ShippingPage'));
+const InfoPage = lazyWithReload(() => import('../pages/info/InfoPage'));
 
 // ============================================
 // ADMIN
 // ============================================
-const AdminDashboard = lazy(() => import('../pages/admin/AdminDashboard'));
-const AdminAnalytics = lazy(() => import('../pages/admin/AdminAnalytics'));
-const AdminInventory = lazy(() => import('../pages/admin/AdminInventory'));
-const AdminOrders = lazy(() => import('../pages/admin/AdminOrders'));
-const AdminOrderDetail = lazy(() => import('../pages/admin/AdminOrderDetail'));
-const AdminShipping = lazy(() => import('../pages/admin/AdminShipping'));
-const AdminCustomers = lazy(() => import('../pages/admin/AdminCustomers'));
-const AdminReviews = lazy(() => import('../pages/admin/AdminReviews'));
-const PricingMasterPage = lazy(() => import('../pages/admin/pricing/PricingMasterPage'));
-const AdminActivity = lazy(() => import('../pages/admin/AdminActivity'));
-const AdminSettings = lazy(() => import('../pages/admin/AdminSettings'));
-const AdminChatHistory = lazy(() => import('../pages/admin/AdminChatHistory'));
+const AdminDashboard = lazyWithReload(() => import('../pages/admin/AdminDashboard'));
+const AdminAnalytics = lazyWithReload(() => import('../pages/admin/AdminAnalytics'));
+const AdminInventory = lazyWithReload(() => import('../pages/admin/AdminInventory'));
+const AdminOrders = lazyWithReload(() => import('../pages/admin/AdminOrders'));
+const AdminOrderDetail = lazyWithReload(() => import('../pages/admin/AdminOrderDetail'));
+const AdminShipping = lazyWithReload(() => import('../pages/admin/AdminShipping'));
+const AdminCustomers = lazyWithReload(() => import('../pages/admin/AdminCustomers'));
+const AdminReviews = lazyWithReload(() => import('../pages/admin/AdminReviews'));
+const PricingMasterPage = lazyWithReload(() => import('../pages/admin/pricing/PricingMasterPage'));
+const AdminActivity = lazyWithReload(() => import('../pages/admin/AdminActivity'));
+const AdminEmails = lazyWithReload(() => import('../pages/admin/AdminEmails'));
+const AdminAbandoned = lazyWithReload(() => import('../pages/admin/AdminAbandoned'));
+const StopBagRemindersPage = lazyWithReload(() => import('../pages/info/StopBagRemindersPage'));
+const AdminSettings = lazyWithReload(() => import('../pages/admin/AdminSettings'));
+const AdminChatHistory = lazyWithReload(() => import('../pages/admin/AdminChatHistory'));
 
-const AdminProducts = lazy(() => import('../pages/admin/AdminProducts'));
-const ProductEditorPage = lazy(() => import('../pages/admin/products/ProductEditorPage'));
+const AdminProducts = lazyWithReload(() => import('../pages/admin/AdminProducts'));
+const ProductEditorPage = lazyWithReload(() => import('../pages/admin/products/ProductEditorPage'));
 
-const AdminKits = lazy(() => import('../pages/admin/AdminKits'));
-const SetEditorPage = lazy(() => import('../pages/admin/kits/SetEditorPage'));
+const AdminKits = lazyWithReload(() => import('../pages/admin/AdminKits'));
+const SetEditorPage = lazyWithReload(() => import('../pages/admin/kits/SetEditorPage'));
 
-const AdminCategories = lazy(() => import('../pages/admin/AdminCategories'));
-const AdminCategoryForm = lazy(() => import('../pages/admin/AdminCategoryForm'));
+const AdminCategories = lazyWithReload(() => import('../pages/admin/AdminCategories'));
+const AdminCategoryForm = lazyWithReload(() => import('../pages/admin/AdminCategoryForm'));
 
-const AdminCollections = lazy(() => import('../pages/admin/AdminCollections'));
-const AdminCollectionForm = lazy(() => import('../pages/admin/AdminCollectionForm'));
+const AdminCollections = lazyWithReload(() => import('../pages/admin/AdminCollections'));
+const AdminCollectionForm = lazyWithReload(() => import('../pages/admin/AdminCollectionForm'));
 
-const AdminBanners = lazy(() => import('../pages/admin/AdminBanners'));
-const AdminBannerForm = lazy(() => import('../pages/admin/AdminBannerForm'));
+const AdminBanners = lazyWithReload(() => import('../pages/admin/AdminBanners'));
+const AdminBannerForm = lazyWithReload(() => import('../pages/admin/AdminBannerForm'));
 
-const AdminCoupons = lazy(() => import('../pages/admin/AdminCoupons'));
-const AdminCouponForm = lazy(() => import('../pages/admin/AdminCouponForm'));
+const AdminCoupons = lazyWithReload(() => import('../pages/admin/AdminCoupons'));
+const AdminCouponForm = lazyWithReload(() => import('../pages/admin/AdminCouponForm'));
 
-const AdminStaff = lazy(() => import('../pages/admin/AdminStaff'));
-const AdminStaffForm = lazy(() => import('../pages/admin/AdminStaffForm'));
+const AdminStaff = lazyWithReload(() => import('../pages/admin/AdminStaff'));
+const AdminStaffForm = lazyWithReload(() => import('../pages/admin/AdminStaffForm'));
 
 // ============================================
 // MASTER PANEL 🆕
 // ============================================
-const MasterPanelHub = lazy(() => import('../pages/admin/master/MasterPanelHub'));
-const MasterListPage = lazy(() => import('../pages/admin/master/MasterListPage'));
-const MasterFormPage = lazy(() => import('../pages/admin/master/MasterFormPage'));
+const MasterPanelHub = lazyWithReload(() => import('../pages/admin/master/MasterPanelHub'));
+const MasterListPage = lazyWithReload(() => import('../pages/admin/master/MasterListPage'));
+const MasterFormPage = lazyWithReload(() => import('../pages/admin/master/MasterFormPage'));
 
 const PageLoader = () => (
   <div className="flex justify-center items-center min-h-[70vh]">
@@ -192,6 +200,8 @@ const AppRoutes = () => {
           <Route path="contact" element={<InfoPage />} />
           <Route path="size-guide" element={<InfoPage />} />
           <Route path="care" element={<InfoPage />} />
+          <Route path="price-alerts/cancel" element={<StopPriceAlertPage />} />
+          <Route path="bag-reminders/stop" element={<StopBagRemindersPage />} />
           <Route path="sustainability" element={<InfoPage />} />
           <Route path="certifications" element={<InfoPage />} />
           <Route path="press" element={<InfoPage />} />
@@ -273,7 +283,21 @@ const AppRoutes = () => {
           <Route index element={<RegisterPage />} />
         </Route>
 
+        <Route
+          path="/forgot-password"
+          element={
+            <PublicRoute>
+              <AuthLayout />
+            </PublicRoute>
+          }
+        >
+          <Route index element={<ForgotPasswordPage />} />
+        </Route>
+
         {/* ADMIN LOGIN (separate from customer login) */}
+        {/* printable tax invoice / gift slip — no site chrome */}
+        <Route path="/invoice/:id" element={<ProtectedRoute><InvoicePage /></ProtectedRoute>} />
+        <Route path="/report/sales" element={<ProtectedRoute adminOnly><SalesReportPage /></ProtectedRoute>} />
         <Route path="/admin/login" element={<AdminLoginPage />} />
 
         {/* ADMIN */}
@@ -341,6 +365,8 @@ const AppRoutes = () => {
           <Route path="chat-history" element={<AdminChatHistory />} />
 
           <Route path="activity" element={<AdminActivity />} />
+          <Route path="emails" element={<AdminEmails />} />
+          <Route path="abandoned" element={<AdminAbandoned />} />
           <Route path="settings" element={<AdminSettings />} />
         </Route>
       </Routes>

@@ -7,11 +7,13 @@ import ErrorState from '../../components/common/ErrorState';
 import EmptyState from '../../components/common/EmptyState';
 import Breadcrumb from '../../components/common/Breadcrumb';
 import { Package, ArrowLeft, ArrowRight, SlidersHorizontal, ChevronDown } from 'lucide-react';
+import { useSeo } from '../../hooks/useSeo';
 
 const CollectionPage = () => {
   const { slug } = useParams();
   const [products, setProducts] = useState([]);
   const [collection, setCollection] = useState(null);
+  useSeo({ title: collection?.name || 'Collection', description: collection?.description, image: collection?.image || collection?.coverImage });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [sortBy, setSortBy] = useState('newest');

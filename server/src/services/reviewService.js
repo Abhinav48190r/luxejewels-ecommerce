@@ -1,4 +1,19 @@
 import prisma from "../config/database.js";
+import env from "../config/env.js";
+import { deleteFromCloudinary, extractPublicIdFromUrl } from "../middleware/upload.js";
+
+// Only photos uploaded through our own review upload (Cloudinary reviews folder) are accepted.
+const PHOTO_PREFIX = () => `https://res.cloudinary.com/${env.cloudinary.cloudName}/image/upload/`;
+const checkPhotos = (photos) => {
+  if (photos == null) return undefined;
+  const list = [...new Set(photos)].slice(0, 3);
+  for (const u of list) {
+    if (!u.startsWith(PHOTO_PREFIX()) || !u.includes("/luxejewels/reviews/")) {
+      const e = new Error("Photos must be uploaded with the review form"); e.statusCode = 400; throw e;
+    }
+  }
+  return list;
+};
 
 class ReviewService {
   async createReview(userId, productId, reviewData) {
@@ -46,6 +61,7 @@ class ReviewService {
         rating: reviewData.rating,
         title: reviewData.title,
         comment: reviewData.comment,
+        photos: checkPhotos(reviewData.photos) || [],
         verifiedPurchase: !!purchase,
       },
       include: {
@@ -59,14 +75,14 @@ class ReviewService {
     });
   }
 
-  async getProductReviews(productId, page = 1, limit = 10) {
+  async getProductReviews(productId, page = 1, limit = 10, { withPhotos = false } = {}) {
     page = Math.max(1, parseInt(page) || 1);
     limit = Math.min(50, Math.max(1, parseInt(limit) || 10));
     const skip = (page - 1) * limit;
 
     const [reviews, total] = await Promise.all([
       prisma.review.findMany({
-        where: { productId },
+        where: withPhotos ? { productId, NOT: { photos: { isEmpty: true } } } : { productId },
         include: {
           user: {
             select: {
@@ -79,7 +95,11 @@ class ReviewService {
         skip,
         take: limit,
       }),
-      prisma.review.count({ where: { productId } }),
+      prisma.review.count({ where: withPhotos ? { productId, NOT: { photos: { isEmpty: true } } } : { productId } }),
+    ]);
+    const [verifiedCount, photoCount] = await Promise.all([
+      prisma.review.count({ where: { productId, verifiedPurchase: true } }),
+      prisma.review.count({ where: { productId, NOT: { photos: { isEmpty: true } } } }),
     ]);
 
     // Calculate rating summary
@@ -105,6 +125,8 @@ class ReviewService {
         totalPages: Math.ceil(total / limit),
         averageRating: parseFloat(averageRating.toFixed(1)),
         ratingBreakdown: ratingSummary,
+        verifiedCount,
+        photoCount,
       },
     };
   }
@@ -121,18 +143,18 @@ class ReviewService {
       throw new Error("Review not found");
     }
 
+    const data = { ...updateData };
+    if (data.photos !== undefined) data.photos = checkPhotos(data.photos);
     return await prisma.review.update({
       where: { id: reviewId },
-      data: updateData,
+      data,
     });
   }
 
-  async deleteReview(userId, reviewId) {
+  // customers delete their own review; admins (moderation) any review
+  async deleteReview(userId, reviewId, { asAdmin = false } = {}) {
     const review = await prisma.review.findFirst({
-      where: {
-        id: reviewId,
-        userId,
-      },
+      where: asAdmin ? { id: reviewId } : { id: reviewId, userId },
     });
 
     if (!review) {
@@ -142,6 +164,11 @@ class ReviewService {
     await prisma.review.delete({
       where: { id: reviewId },
     });
+    // remove its photos from Cloudinary (best effort)
+    for (const url of review.photos || []) {
+      const id = extractPublicIdFromUrl(url);
+      if (id) deleteFromCloudinary(id).catch(() => {});
+    }
 
     return { message: "Review deleted successfully" };
   }

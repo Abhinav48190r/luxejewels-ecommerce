@@ -21,6 +21,7 @@ class ReviewController {
         req.params.productId,
         req.query.page,
         req.query.limit,
+        { withPhotos: req.query.photos === "1" },
       );
       sendSuccess(
         res,
@@ -50,7 +51,7 @@ class ReviewController {
     try {
       const result = await reviewService.deleteReview(
         req.user.id,
-        req.params.id,
+        req.params.id, { asAdmin: req.user.role === "ADMIN" && req.baseUrl.startsWith("/api/admin") },
       );
       sendSuccess(res, "Review deleted successfully", result);
     } catch (error) {

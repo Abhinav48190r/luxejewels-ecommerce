@@ -14,17 +14,24 @@ import Loader from '../../components/common/Loader';
 import Breadcrumb from '../../components/common/Breadcrumb';
 import { uploadService } from '../../services/uploadService';
 import {
-  CreditCard, MapPin, Loader2, CheckCircle, Plus, Lock, Check,
+  CreditCard, MapPin, Loader2, CheckCircle, Plus, Lock, Check, Gift,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
+import { useSeo } from '../../hooks/useSeo';
 
 // guest checkout draft (this tab only): { details, paymentMethod, pendingPay }
 const DRAFT_KEY = 'luxe-checkout-draft';
 const readDraft = () => { try { return JSON.parse(sessionStorage.getItem(DRAFT_KEY) || 'null'); } catch { return null; } };
 const writeDraft = (v) => { try { sessionStorage.setItem(DRAFT_KEY, JSON.stringify(v)); } catch { /* storage blocked */ } };
+// gift choices survive the sign-in round trip (same tab only)
+const GIFT_KEY = 'luxe-checkout-gift';
+const GIFT_DEFAULT = { on: false, wrap: true, message: '', hidePrices: true };
+const readGift = () => { try { return { ...GIFT_DEFAULT, ...JSON.parse(sessionStorage.getItem(GIFT_KEY) || '{}') }; } catch { return GIFT_DEFAULT; } };
+const writeGift = (v) => { try { sessionStorage.setItem(GIFT_KEY, JSON.stringify(v)); } catch { /* storage blocked */ } };
 const clearDraft = () => { try { sessionStorage.removeItem(DRAFT_KEY); } catch { /* storage blocked */ } };
 
 const CheckoutPage = () => {
+  useSeo({ title: 'Checkout', noindex: true });
   const { cart, loading, clearCart } = useCart();
   const { user, isAuthenticated } = useAuth();
   const navigate = useNavigate();
@@ -33,6 +40,9 @@ const CheckoutPage = () => {
   const [selectedAddress, setSelectedAddress] = useState(null);
   const [paymentMethod, setPaymentMethod] = useState('RAZORPAY');
   const [couponCode, setCouponCode] = useState('');
+  const [gift, setGiftState] = useState(readGift);
+  const draftTaken = useRef(false);
+  const setGift = (patch) => setGiftState((g) => { const n = { ...g, ...patch }; writeGift(n); return n; });
   const [couponDiscount, setCouponDiscount] = useState(0);
   const [couponTotals, setCouponTotals] = useState(null); // server totals with the coupon applied
   const [isPlacingOrder, setIsPlacingOrder] = useState(false);
@@ -74,7 +84,17 @@ const CheckoutPage = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isAuthenticated]);
 
-  const loadAddresses = async () => {
+  // single-flight: calls made while one is running share it
+  const addrLoad = useRef(null);
+  const loadAddresses = () => {
+    if (!addrLoad.current) addrLoad.current = loadAddressesNow().finally(() => { addrLoad.current = null; });
+    return addrLoad.current;
+  };
+  const loadAddressesNow = async () => {
+    // take the guest draft exactly once, before any await: this can run twice at the
+    // same time (sign-in + dev double effects) and must not save the address twice
+    const draft = draftTaken.current ? null : readDraft();
+    if (draft) { draftTaken.current = true; clearDraft(); }
     try {
       setLoadingAddresses(true);
       setAddressError('');
@@ -83,7 +103,6 @@ const CheckoutPage = () => {
         let list = data.data;
         let chosen = list.find((a) => a.isDefault) || list[0] || null;
         // just signed in from checkout: save the details typed as a guest and use them
-        const draft = readDraft();
         if (draft?.details && Object.keys(validateDetails(draft.details, { needEmail: false })).length === 0) {
           const d = draft.details;
           const same = list.find((a) => a.addressLine1.trim().toLowerCase() === d.addressLine1.trim().toLowerCase() && String(a.postalCode) === String(d.postalCode).trim() && tenDigitPhone(a.phone) === tenDigitPhone(d.phone));
@@ -93,7 +112,6 @@ const CheckoutPage = () => {
             if (created.success) { list = [created.data, ...list]; chosen = created.data; }
           }
           if (draft.paymentMethod) setPaymentMethod(draft.paymentMethod);
-          clearDraft();
           if (draft.pendingPay) toast.success('Signed in — your details are saved. Review and pay below.', { duration: 5000 });
         }
         setAddresses(list);
@@ -109,6 +127,7 @@ const CheckoutPage = () => {
   const createOrder = async () => {
     const payload = { shippingAddressId: selectedAddress.id, paymentMethod };
     if (couponCode) payload.couponCode = couponCode;
+    if (gift.on) payload.gift = { wrap: gift.wrap, message: gift.message.trim() || null, hidePrices: gift.hidePrices };
     try {
       const data = await orderService.createOrder(payload);
       if (!data.success) throw new Error(data.message || 'Failed to create order');
@@ -162,6 +181,7 @@ const CheckoutPage = () => {
     placedRef.current = true;
 
     if (paymentMethod === 'COD') {
+      try { sessionStorage.removeItem(GIFT_KEY); } catch { /* storage blocked */ }
       navigate(`/order-success/${order.id}`, { replace: true });
       clearCart();
       return;
@@ -170,6 +190,7 @@ const CheckoutPage = () => {
     const result = await payForOrder({ orderId: order.id, user, address: selectedAddress });
     if (result.status === 'paid') {
       toast.success('Payment successful!');
+      try { sessionStorage.removeItem(GIFT_KEY); } catch { /* storage blocked */ }
       navigate(`/order-success/${order.id}`, { replace: true });
     } else {
       toast(result.status === 'dismissed'
@@ -390,6 +411,37 @@ const CheckoutPage = () => {
                   <Link to="/login" state={{ from: '/checkout' }} className="btn-glass shrink-0 !py-2.5">Sign in to apply</Link>
                 </div>
               )}
+            </StepSection>
+
+            {/* STEP 4: Gift */}
+            <StepSection number="04" title="Gift options" icon={Gift}>
+              <div className="glass-card p-5 space-y-4">
+                <label className="flex items-start gap-3 cursor-pointer min-h-[44px]">
+                  <input type="checkbox" className="mt-1 w-5 h-5 accent-[var(--color-accent)]" checked={gift.on} onChange={(e) => setGift({ on: e.target.checked })} />
+                  <span>
+                    <span className="block font-medium text-obsidian-50">This order is a gift</span>
+                    <span className="block text-sm text-obsidian-400">Complimentary gift wrap and a handwritten-style card.</span>
+                  </span>
+                </label>
+                {gift.on && (
+                  <div className="space-y-4 pl-8">
+                    <label className="flex items-center gap-3 cursor-pointer min-h-[44px]">
+                      <input type="checkbox" className="w-5 h-5 accent-[var(--color-accent)]" checked={gift.wrap} onChange={(e) => setGift({ wrap: e.target.checked })} />
+                      <span className="text-sm text-obsidian-100">Gift wrap (free)</span>
+                    </label>
+                    <label className="flex items-center gap-3 cursor-pointer min-h-[44px]">
+                      <input type="checkbox" className="w-5 h-5 accent-[var(--color-accent)]" checked={gift.hidePrices} onChange={(e) => setGift({ hidePrices: e.target.checked })} />
+                      <span className="text-sm text-obsidian-100">Hide prices on the slip inside the box</span>
+                    </label>
+                    <div>
+                      <label htmlFor="gift-message" className="block text-sm font-medium text-obsidian-100 mb-2">Message for the card <span className="text-obsidian-400 font-normal">(optional)</span></label>
+                      <textarea id="gift-message" rows={3} maxLength={250} value={gift.message} onChange={(e) => setGift({ message: e.target.value })}
+                        className="input-glass resize-none" placeholder="Happy anniversary! With love…" />
+                      <p className="text-xs text-obsidian-400 mt-1 text-right tabular-nums">{gift.message.length}/250</p>
+                    </div>
+                  </div>
+                )}
+              </div>
             </StepSection>
           </div>
 

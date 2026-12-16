@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { useSeo } from '../../hooks/useSeo';
 import { useParams } from 'react-router-dom';
 import { productService } from '../../services/productService';
 import ProductCard from '../../components/product/ProductCard';
@@ -10,6 +11,7 @@ import { Package } from 'lucide-react';
 
 const CategoryPage = () => {
   const { slug } = useParams();
+  useSeo({ title: String(slug || '').replace(/-/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase()) || 'Category' });
   const [products, setProducts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);

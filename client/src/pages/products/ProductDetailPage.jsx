@@ -17,6 +17,15 @@ import {
 import toast from 'react-hot-toast';
 import { useLiveQuote, ProductOptionPicker, LivePriceCard } from '../../components/product/LivePricing';
 import SizeGuideModal, { guideKindFor } from '../../components/common/SizeGuideModal';
+import RecentlyViewed from '../../components/product/RecentlyViewed';
+import RateWatch from '../../components/product/RateWatch';
+import Modal from '../../components/common/Modal';
+import RingSizer from '../../components/product/RingSizer';
+import TryOn from '../../components/product/TryOn';
+import { Ruler, Camera } from 'lucide-react';
+import { inr } from '../../utils/format';
+import { addRecent } from '../../utils/recentlyViewed';
+import { useSeo } from '../../hooks/useSeo';
 
 const ProductDetailPage = () => {
   const { slug } = useParams();
@@ -35,8 +44,30 @@ const ProductDetailPage = () => {
   const [activeTab, setActiveTab] = useState('description');
   const [showZoom, setShowZoom] = useState(false);
   const [showSizeGuide, setShowSizeGuide] = useState(false);
+  const [showSizer, setShowSizer] = useState(false);
+  const [showTryOn, setShowTryOn] = useState(false);
   const touchX = useRef(null);
   // products made with the new pricing engine: customer picks metal/colour/size/stone, server prices it
+  // Product structured data from what the page actually shows (live price, stock, reviews)
+  const seoPrice = product ? Math.round(Number(product.pricing?.quote?.total || product.pricing?.from || product.displayPrice || product.basePrice) || 0) : 0;
+  useSeo(product ? {
+    title: product.name,
+    description: product.shortDescription || product.description,
+    image: product.images?.[0]?.url,
+    type: 'product',
+    jsonLd: {
+      '@context': 'https://schema.org',
+      '@type': 'Product',
+      name: product.name,
+      image: (product.images || []).slice(0, 4).map((i) => i.url),
+      description: String(product.shortDescription || product.description || '').slice(0, 500),
+      sku: product.variants?.[0]?.sku || product.slug,
+      brand: { '@type': 'Brand', name: 'LuxeJewels' },
+      category: product.category?.name,
+      offers: { '@type': 'Offer', priceCurrency: 'INR', price: seoPrice || undefined, availability: product.isActive === false ? 'https://schema.org/Discontinued' : 'https://schema.org/InStock', url: window.location.href },
+      ...(product.reviewCount > 0 ? { aggregateRating: { '@type': 'AggregateRating', ratingValue: product.rating, reviewCount: product.reviewCount } } : {}),
+    },
+  } : { title: 'Jewellery' });
   const live = useLiveQuote({ productId: product?.pricing ? product.id : null, initialQuote: product?.pricing?.quote || null });
 
   useEffect(() => {
@@ -54,6 +85,8 @@ const ProductDetailPage = () => {
       const response = await productService.getProductBySlug(slug);
       if (response.success) {
         setProduct(response.data);
+        const d = response.data;
+        addRecent({ type: 'product', slug: d.slug, name: d.name, image: d.images?.[0]?.url, price: d.pricing?.from || d.basePrice, label: d.category?.name });
         if (response.data.variants?.length > 0) {
           setSelectedVariant(response.data.variants[0]);
         }
@@ -356,6 +389,16 @@ const ProductDetailPage = () => {
                 </div>
                 <div className="py-6 border-t border-obsidian-700/30">
                   <ProductOptionPicker options={product.pricing.options} sel={live.sel} resolved={live.quote?.selection} onChange={live.setSel} onSizeGuide={guideKindFor(product.pricing.options.cat) ? () => setShowSizeGuide(true) : undefined} />
+                </div>
+                {/* find my size + photo try-on */}
+                <div className="pb-6 flex flex-wrap gap-2">
+                  {guideKindFor(product.pricing.options.cat) === 'ring' && (
+                    <button type="button" onClick={() => setShowSizer(true)} className="btn-glass !py-2.5"><Ruler size={15} /> Find my ring size</button>
+                  )}
+                  <button type="button" onClick={() => setShowTryOn(true)} className="btn-glass !py-2.5"><Camera size={15} /> Try it on with a photo</button>
+                </div>
+                <div className="py-6 border-t border-obsidian-700/30">
+                  <RateWatch product={product} quote={live.quote} metalId={String(live.quote?.selection?.v || 'gold').split(':')[0]} />
                 </div>
               </>
             )}
@@ -958,6 +1001,42 @@ const ProductDetailPage = () => {
           </div>
         </div>
 
+        {/* COMPLETE THE LOOK — pieces from other categories that go with this one */}
+        {product.completeTheLook?.length > 0 && (
+          <section className="mt-24 pt-16 border-t border-obsidian-700/30" aria-labelledby="look-title">
+            <p className="eyebrow mb-3">Style it with</p>
+            <h2 id="look-title" className="font-serif text-3xl md:text-4xl text-obsidian-50 font-bold mb-10">
+              Complete the <span className="text-gradient-gold">look</span>
+            </h2>
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-6">
+              {product.completeTheLook.map((p) => (
+                <ProductCard key={p.id} product={p} />
+              ))}
+            </div>
+          </section>
+        )}
+
+        {/* SETS THAT INCLUDE THIS PIECE */}
+        {product.partOfSets?.length > 0 && (
+          <section className="mt-16" aria-labelledby="sets-title">
+            <h2 id="sets-title" className="font-serif text-2xl text-obsidian-50 font-bold mb-6">Also part of these sets</h2>
+            <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+              {product.partOfSets.map((k) => (
+                <Link key={k.id} to={`/kits/${k.slug}`} className="group flex items-center gap-4 p-3 border border-[var(--color-border)] hover:border-gold-400/60 transition-colors" style={{ borderRadius: 'var(--radius-lg)' }}>
+                  <div className="w-20 h-20 shrink-0 overflow-hidden bg-obsidian-800" style={{ borderRadius: 'var(--radius-control)' }}>
+                    {k.image && <img src={k.image} alt="" loading="lazy" className="w-full h-full object-cover" />}
+                  </div>
+                  <div className="min-w-0">
+                    <p className="text-xs uppercase tracking-[0.08em] text-obsidian-400">Set</p>
+                    <p className="font-medium text-obsidian-50 group-hover:text-gold-500 transition-colors line-clamp-2">{k.name}</p>
+                    {k.fromPrice > 0 && <p className="text-sm tabular-nums text-obsidian-300 mt-0.5">From {inr(Math.round(k.fromPrice))}</p>}
+                  </div>
+                </Link>
+              ))}
+            </div>
+          </section>
+        )}
+
         {/* RELATED */}
         {product.relatedProducts?.length > 0 && (
           <div className="mt-24 pt-16 border-t border-obsidian-700/30">
@@ -987,6 +1066,36 @@ const ProductDetailPage = () => {
           </div>
         )}
       </div>
+
+      <div className="container-lux">
+        <RecentlyViewed exclude={{ type: 'product', slug: product.slug }} className="mt-20 pt-16 border-t border-obsidian-700/30" />
+      </div>
+
+      {product.pricing && (
+        <>
+          <Modal isOpen={showSizer} onClose={() => setShowSizer(false)} title="Find your ring size" size="lg">
+            <RingSizer
+              offered={product.pricing.options.sizes || []}
+              onPick={(sz) => { live.setSel({ ...(live.quote?.selection || live.sel), sz }); setShowSizer(false); toast.success(`Size ${sz} selected`); }}
+            />
+          </Modal>
+          <Modal isOpen={showTryOn} onClose={() => setShowTryOn(false)} title={`Try on — ${product.name}`} size="lg">
+            <TryOn
+              name={product.name}
+              category={product.pricing.options.cat || product.category?.slug || ''}
+              metalHex={(() => {
+                const s = live.quote?.selection || live.sel || {};
+                const m = (product.pricing.options.metals || []).find((x) => x.value === s.v) || product.pricing.options.metals?.[0];
+                return m?.colours?.find((c) => c.name === s.col)?.hex || m?.colours?.[0]?.hex || '#d9b35c';
+              })()}
+              stoneHex={(() => {
+                const s = String((live.quote?.selection || live.sel || {}).opt || '').toLowerCase();
+                return /emerald/.test(s) ? '#2e8b57' : /ruby/.test(s) ? '#c0143c' : /sapphire/.test(s) ? '#1f4fa8' : '#eaf2ff';
+              })()}
+            />
+          </Modal>
+        </>
+      )}
 
       <SizeGuideModal open={showSizeGuide} onClose={() => setShowSizeGuide(false)} kind={guideKindFor(product.pricing?.options?.cat || product.category?.slug || '')} />
 

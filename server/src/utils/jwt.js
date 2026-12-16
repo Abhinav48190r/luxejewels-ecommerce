@@ -3,14 +3,14 @@ import env from "../config/env.js";
 
 // Access token (short-lived in production, longer in dev for convenience)
 export const generateToken = (payload) => {
-  return jwt.sign(payload, env.jwt.secret, {
+  return jwt.sign({ ...payload, iatMs: Date.now() }, env.jwt.secret, {
     expiresIn: env.jwt.expiresIn,
   });
 };
 
 // Refresh token (long-lived)
 export const generateRefreshToken = (payload) => {
-  return jwt.sign({ ...payload, type: "refresh" }, env.jwt.secret, {
+  return jwt.sign({ ...payload, type: "refresh", iatMs: Date.now() }, env.jwt.secret, {
     expiresIn: env.jwt.refreshExpiresIn,
   });
 };

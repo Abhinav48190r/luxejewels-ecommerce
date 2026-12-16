@@ -10,6 +10,7 @@ export const notFound = (req, res, next) => {
 // Services throw plain `new Error("...")`; infer a proper HTTP status
 // from the message so client mistakes don't surface as 500s.
 const MESSAGE_STATUS_RULES = [
+  [/^CORS not allowed/i, 403],
   [/not found/i, 404],
   [/password is incorrect/i, 400], // logged-in user, wrong form input: don't trigger client logout
   [/invalid email or password/i, 401],
@@ -47,6 +48,12 @@ export const errorHandler = (err, req, res, next) => {
     message = statusCode === 400 ? "Invalid request" : "Internal server error";
   } else if (!isPrismaError && statusCode === 500 && !err.code) {
     statusCode = inferStatusFromMessage(message);
+  }
+
+  // upload problems (too big, too many files) are the sender's mistake
+  if (err.name === "MulterError") {
+    statusCode = 400;
+    message = err.code === "LIMIT_FILE_SIZE" ? "Each photo must be under 5 MB" : err.code === "LIMIT_UNEXPECTED_FILE" ? "Too many files" : "Upload failed";
   }
 
   // body-parser JSON syntax errors

@@ -9,6 +9,7 @@ import {
   X, Sparkles, Filter, Crown, Users, Gem,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
+import { useSeo } from '../../hooks/useSeo';
 
 // ============================================
 // CONFIG
@@ -37,6 +38,7 @@ const SORT_OPTIONS = [
 ];
 
 const KitsPage = () => {
+  useSeo({ title: 'Jewellery sets', description: 'Bridal sets, couple bands and matching jewellery — build your set and see the live price.' });
   const [searchParams, setSearchParams] = useSearchParams();
   const [kits, setKits] = useState([]);
   const [loading, setLoading] = useState(true);

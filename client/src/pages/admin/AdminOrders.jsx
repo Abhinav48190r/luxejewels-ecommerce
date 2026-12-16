@@ -137,6 +137,7 @@ const AdminOrders = () => {
                     <tr key={o.id} className="relative hover:bg-white/[0.03] transition-colors">
                       <td className="px-5 py-4">
                         <Link to={`/admin/orders/${o.id}`} className="font-mono text-xs text-obsidian-50 hover:text-gold-500 after:absolute after:inset-0 after:content-['']">{o.orderNumber}</Link>
+                        {o.isGift && <span className="ml-2 inline-block px-1.5 py-0.5 text-xs font-semibold rounded bg-gold-400/15 text-gold-500">Gift</span>}
                         <p className="text-xs text-obsidian-400 mt-1 tabular-nums">{o.orderItems?.length || 0} {o.orderItems?.length === 1 ? 'item' : 'items'}</p>
                       </td>
                       <td className="px-5 py-4">
@@ -167,7 +168,7 @@ const AdminOrders = () => {
                   <Link to={`/admin/orders/${o.id}`} className="block p-4 hover:bg-white/[0.03]">
                     <div className="flex items-start justify-between gap-3">
                       <div className="min-w-0">
-                        <p className="font-mono text-xs text-obsidian-50">{o.orderNumber}</p>
+                        <p className="font-mono text-xs text-obsidian-50">{o.orderNumber}{o.isGift && <span className="ml-2 px-1.5 py-0.5 text-xs font-sans font-semibold rounded bg-gold-400/15 text-gold-500">Gift</span>}</p>
                         <p className="text-sm text-obsidian-200 truncate mt-0.5">{o.user?.name || o.user?.email}</p>
                       </div>
                       <Badge tone={b.tone}>{b.label}</Badge>

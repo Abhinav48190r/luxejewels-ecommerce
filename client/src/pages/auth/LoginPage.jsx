@@ -27,6 +27,7 @@ const LoginPage = () => {
   const {
     register,
     handleSubmit,
+    watch,
     formState: { errors }
   } = useForm({ resolver: zodResolver(loginSchema), defaultValues: { email: location.state?.prefill?.email || '' } });
 
@@ -99,12 +100,12 @@ const LoginPage = () => {
             <label className="text-xs font-semibold uppercase tracking-[0.24em] text-gold-400/80">
               Password
             </label>
-            {/* Password reset by email isn't set up yet — send people to support */}
             <Link
-              to="/contact"
-              className="text-xs uppercase tracking-[0.2em] text-gold-400 hover:text-gold-300 font-medium transition-colors"
+              to="/forgot-password"
+              state={{ email: watch('email') || '' }}
+              className="inline-flex items-center min-h-[44px] text-xs uppercase tracking-[0.2em] text-gold-400 hover:text-gold-300 font-medium transition-colors"
             >
-              Trouble signing in?
+              Forgot password?
             </Link>
           </div>
           <div className="relative">

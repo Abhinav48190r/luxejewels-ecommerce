@@ -2,6 +2,7 @@
 // profile, orders, addresses and wishlist without going back to /account.
 import { NavLink } from 'react-router-dom';
 import { User, Package, MapPin, Heart } from 'lucide-react';
+import { useSeo } from '../../hooks/useSeo';
 
 const ITEMS = [
   { icon: User, label: 'Profile', to: '/account', end: true },
@@ -11,6 +12,7 @@ const ITEMS = [
 ];
 
 export default function AccountNav({ className = '' }) {
+  useSeo({ title: 'My account', noindex: true });
   return (
     <nav aria-label="My account" className={`flex gap-2 overflow-x-auto no-scrollbar pb-1 ${className}`}>
       {ITEMS.map(({ icon: Icon, label, to, end }) => (

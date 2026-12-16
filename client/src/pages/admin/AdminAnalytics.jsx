@@ -20,17 +20,49 @@ const AdminAnalytics = () => {
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [range, setRange] = useState('30d');
+  // custom period (both days included)
+  const today = new Date().toISOString().slice(0, 10);
+  const [from, setFrom] = useState(new Date(Date.now() - 29 * 864e5).toISOString().slice(0, 10));
+  const [to, setTo] = useState(today);
+  const [applied, setApplied] = useState(null);
+  const [exporting, setExporting] = useState('');
+  const params = range === 'custom' && applied ? applied : { range: range === 'custom' ? '30d' : range };
   const [error, setError] = useState('');
 
   useEffect(() => {
     loadAnalytics();
-  }, [range]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [range, applied]);
+
+  const applyCustom = (e) => {
+    e.preventDefault();
+    if (!from || !to || from > to) { setError('The start date must be on or before the end date'); return; }
+    setError('');
+    setApplied({ from, to });
+  };
+
+  const download = async (format) => {
+    setExporting(format);
+    try {
+      const blob = await adminService.downloadSalesReport({ ...params, format });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `sales-report.${format}`;
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 2000);
+    } catch {
+      setError('Could not export the report');
+    } finally {
+      setExporting('');
+    }
+  };
 
   const loadAnalytics = async () => {
     try {
       setLoading(true);
       setError('');
-      const response = await adminService.getAnalytics({ range });
+      const response = await adminService.getAnalytics(params);
       if (response.success) {
         setData(response.data);
       }
@@ -115,7 +147,9 @@ const AdminAnalytics = () => {
 
         <div className="flex items-center gap-3 self-start md:self-auto">
           <Calendar size={14} className="text-gold-400" />
+          <label htmlFor="an-range" className="sr-only">Period</label>
           <select
+            id="an-range"
             value={range}
             onChange={(e) => setRange(e.target.value)}
             className="input-glass !w-auto !py-2.5 !px-5 cursor-pointer text-sm"
@@ -132,9 +166,35 @@ const AdminAnalytics = () => {
             <option value="1y" className="bg-obsidian-800">
               Last year
             </option>
+            <option value="custom" className="bg-obsidian-800">
+              Custom dates…
+            </option>
           </select>
         </div>
       </div>
+
+      {/* Custom period + export */}
+      <div className="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-4 mb-8">
+        {range === 'custom' ? (
+          <form onSubmit={applyCustom} className="flex flex-wrap items-end gap-3">
+            <div>
+              <label htmlFor="an-from" className="block text-xs text-obsidian-400 mb-1">From</label>
+              <input id="an-from" type="date" max={to || today} value={from} onChange={(e) => setFrom(e.target.value)} className="input-glass !w-auto !py-2.5" />
+            </div>
+            <div>
+              <label htmlFor="an-to" className="block text-xs text-obsidian-400 mb-1">To</label>
+              <input id="an-to" type="date" min={from} max={today} value={to} onChange={(e) => setTo(e.target.value)} className="input-glass !w-auto !py-2.5" />
+            </div>
+            <button type="submit" className="btn-liquid-gold !py-2.5">Apply</button>
+          </form>
+        ) : <p className="text-sm text-obsidian-400">{data?.period?.label}</p>}
+        <div className="flex flex-wrap gap-2" aria-label="Export sales report">
+          <button type="button" onClick={() => download('xlsx')} disabled={!!exporting} className="btn-glass !py-2.5">{exporting === 'xlsx' ? 'Preparing…' : 'Excel'}</button>
+          <button type="button" onClick={() => download('csv')} disabled={!!exporting} className="btn-glass !py-2.5">{exporting === 'csv' ? 'Preparing…' : 'CSV'}</button>
+          <a href={`/report/sales?${new URLSearchParams(params).toString()}`} target="_blank" rel="noopener" className="btn-glass !py-2.5">PDF</a>
+        </div>
+      </div>
+      {error && data && <p className="mb-6 text-sm text-ruby-400" role="alert">{error}</p>}
 
       {/* Stat cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 mb-8">

@@ -10,6 +10,14 @@ export const createOrderSchema = z.object({
       .optional()
       .default("RAZORPAY"),
     notes: z.string().optional().nullable(),
+    gift: z
+      .object({
+        wrap: z.boolean().optional(),
+        message: z.string().trim().max(250, "Gift message can be up to 250 characters").optional().nullable(),
+        hidePrices: z.boolean().optional(),
+      })
+      .optional()
+      .nullable(),
   }),
 });
 

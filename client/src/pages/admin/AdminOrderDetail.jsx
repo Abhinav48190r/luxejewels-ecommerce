@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import GiftNote from '../../components/checkout/GiftNote';
+import { useParams, useNavigate, Link } from 'react-router-dom';
 import { adminService } from '../../services/adminService';
 import { paymentService } from '../../services/paymentService';
 import Loader from '../../components/common/Loader';
@@ -186,6 +187,13 @@ const AdminOrderDetail = () => {
         </div>
 
         <div className="flex gap-3 self-start md:self-auto">
+          <Link to={`/invoice/${order.id}`} className="btn-glass !py-3 !px-5 !text-xs">
+            <Printer size={14} />
+            Invoice
+          </Link>
+          {order.isGift && (
+            <Link to={`/invoice/${order.id}?slip=1`} className="btn-glass !py-3 !px-5 !text-xs">Gift slip</Link>
+          )}
           <button
             onClick={() => window.print()}
             className="btn-glass !py-3 !px-5 !text-xs"
@@ -504,6 +512,8 @@ const AdminOrderDetail = () => {
               )}
             </div>
           </div>
+
+          <GiftNote order={order} admin />
 
           {/* Shipping */}
           <div className="glass-panel p-6">

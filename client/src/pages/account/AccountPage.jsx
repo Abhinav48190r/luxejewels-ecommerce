@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import PriceAlerts from '../../components/account/PriceAlerts';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { authService } from '../../services/authService';
@@ -275,6 +276,8 @@ const AccountPage = () => {
                 </div>
               )}
             </div>
+
+            <div className="mt-8"><PriceAlerts /></div>
           </div>
         </div>
       </div>
