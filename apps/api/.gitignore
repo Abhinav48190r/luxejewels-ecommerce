@@ -17,3 +17,6 @@ prisma/*.db-journal
 
 coverage/
 .DS_Store
+
+# Prisma migrations are source code, not dumps
+!prisma/migrations/**/migration.sql
