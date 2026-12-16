@@ -24,7 +24,8 @@
     "db:generate": "npm run generate -w @luxe/api",
     "db:migrate:deploy": "npm run migrate:deploy -w @luxe/api",
     "db:seed": "npm run seed -w @luxe/api",
-    "db:seed:demo": "npm run seed:demo -w @luxe/api"
+    "db:seed:demo": "npm run seed:demo -w @luxe/api",
+    "docs:openapi": "npm run docs:openapi -w @luxe/api"
   },
   "license": "UNLICENSED",
   "devDependencies": {

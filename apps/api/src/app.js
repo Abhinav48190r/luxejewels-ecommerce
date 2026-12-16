@@ -8,6 +8,8 @@ import env from "./config/env.ts";
 import { httpLogger } from "./lib/logger.ts";
 import openApiSchema from "./config/openApiSchema.js";
 import healthRoutes from "./routes/healthRoutes.ts";
+import { buildOpenApi } from "./docs/openapi.ts";
+import { requireAuth, requireAdmin } from "./middleware/authMiddleware.js";
 
 import authRoutes from "./routes/authRoutes.js";
 import productRoutes from "./routes/productRoutes.js";
@@ -171,6 +173,17 @@ app.use("/api/payments", paymentRoutes);
 app.use("/api/ai/tools", aiToolRoutes);
 app.use("/api/webhooks/tawk", tawkWebhookRoutes);
 app.use("/api/admin/chat", adminChatRoutes);
+
+// OpenAPI document generated from the routes above (open in development, admins only in production)
+let openApiDoc = null;
+app.get(
+  "/api/docs/openapi.json",
+  ...(env.isProduction ? [requireAuth, requireAdmin] : []),
+  (req, res) => {
+    openApiDoc ??= buildOpenApi(app);
+    res.json(openApiDoc);
+  },
+);
 
 app.use(notFound);
 app.use(errorHandler);

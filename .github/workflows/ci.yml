@@ -29,6 +29,14 @@ jobs:
       - run: npm run lint
       - run: npm test
       - run: npm run build
+      - name: OpenAPI document is up to date
+        env:
+          # only to satisfy config validation; the generator never connects
+          DATABASE_URL: postgresql://unused:unused@localhost:5432/unused
+          JWT_SECRET: openapi-generation-only
+        run: |
+          npm run docs:openapi
+          git diff --exit-code docs/openapi.json || (echo "::error::docs/openapi.json is stale: run npm run docs:openapi and commit it" && exit 1)
       - run: npm audit --audit-level=high
 
   api:

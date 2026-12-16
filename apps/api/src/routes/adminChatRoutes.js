@@ -1,7 +1,12 @@
 import { Router } from "express";
 import prisma from "../config/database.js";
+import { requireAuth, requireAdmin } from "../middleware/authMiddleware.js";
 
 const router = Router();
+
+// Chat history holds visitor names and emails: admins only, checked here rather than
+// relying on the /api/admin router that happens to be mounted first.
+router.use(requireAuth, requireAdmin);
 
 // ============================================
 // LIST SESSIONS
