@@ -73,7 +73,7 @@ jobs:
       - name: Create schema and demo data
         working-directory: apps/api
         run: |
-          npx prisma db push --skip-generate
+          npx prisma migrate deploy
           node prisma/seed.js
           node scripts/seedCatalog.js --reset
           node scripts/seedDemoUsers.js

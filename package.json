@@ -40,7 +40,7 @@
   },
   "overrides": {
     "multer-storage-cloudinary": {
-      "cloudinary": "$cloudinary"
+      "cloudinary": "^2.11.0"
     },
     "qs": "^6.17.1",
     "minimatch": "^11.0.10"

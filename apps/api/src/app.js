@@ -6,8 +6,8 @@ import compression from "compression";
 import rateLimit from "express-rate-limit";
 
 import env from "./config/env.ts";
-import { cache } from "./utils/cache.js";
 import openApiSchema from "./config/openApiSchema.js";
+import healthRoutes from "./routes/healthRoutes.ts";
 
 import authRoutes from "./routes/authRoutes.js";
 import productRoutes from "./routes/productRoutes.js";
@@ -100,17 +100,7 @@ const limiter = rateLimit({
 app.use("/api", limiter);
 app.use("/api", activityLogger); // admin changes → activity log
 
-app.get("/health", (req, res) => {
-  res.json({
-    status: "OK",
-    env: env.nodeEnv,
-    timestamp: new Date().toISOString(),
-    uptime: Math.round(process.uptime()),
-    ...(env.isDevelopment && {
-      cache: { entries: cache.size() },
-    }),
-  });
-});
+app.use(healthRoutes); // GET /health and GET /ready
 
 app.get("/", (req, res) => {
   res.json({

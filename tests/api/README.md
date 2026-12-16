@@ -13,7 +13,7 @@ They create users, orders and other records, so **run them against a test databa
 ```bash
 # 1. a fresh database (any PostgreSQL)
 cd apps/api
-DATABASE_URL=postgresql://user:pass@localhost:5432/luxe_test npx prisma db push
+DATABASE_URL=postgresql://user:pass@localhost:5432/luxe_test npx prisma migrate deploy
 DATABASE_URL=... node prisma/seed.js
 DATABASE_URL=... node scripts/seedCatalog.js --reset
 DATABASE_URL=... node scripts/seedDemoUsers.js
