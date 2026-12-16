@@ -1,5 +1,8 @@
 
 import env from "../config/env.ts";
+import { logger } from "../lib/logger.ts";
+import { isAppError } from "../lib/errors.ts";
+
 export const notFound = (req, res, _next) => {
   res.status(404).json({
     success: false,
@@ -35,7 +38,17 @@ const showDebug =
   env.debugErrors;
 
 export const errorHandler = (err, req, res, _next) => {
-  console.error("❌ Error:", err.message);
+  // Expected failures (AppError) carry their own status and code
+  if (isAppError(err)) {
+    (req.log || logger).debug({ code: err.code, status: err.statusCode }, err.message);
+    return res.status(err.statusCode).json({
+      success: false,
+      code: err.code,
+      message: err.statusCode >= 500 && !showDebug ? "Internal server error" : err.message,
+      ...(err.details && { errors: err.details }),
+      ...(showDebug && { stack: err.stack }),
+    });
+  }
 
   let statusCode = err.statusCode || err.status || 500;
   let message = err.message || "Internal server error";
@@ -103,6 +116,10 @@ export const errorHandler = (err, req, res, _next) => {
     statusCode = 500;
     message = "Internal server error";
   }
+
+  // Unexpected failures are logged with the stack; client mistakes stay quiet
+  if (statusCode >= 500) (req.log || logger).error({ err }, `Unhandled error: ${err.message}`);
+  else (req.log || logger).debug({ status: statusCode }, message);
 
   if (statusCode >= 500 && !showDebug) {
     message = "Internal server error";

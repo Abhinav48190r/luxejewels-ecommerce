@@ -1,11 +1,11 @@
 import express from "express";
 import cors from "cors";
 import helmet from "helmet";
-import morgan from "morgan";
 import compression from "compression";
 import rateLimit from "express-rate-limit";
 
 import env from "./config/env.ts";
+import { httpLogger } from "./lib/logger.ts";
 import openApiSchema from "./config/openApiSchema.js";
 import healthRoutes from "./routes/healthRoutes.ts";
 
@@ -76,11 +76,7 @@ app.use(express.urlencoded({ extended: true, limit: "10mb" }));
 // Strip script tags / inline handlers / javascript: URLs from user text
 app.use(sanitizeInput);
 
-if (env.isDevelopment) {
-  app.use(morgan("dev"));
-} else {
-  app.use(morgan("combined"));
-}
+app.use(httpLogger); // one structured line per request, X-Request-Id on every response
 
 const limiter = rateLimit({
   windowMs: 15 * 60 * 1000,

@@ -1,5 +1,6 @@
 import app from "./app.js";
 import env from "./config/env.ts";
+import { logger } from "./lib/logger.ts";
 import prisma from "./config/database.js";
 import { getEngine } from "./pricing/masterStore.js";
 import productService from "./services/productService.js";
@@ -10,19 +11,19 @@ import collectionService from "./services/collectionService.js";
 const PORT = env.port;
 
 const server = app.listen(PORT, "0.0.0.0", () => {
-  console.log(`🚀 Server running on port ${PORT} (${env.nodeEnv})`);
+  logger.info({ port: PORT }, `API listening on port ${PORT} (${env.nodeEnv})`);
   warmUp();
   // price alerts also follow product edits, so check them on a timer too
   setInterval(() => {
-    import("./services/priceAlertService.js").then((m) => m.default.checkAll()).catch((e) => console.warn("price alerts:", e.message));
+    import("./services/priceAlertService.js").then((m) => m.default.checkAll()).catch((e) => logger.warn({ err: e }, "price alert check failed"));
   }, 30 * 60 * 1000).unref();
   // daily metal-rate fetch when the Master Panel says "Rate API" (checked every 10 min)
   setInterval(() => {
-    import("./pricing/rateFeed.js").then((m) => m.maybeRunDaily()).catch((e) => console.warn("rate feed:", e.message));
+    import("./pricing/rateFeed.js").then((m) => m.maybeRunDaily()).catch((e) => logger.warn({ err: e }, "rate feed failed"));
   }, 10 * 60 * 1000).unref();
   // reminders for bags left untouched (hourly)
   setInterval(() => {
-    import("./services/bagReminderService.js").then((m) => m.default.autoRun()).catch((e) => console.warn("bag reminders:", e.message));
+    import("./services/bagReminderService.js").then((m) => m.default.autoRun()).catch((e) => logger.warn({ err: e }, "bag reminders failed"));
   }, 60 * 60 * 1000).unref();
 });
 
@@ -41,25 +42,25 @@ async function warmUp() {
       categoryService.getAllCategories(),
       collectionService.getAllCollections(),
     ]);
-    console.log(`🔥 Caches warmed in ${Date.now() - t0} ms`);
+    logger.info({ ms: Date.now() - t0 }, "caches warmed");
   } catch (e) {
-    console.warn("Cache warm-up skipped:", e.message);
+    logger.warn({ err: e }, "cache warm-up skipped");
   }
 }
 
 // Graceful shutdown
 const shutdown = async (signal) => {
-  console.log(`\n${signal} received — shutting down gracefully`);
+  logger.info({ signal }, "shutting down");
 
   server.close(async () => {
     await prisma.$disconnect();
-    console.log("✅ HTTP server closed, DB disconnected");
+    logger.info("HTTP server closed, database disconnected");
     process.exit(0);
   });
 
   // Force exit after 10s
   setTimeout(() => {
-    console.error("⚠️  Forced shutdown after timeout");
+    logger.error("forced shutdown after 10 s timeout");
     process.exit(1);
   }, 10000);
 };
@@ -68,6 +69,11 @@ process.on("SIGTERM", () => shutdown("SIGTERM"));
 process.on("SIGINT", () => shutdown("SIGINT"));
 
 process.on("unhandledRejection", (err) => {
-  console.error("Unhandled Rejection:", err);
+  logger.fatal({ err }, "unhandled promise rejection");
   shutdown("unhandledRejection");
+});
+
+process.on("uncaughtException", (err) => {
+  logger.fatal({ err }, "uncaught exception");
+  shutdown("uncaughtException");
 });
