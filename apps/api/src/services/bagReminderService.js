@@ -6,7 +6,7 @@
 // Prices in the email come from the live cart (pricing engine), never stored values.
 // ============================================================
 import crypto from "crypto";
-import prisma from "../config/database.js";
+import { bagReminderRepository as repo } from "../repositories/bagReminderRepository.ts";
 import cartService from "./cartService.js";
 import settingsService from "./settingsService.js";
 import { sendMail, layout, escapeHtml } from "../utils/mailer.js";
@@ -20,14 +20,14 @@ const siteUrl = () => env.siteUrl;
 export const stopToken = (userId) => crypto.createHmac("sha256", env.jwt.secret).update(`bag-reminders:${userId}`).digest("hex").slice(0, 32);
 
 async function idleBags(minIdleHours) {
-  const groups = await prisma.cartItem.groupBy({ by: ["userId"], _max: { updatedAt: true }, _sum: { quantity: true } });
+  const groups = await repo.bagActivity();
   const cutoff = Date.now() - minIdleHours * HOUR;
   const idle = groups.filter((g) => g._max.updatedAt && g._max.updatedAt.getTime() <= cutoff);
   if (!idle.length) return [];
   const ids = idle.map((g) => g.userId);
   const [users, reminders] = await Promise.all([
-    prisma.user.findMany({ where: { id: { in: ids }, role: "CUSTOMER" }, select: { id: true, name: true, email: true, isActive: true, bagRemindersOff: true } }),
-    prisma.cartReminder.findMany({ where: { userId: { in: ids } }, orderBy: { sentAt: "desc" } }),
+    repo.customers(ids),
+    repo.remindersFor(ids),
   ]);
   const lastBy = {};
   for (const r of reminders) if (!lastBy[r.userId]) lastBy[r.userId] = r;
@@ -98,7 +98,7 @@ class BagReminderService {
       kind: "abandoned-cart",
     });
     if (r.status !== "sent") throw httpErr("The email could not be sent", 502);
-    await prisma.cartReminder.create({ data: { userId, itemCount: cart.itemCount, value: cart.totals.finalTotal, auto } });
+    await repo.recordReminder({ userId, itemCount: cart.itemCount, value: cart.totals.finalTotal, auto });
     return { sentTo: bag.user.email, value: cart.totals.finalTotal };
   }
 
@@ -117,7 +117,7 @@ class BagReminderService {
     const good = typeof token === "string" && token.length === 32 && typeof userId === "string" &&
       crypto.timingSafeEqual(Buffer.from(token), Buffer.from(stopToken(userId)));
     if (!good) throw httpErr("This link is not valid");
-    await prisma.user.update({ where: { id: userId }, data: { bagRemindersOff: true } }).catch(() => { throw httpErr("This link is not valid"); });
+    await repo.turnOff(userId).catch(() => { throw httpErr("This link is not valid"); });
   }
 }
 

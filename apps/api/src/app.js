@@ -35,6 +35,7 @@ import tawkWebhookRoutes from "./routes/tawkWebhookRoutes.js";
 import adminChatRoutes from "./routes/adminChatRoutes.js";
 import sanitizeInput from "./middleware/sanitize.js";
 import { errorHandler, notFound } from "./middleware/errorMiddleware.js";
+import { seoRepository } from "./repositories/seoRepository.ts";
 
 const app = express();
 
@@ -128,14 +129,8 @@ app.use("/api/price-alerts", priceAlertRoutes);
 // sitemap for search engines (the storefront serves it at /sitemap.xml)
 app.get("/api/seo/sitemap.xml", async (req, res, next) => {
   try {
-    const { default: prisma } = await import("./config/database.js");
     const site = env.siteUrl;
-    const [products, kits, categories, collections] = await Promise.all([
-      prisma.product.findMany({ where: { isActive: true }, select: { slug: true, updatedAt: true } }),
-      prisma.productKit.findMany({ where: { isActive: true }, select: { slug: true, updatedAt: true } }),
-      prisma.category.findMany({ where: { isActive: true }, select: { slug: true, updatedAt: true } }),
-      prisma.collection.findMany({ where: { isActive: true }, select: { slug: true, updatedAt: true } }),
-    ]);
+    const { products, kits, categories, collections } = await seoRepository.sitemapEntries();
     const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
     const url = (p, d, pr) => `<url><loc>${esc(site + p)}</loc>${d ? `<lastmod>${new Date(d).toISOString().slice(0, 10)}</lastmod>` : ""}<priority>${pr}</priority></url>`;
     const urls = [

@@ -11,17 +11,6 @@ const PRISMA_RULE = {
   paths: [{ name: "@prisma/client", message: "Use a repository in src/repositories instead of Prisma directly." }],
   patterns: [{ group: ["**/config/database*", "**/config/prisma*"], message: "Use a repository in src/repositories instead of Prisma directly." }],
 };
-// Files that still import Prisma directly (shrinks as M1 moves queries into repositories).
-const LEGACY_PRISMA = [
-  "apps/api/src/controllers/tawkWebhookController.js",
-  "apps/api/src/routes/adminChatRoutes.js",
-  "apps/api/src/server.js",
-  "apps/api/src/services/activityService.js",
-  "apps/api/src/services/aiToolService.js",
-  "apps/api/src/services/bagReminderService.js",
-  "apps/api/src/services/priceAlertService.js",
-  "apps/api/src/utils/mailer.js",
-];
 
 export default defineConfig([
   globalIgnores(["**/dist/**", "**/node_modules/**", "**/coverage/**", "apps/web/public/sw.js"]),
@@ -70,20 +59,17 @@ export default defineConfig([
     languageOptions: { globals: globals.node },
   },
 
-  // Layering rule (FR-P03): only repositories talk to Prisma. An error for new code.
-  // LEGACY_PRISMA lists files written before the split; remove a file from it when its
-  // queries move to src/repositories. The list must only shrink.
+  // Layering rule (FR-P03): only repositories (and config) talk to Prisma. An error everywhere.
   {
     files: ["apps/api/src/**/*.{js,ts}"],
-    ignores: ["apps/api/src/repositories/**", "apps/api/src/config/**", ...LEGACY_PRISMA],
+    ignores: ["apps/api/src/repositories/**", "apps/api/src/config/**"],
     rules: {
       "no-restricted-imports": ["error", PRISMA_RULE],
-    },
-  },
-  {
-    files: LEGACY_PRISMA,
-    rules: {
-      "no-restricted-imports": ["warn", PRISMA_RULE],
+      // the same for import("…/config/database.js") at run time
+      "no-restricted-syntax": [
+        "error",
+        { selector: "ImportExpression[source.value=/config\\/(database|prisma)/]", message: "Use a repository in src/repositories instead of Prisma directly." },
+      ],
     },
   },
 ]);

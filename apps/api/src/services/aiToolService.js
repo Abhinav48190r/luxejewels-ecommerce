@@ -1,4 +1,4 @@
-import prisma from "../config/database.js";
+import { aiToolRepository as repo } from "../repositories/aiToolRepository.ts";
 
 class AiToolService {
   // ============================================
@@ -9,50 +9,7 @@ class AiToolService {
       throw new Error("Search query must be at least 2 characters");
     }
 
-    const term = query.trim();
-    const where = {
-      isActive: true,
-      OR: [
-        { name: { contains: term, mode: "insensitive" } },
-        { brand: { contains: term, mode: "insensitive" } },
-        { shortDescription: { contains: term, mode: "insensitive" } },
-        { metalType: { contains: term, mode: "insensitive" } },
-        { stoneType: { contains: term, mode: "insensitive" } },
-      ],
-    };
-
-    if (category) {
-      where.category = { slug: category };
-    }
-
-    if (minPrice || maxPrice) {
-      where.basePrice = {};
-      if (minPrice) where.basePrice.gte = parseFloat(minPrice);
-      if (maxPrice) where.basePrice.lte = parseFloat(maxPrice);
-    }
-
-    const products = await prisma.product.findMany({
-      where,
-      take: Math.min(parseInt(limit) || 5, 10),
-      orderBy: { createdAt: "desc" },
-      select: {
-        id: true,
-        name: true,
-        slug: true,
-        shortDescription: true,
-        basePrice: true,
-        compareAtPrice: true,
-        discount: true,
-        metalType: true,
-        stoneType: true,
-        category: { select: { name: true, slug: true } },
-        images: {
-          where: { isPrimary: true },
-          take: 1,
-          select: { url: true },
-        },
-      },
-    });
+    const products = await repo.search({ search: query.trim(), category, minPrice, maxPrice }, Math.min(parseInt(limit) || 5, 10));
 
     return {
       count: products.length,
@@ -76,35 +33,7 @@ class AiToolService {
   // PRODUCT RECOMMENDATION
   // ============================================
   async recommendProducts({ category, minPrice, maxPrice, limit = 5 }) {
-    const where = { isActive: true };
-
-    if (category) where.category = { slug: category };
-    if (minPrice || maxPrice) {
-      where.basePrice = {};
-      if (minPrice) where.basePrice.gte = parseFloat(minPrice);
-      if (maxPrice) where.basePrice.lte = parseFloat(maxPrice);
-    }
-
-    const products = await prisma.product.findMany({
-      where,
-      take: Math.min(parseInt(limit) || 5, 10),
-      orderBy: [
-        { isBestSeller: "desc" },
-        { isFeatured: "desc" },
-        { createdAt: "desc" },
-      ],
-      select: {
-        id: true,
-        name: true,
-        slug: true,
-        basePrice: true,
-        shortDescription: true,
-        category: { select: { name: true, slug: true } },
-        images: { where: { isPrimary: true }, take: 1, select: { url: true } },
-        reviews: { select: { rating: true } },
-        _count: { select: { reviews: true } },
-      },
-    });
+    const products = await repo.recommend({ category, minPrice, maxPrice }, Math.min(parseInt(limit) || 5, 10));
 
     return {
       count: products.length,
@@ -140,28 +69,7 @@ class AiToolService {
       throw new Error("Both order number and email are required for security");
     }
 
-    const order = await prisma.order.findFirst({
-      where: {
-        orderNumber: orderNumber.trim(),
-        user: { email: email.trim().toLowerCase() },
-      },
-      include: {
-        orderItems: {
-          select: {
-            productName: true,
-            variantSku: true,
-            quantity: true,
-            price: true,
-            total: true,
-          },
-        },
-        shippingInfo: true,
-        statusHistory: {
-          orderBy: { createdAt: "desc" },
-          take: 5,
-        },
-      },
-    });
+    const order = await repo.orderByNumberAndEmail(orderNumber.trim(), email.trim().toLowerCase());
 
     if (!order) {
       return {
@@ -216,20 +124,7 @@ class AiToolService {
       throw new Error("Tracking number is required");
     }
 
-    const info = await prisma.shippingInfo.findFirst({
-      where: { trackingNumber: trackingNumber.trim() },
-      include: {
-        order: {
-          select: {
-            orderNumber: true,
-            status: true,
-            estimatedDelivery: true,
-            shippedAt: true,
-            deliveredAt: true,
-          },
-        },
-      },
-    });
+    const info = await repo.shipmentByTracking(trackingNumber.trim());
 
     if (!info) {
       return {
@@ -267,10 +162,7 @@ class AiToolService {
       throw new Error("Quantity must be a whole number between 1 and 100");
     }
 
-    const user = await prisma.user.findUnique({
-      where: { email: email.toLowerCase() },
-      select: { id: true, isActive: true },
-    });
+    const user = await repo.accountByEmail(email.toLowerCase());
 
     if (!user || !user.isActive) {
       return {
@@ -280,44 +172,22 @@ class AiToolService {
       };
     }
 
-    const product = await prisma.product.findFirst({
-      where: { id: productId, isActive: true },
-      select: { id: true, name: true },
-    });
+    const product = await repo.activeProduct(productId);
     if (!product) throw new Error("Product not found or unavailable");
 
     if (variantId) {
-      const variant = await prisma.productVariant.findFirst({
-        where: { id: variantId, productId, isActive: true },
-      });
-      if (!variant) throw new Error("That variant is not available");
+      if (!(await repo.activeVariantExists(productId, variantId))) throw new Error("That variant is not available");
     }
 
-    const existing = await prisma.cartItem.findFirst({
-      where: {
-        userId: user.id,
-        productId,
-        variantId: variantId || null,
-      },
-    });
+    const existing = await repo.bagLine(user.id, productId, variantId || null);
 
     if (existing) {
-      await prisma.cartItem.update({
-        where: { id: existing.id },
-        data: { quantity: Math.min(existing.quantity + qty, 100) },
-      });
+      await repo.setBagQuantity(existing.id, Math.min(existing.quantity + qty, 100));
     } else {
-      await prisma.cartItem.create({
-        data: {
-          userId: user.id,
-          productId,
-          variantId: variantId || null,
-          quantity: qty,
-        },
-      });
+      await repo.addBagLine(user.id, productId, variantId || null, qty);
     }
 
-    const count = await prisma.cartItem.count({ where: { userId: user.id } });
+    const count = await repo.bagLineCount(user.id);
 
     return {
       success: true,
@@ -332,9 +202,7 @@ class AiToolService {
   async validateCoupon({ code, subtotal }) {
     if (!code) throw new Error("Coupon code is required");
 
-    const coupon = await prisma.coupon.findUnique({
-      where: { code: code.trim().toUpperCase() },
-    });
+    const coupon = await repo.couponByCode(code.trim().toUpperCase());
 
     if (!coupon || !coupon.isActive) {
       return { valid: false, message: "Invalid or inactive coupon code." };

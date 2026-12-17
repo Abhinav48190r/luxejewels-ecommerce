@@ -7,7 +7,7 @@
 // ============================================================
 import nodemailer from "nodemailer";
 import env from "../config/env.ts";
-import prisma from "../config/database.js";
+import { emailLogRepository } from "../repositories/emailLogRepository.ts";
 
 let transportPromise = null;
 let usingTestInbox = false;
@@ -66,7 +66,7 @@ export async function sendMail({ to, subject, html, text, kind = "other", redact
     // secrets (e.g. a reset code) are masked in the stored copy
     const mask = (s) => redact.reduce((acc, r) => (r ? acc.split(r).join("••••••") : acc), s);
     // ...and their test-inbox link isn't kept either (it would show the secret)
-    await prisma.emailLog.create({ data: { to, subject: mask(subject), kind, html: mask(html), previewUrl: redact.length ? null : previewUrl, status, error } });
+    await emailLogRepository.record({ to, subject: mask(subject), kind, html: mask(html), previewUrl: redact.length ? null : previewUrl, status, error });
   } catch (e) {
     console.warn("EmailLog write failed:", e.message);
   }

@@ -1,5 +1,5 @@
 import { Router } from "express";
-import prisma from "../config/database.js";
+import { chatRepository as repo } from "../repositories/chatRepository.ts";
 import { requireAuth, requireAdmin } from "../middleware/authMiddleware.js";
 
 const router = Router();
@@ -16,27 +16,7 @@ router.get("/sessions", async (req, res, next) => {
     const { page = 1, limit = 20, search } = req.query;
     const skip = (parseInt(page) - 1) * parseInt(limit);
 
-    const where = {};
-    if (search) {
-      where.OR = [
-        { visitorName: { contains: search, mode: "insensitive" } },
-        { visitorEmail: { contains: search, mode: "insensitive" } },
-      ];
-    }
-
-    const [sessions, total] = await Promise.all([
-      prisma.chatSession.findMany({
-        where,
-        orderBy: { createdAt: "desc" },
-        skip,
-        take: parseInt(limit),
-        include: {
-          user: { select: { id: true, name: true, email: true } },
-          _count: { select: { messages: true } },
-        },
-      }),
-      prisma.chatSession.count({ where }),
-    ]);
+    const [sessions, total] = await repo.page(search || undefined, skip, parseInt(limit));
 
     res.json({
       success: true,
@@ -58,13 +38,7 @@ router.get("/sessions", async (req, res, next) => {
 // ============================================
 router.get("/sessions/:id", async (req, res, next) => {
   try {
-    const session = await prisma.chatSession.findUnique({
-      where: { id: req.params.id },
-      include: {
-        user: { select: { id: true, name: true, email: true } },
-        messages: { orderBy: { sentAt: "asc" } },
-      },
-    });
+    const session = await repo.find(req.params.id);
 
     if (!session) {
       return res
@@ -83,15 +57,7 @@ router.get("/sessions/:id", async (req, res, next) => {
 // ============================================
 router.get("/stats", async (req, res, next) => {
   try {
-    const [totalSessions, totalMessages, last7dSessions] = await Promise.all([
-      prisma.chatSession.count(),
-      prisma.chatMessage.count(),
-      prisma.chatSession.count({
-        where: {
-          createdAt: { gte: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000) },
-        },
-      }),
-    ]);
+    const [totalSessions, totalMessages, last7dSessions] = await repo.stats(new Date(Date.now() - 7 * 24 * 60 * 60 * 1000));
 
     res.json({
       success: true,

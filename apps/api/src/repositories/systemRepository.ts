@@ -15,3 +15,6 @@ export async function pingDatabase(timeoutMs = 2000): Promise<number> {
     clearTimeout(timer);
   }
 }
+
+/** Closes the database pool (graceful shutdown). */
+export const disconnectDatabase = () => prisma.$disconnect();

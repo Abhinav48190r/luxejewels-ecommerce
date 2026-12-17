@@ -3,7 +3,7 @@
 // Prices always come from the pricing engine — never from the client.
 // ============================================================
 import crypto from "crypto";
-import prisma from "../config/database.js";
+import { priceAlertRepository as repo } from "../repositories/priceAlertRepository.ts";
 import { getEngine, loadMaster } from "../pricing/masterStore.js";
 import { publicQuote } from "@luxe/shared/pricing/engine";
 import { sendMail, layout, escapeHtml } from "../utils/mailer.js";
@@ -27,7 +27,7 @@ async function priceOf(product, selection) {
 
 class PriceAlertService {
   async create({ productId, targetPrice, selection, email, user }) {
-    const product = await prisma.product.findFirst({ where: { id: productId, isActive: true }, select: { id: true, name: true, pricingSpec: true } });
+    const product = await repo.activeProduct(productId);
     if (!product) throw httpErr("Product not found", 404);
     const now = await priceOf(product, selection);
     if (!now) throw httpErr("This piece isn't priced live, so we can't watch its price");
@@ -38,27 +38,20 @@ class PriceAlertService {
     const to = (user?.email || email || "").toLowerCase().trim();
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(to)) throw httpErr("Enter a valid email address");
 
-    const active = await prisma.priceAlert.count({ where: { email: to, notifiedAt: null, cancelledAt: null } });
+    const active = await repo.openCountFor(to);
     if (active >= MAX_ACTIVE_PER_EMAIL) throw httpErr(`You can watch up to ${MAX_ACTIVE_PER_EMAIL} prices at a time`);
     // one active alert per product + email: update it instead of stacking
-    const existing = await prisma.priceAlert.findFirst({ where: { email: to, productId, notifiedAt: null, cancelledAt: null } });
+    const existing = await repo.openFor(to, productId);
     const data = { targetPrice: target, priceAtCreate: now, selection: selection || null, userId: user?.id || null };
     const alert = existing
-      ? await prisma.priceAlert.update({ where: { id: existing.id }, data })
-      : await prisma.priceAlert.create({ data: { ...data, email: to, productId } });
+      ? await repo.update(existing.id, data)
+      : await repo.create({ ...data, email: to, productId });
     return { id: alert.id, targetPrice: target, currentPrice: now, product: product.name };
   }
 
   async listMine(user) {
-    const rows = await prisma.priceAlert.findMany({
-      where: { OR: [{ userId: user.id }, { email: user.email }], cancelledAt: null },
-      orderBy: { createdAt: "desc" },
-      take: 50,
-    });
-    const products = await prisma.product.findMany({
-      where: { id: { in: [...new Set(rows.map((r) => r.productId))] } },
-      select: { id: true, name: true, slug: true, isActive: true, pricingSpec: true, images: { where: { isPrimary: true }, take: 1, select: { url: true } } },
-    });
+    const rows = await repo.listMine(user.id, user.email);
+    const products = await repo.productsForList([...new Set(rows.map((r) => r.productId))]);
     const byId = Object.fromEntries(products.map((p) => [p.id, p]));
     return Promise.all(rows.map(async (r) => {
       const p = byId[r.productId];
@@ -72,9 +65,9 @@ class PriceAlertService {
   }
 
   async cancel(id, user) {
-    const r = await prisma.priceAlert.findUnique({ where: { id } });
+    const r = await repo.find(id);
     if (!r || (r.userId !== user.id && r.email !== user.email)) throw httpErr("Alert not found", 404);
-    await prisma.priceAlert.update({ where: { id }, data: { cancelledAt: new Date() } });
+    await repo.cancel(id);
   }
 
   // from the link in the email (no sign-in needed)
@@ -82,19 +75,16 @@ class PriceAlertService {
     const good = typeof token === "string" && token.length === 32 &&
       crypto.timingSafeEqual(Buffer.from(token), Buffer.from(cancelToken(id)));
     if (!good) throw httpErr("This link is not valid", 400);
-    const r = await prisma.priceAlert.findUnique({ where: { id } });
+    const r = await repo.find(id);
     if (!r) throw httpErr("Alert not found", 404);
-    if (!r.cancelledAt) await prisma.priceAlert.update({ where: { id }, data: { cancelledAt: new Date() } });
+    if (!r.cancelledAt) await repo.cancel(id);
   }
 
   // Run after rate changes and on a timer. Sends one mail per alert, then marks it done.
   async checkAll() {
-    const alerts = await prisma.priceAlert.findMany({ where: { notifiedAt: null, cancelledAt: null }, take: 500 });
+    const alerts = await repo.waiting(500);
     if (!alerts.length) return { checked: 0, sent: 0 };
-    const products = await prisma.product.findMany({
-      where: { id: { in: [...new Set(alerts.map((a) => a.productId))] }, isActive: true },
-      select: { id: true, name: true, slug: true, pricingSpec: true, images: { where: { isPrimary: true }, take: 1, select: { url: true } } },
-    });
+    const products = await repo.liveProductsForCheck([...new Set(alerts.map((a) => a.productId))]);
     const byId = Object.fromEntries(products.map((p) => [p.id, p]));
     const { store } = await settingsService.get();
     let sent = 0;
@@ -104,8 +94,7 @@ class PriceAlertService {
       const now = await priceOf(p, a.selection);
       if (!now || now > Number(a.targetPrice)) continue;
       // claim it first so two servers never mail twice
-      const claimed = await prisma.priceAlert.updateMany({ where: { id: a.id, notifiedAt: null }, data: { notifiedAt: new Date(), notifiedPrice: now } });
-      if (!claimed.count) continue;
+      if (!(await repo.claim(a.id, now))) continue;
       const link = `${siteUrl()}/products/${encodeURIComponent(p.slug)}`;
       const stop = `${siteUrl()}/price-alerts/cancel?id=${a.id}&t=${cancelToken(a.id)}`;
       const body = `<p style="margin:0 0 16px"><b>${escapeHtml(p.name)}</b> is now <b>₹${now.toLocaleString("en-IN")}</b> — at or below the ₹${Number(a.targetPrice).toLocaleString("en-IN")} you asked for (it was ₹${Number(a.priceAtCreate).toLocaleString("en-IN")}).</p>
@@ -132,7 +121,7 @@ ${p.images[0]?.url ? `<p style="margin:0 0 16px"><img src="${escapeHtml(p.images
     const m = M.metals.find((x) => x.id === metalId && !x.paused);
     if (!m) throw httpErr("Metal not found", 404);
     const span = Math.min(180, Math.max(7, Number(days) || 30));
-    const logs = await prisma.pricingRateLog.findMany({ where: { metal: m.name }, orderBy: { createdAt: "asc" } });
+    const logs = await repo.rateLogFor(m.name);
     const DAY = 86400000;
     const today = new Date(); today.setHours(23, 59, 59, 999);
     const points = [];

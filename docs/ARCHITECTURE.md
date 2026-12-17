@@ -27,7 +27,7 @@ request → routes → controllers → services → repositories → Prisma → 
 | Repositories | `src/repositories` | All database access | Contain business rules |
 | Pricing | `packages/shared/src/pricing` (engine) + `src/pricing` (master store, rate feed, reprice) | The engine turns a master + spec + selection into a price with no I/O; `src/pricing` loads the master and saves results | Put DB or network calls in the engine |
 
-ESLint warns when a file outside `src/repositories` (and `src/config`) imports Prisma. That warning becomes an error once the existing services are split (milestone M1).
+ESLint fails the build when a file outside `src/repositories` (and `src/config`) imports Prisma, statically or with `import()`. Every service, controller, route and job goes through a repository.
 
 ## Configuration
 

@@ -1,7 +1,7 @@
 import app from "./app.js";
 import env from "./config/env.ts";
 import { logger } from "./lib/logger.ts";
-import prisma from "./config/database.js";
+import { disconnectDatabase } from "./repositories/systemRepository.ts";
 import { getEngine } from "./pricing/masterStore.js";
 import productService from "./services/productService.js";
 import kitService from "./services/kitService.js";
@@ -53,7 +53,7 @@ const shutdown = async (signal) => {
   logger.info({ signal }, "shutting down");
 
   server.close(async () => {
-    await prisma.$disconnect();
+    await disconnectDatabase();
     logger.info("HTTP server closed, database disconnected");
     process.exit(0);
   });
