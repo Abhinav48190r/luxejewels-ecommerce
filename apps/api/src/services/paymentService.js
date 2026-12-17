@@ -1,6 +1,6 @@
 import Razorpay from "razorpay";
 import crypto from "crypto";
-import prisma from "../config/database.js";
+import { paymentRepository as repo } from "../repositories/paymentRepository.ts";
 import env from "../config/env.ts";
 
 class PaymentService {
@@ -27,7 +27,7 @@ class PaymentService {
 
   async createPayment(orderId) {
     try {
-      const order = await prisma.order.findUnique({ where: { id: orderId } });
+      const order = await repo.order(orderId);
 
       if (!order) throw new Error("Order not found");
       if (order.paymentStatus === "PAID") throw new Error("Order already paid");
@@ -49,22 +49,7 @@ class PaymentService {
         isSimulated = true;
       }
 
-      await prisma.payment.upsert({
-        where: { orderId: order.id },
-        update: {
-          razorpayOrderId,
-          amount: order.total,
-          method: "RAZORPAY",
-          status: "PENDING",
-        },
-        create: {
-          orderId: order.id,
-          amount: order.total,
-          method: "RAZORPAY",
-          status: "PENDING",
-          razorpayOrderId,
-        },
-      });
+      await repo.open(order.id, order.total, razorpayOrderId);
 
       return {
         success: true,
@@ -146,49 +131,17 @@ class PaymentService {
       paymentData;
 
     try {
-      return await prisma.$transaction(async (tx) => {
-        // Only flip an order that is still unpaid and not cancelled;
-        // guards against concurrent/duplicate verifies.
-        const updated = await tx.order.updateMany({
-          where: {
-            id: orderId,
-            paymentStatus: { not: "PAID" },
-            status: { not: "CANCELLED" },
-          },
-          data: { paymentStatus: "PAID", status: "CONFIRMED" },
-        });
-
-        const order = await tx.order.findUnique({ where: { id: orderId } });
-        if (updated.count === 0) {
-          return { success: true, alreadyProcessed: true, order };
-        }
-
-        const payment = await tx.payment.update({
-          where: { orderId },
-          data: {
-            status: "PAID",
-            transactionId: razorpayPaymentId,
-            razorpayPaymentId,
-            razorpayOrderId,
-            razorpaySignature: razorpaySignature || "simulated",
-            paymentDetails: {
-              razorpayOrderId,
-              razorpayPaymentId,
-              paidAt: new Date().toISOString(),
-            },
-          },
-        });
-
-        await tx.orderStatusHistory.create({
-          data: {
-            orderId,
-            status: "CONFIRMED",
-            note: "Payment received via Razorpay",
-          },
-        });
-
-        return { success: true, payment, order };
+      const r = await repo.markPaid(orderId, {
+        status: "PAID",
+        transactionId: razorpayPaymentId,
+        razorpayPaymentId,
+        razorpayOrderId,
+        razorpaySignature: razorpaySignature || "simulated",
+        paymentDetails: { razorpayOrderId, razorpayPaymentId, paidAt: new Date().toISOString() },
       });
+      return r.alreadyProcessed
+        ? { success: true, alreadyProcessed: true, order: r.order }
+        : { success: true, payment: r.payment, order: r.order };
     } catch (error) {
       console.error("Payment verification error:", error);
       throw error;
@@ -197,10 +150,10 @@ class PaymentService {
 
   async refundPayment(orderId, amount = null) {
     try {
-      const order = await prisma.order.findUnique({ where: { id: orderId } });
+      const order = await repo.order(orderId);
       if (!order) throw new Error("Order not found");
 
-      const payment = await prisma.payment.findUnique({ where: { orderId } });
+      const payment = await repo.forOrder(orderId);
       if (!payment || payment.status !== "PAID") {
         throw new Error("Payment not found or not paid");
       }
@@ -227,28 +180,8 @@ class PaymentService {
         refund = { id: `refund_sim_${Date.now()}`, amount: refundAmountPaise };
       }
 
-      const updatedPayment = await prisma.payment.update({
-        where: { orderId },
-        data: {
-          status: "REFUNDED",
-          refundId: refund.id,
-          refundReason: "Customer requested",
-          refundedAt: new Date(),
-        },
-      });
-
-      const updatedOrder = await prisma.order.update({
-        where: { id: orderId },
-        data: { paymentStatus: "REFUNDED", status: "REFUNDED" },
-      });
-
-      await prisma.orderStatusHistory.create({
-        data: {
-          orderId,
-          status: "REFUNDED",
-          note: `Refund of ₹${refundAmount} processed`,
-        },
-      });
+      // payment, order and history are written together
+      const { payment: updatedPayment, order: updatedOrder } = await repo.markRefunded(orderId, refund.id, `Refund of ₹${refundAmount} processed`);
 
       return {
         success: true,
@@ -274,7 +207,7 @@ class PaymentService {
   }
 
   async getPaymentStatus(orderId) {
-    const payment = await prisma.payment.findUnique({ where: { orderId } });
+    const payment = await repo.forOrder(orderId);
     if (!payment) throw new Error("Payment not found");
     return { success: true, payment };
   }

@@ -1,7 +1,7 @@
 // Store settings edited in Admin → Settings and used across the site:
 // contact details (contact page), shipping fee + free-shipping limit (cart/checkout/orders),
 // delivery estimate (order dates) and which payment methods are offered.
-import prisma from "../config/database.js";
+import { settingsRepository as repo } from "../repositories/settingsRepository.ts";
 import { DEFAULT_FEATURES, parseFeatureFlags, isFeatureKey } from "@luxe/shared/features";
 
 export const DEFAULT_SETTINGS = {
@@ -57,8 +57,7 @@ const TTL = 30 * 1000;
 class SettingsService {
   async get() {
     if (cache && Date.now() - cacheAt < TTL) return cache;
-    const row = await prisma.storeSetting.findUnique({ where: { id: "store" } });
-    cache = merge(row?.data);
+    cache = merge(await repo.read());
     cacheAt = Date.now();
     return cache;
   }
@@ -103,11 +102,7 @@ class SettingsService {
     } else {
       throw bad("Unknown settings section");
     }
-    await prisma.storeSetting.upsert({
-      where: { id: "store" },
-      update: { data: next },
-      create: { id: "store", data: next },
-    });
+    await repo.write(next);
     cache = next;
     cacheAt = Date.now();
     return next;

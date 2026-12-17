@@ -1,10 +1,10 @@
 import jwt from "jsonwebtoken";
-import prisma from "../config/database.js";
+import { userRepository } from "../repositories/authRepository.ts";
 import env from "../config/env.ts";
 import { parseCookies, ACCESS_COOKIE, issuedBefore } from "../utils/session.js";
 import { can, MODULES, NO_ACCESS } from "@luxe/shared/permissions";
 import { findAccessRule, levelFor } from "../config/adminAccess.ts";
-import { STAFF_ROLE_SELECT, toStaffAccess } from "../services/staffAccess.ts";
+import { toStaffAccess } from "../services/staffAccess.ts";
 
 // Staff get their role's permissions as req.user.access; customers get none.
 function attachAccess(user) {
@@ -42,18 +42,7 @@ export const requireAuth = async (req, res, next) => {
     const decoded = jwt.verify(token, env.jwt.secret);
 
     // Get user from database
-    const user = await prisma.user.findUnique({
-      where: { id: decoded.userId },
-      select: {
-        id: true,
-        name: true,
-        email: true,
-        role: true,
-        isActive: true,
-        passwordChangedAt: true,
-        staffRole: STAFF_ROLE_SELECT,
-      },
-    });
+    const user = await userRepository.sessionUser(decoded.userId);
 
     if (!user) {
       return res.status(401).json({
@@ -131,18 +120,7 @@ export const optionalAuth = async (req, res, next) => {
     }
     const decoded = jwt.verify(token, env.jwt.secret);
 
-    const user = await prisma.user.findUnique({
-      where: { id: decoded.userId },
-      select: {
-        id: true,
-        name: true,
-        email: true,
-        role: true,
-        isActive: true,
-        passwordChangedAt: true,
-        staffRole: STAFF_ROLE_SELECT,
-      },
-    });
+    const user = await userRepository.sessionUser(decoded.userId);
 
     const revoked = !!user && issuedBefore(decoded, user.passwordChangedAt);
     if (user && user.isActive && !revoked) {

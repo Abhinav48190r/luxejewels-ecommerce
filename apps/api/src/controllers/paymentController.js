@@ -1,5 +1,5 @@
 import paymentService from "../services/paymentService.js";
-import prisma from "../config/database.js";
+import { paymentRepository } from "../repositories/paymentRepository.ts";
 import { sendSuccess, sendError } from "../utils/response.js";
 import { can } from "@luxe/shared/permissions";
 
@@ -12,10 +12,7 @@ class PaymentController {
         return sendError(res, "Order ID is required", [], 400);
       }
 
-      const order = await prisma.order.findUnique({
-        where: { id: orderId },
-        include: { orderItems: true },
-      });
+      const order = await paymentRepository.orderWithItems(orderId);
 
       if (!order) {
         return sendError(res, "Order not found", [], 404);
@@ -55,10 +52,7 @@ class PaymentController {
         return sendError(res, "Order ID and Razorpay order ID are required", [], 400);
       }
 
-      const order = await prisma.order.findUnique({
-        where: { id: orderId },
-        include: { payment: true },
-      });
+      const order = await paymentRepository.orderWithPayment(orderId);
 
       if (!order) {
         return sendError(res, "Order not found", [], 404);
@@ -98,10 +92,7 @@ class PaymentController {
   async getPaymentStatus(req, res, next) {
     try {
       const { orderId } = req.params;
-      const payment = await prisma.payment.findUnique({
-        where: { orderId },
-        include: { order: { select: { userId: true } } },
-      });
+      const payment = await paymentRepository.forOrderWithOwner(orderId);
 
       if (!payment) {
         return sendError(res, "Payment not found", [], 404);
