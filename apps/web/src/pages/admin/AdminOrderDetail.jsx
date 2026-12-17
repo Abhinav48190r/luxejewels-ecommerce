@@ -15,6 +15,7 @@ import toast from 'react-hot-toast';
 import Modal from '../../components/common/Modal';
 import { inr, formatDateTime, ADMIN_ORDER_STATUS, PAYMENT_STATUS, PAYMENT_METHOD, adminOrderBadge, statusBadgeClass } from '../../utils/format';
 import { nextStatuses, canFulfil, adminCanCancel } from '../../utils/orderRules';
+import { useAccess } from '../../hooks/useAccess';
 
 const errMsg = (e, fallback) => e?.response?.data?.message || fallback;
 const COURIERS = ['BlueDart', 'Delhivery', 'DTDC', 'India Post', 'Ecom Express', 'Xpressbees', 'Shiprocket'];
@@ -22,6 +23,9 @@ const COURIERS = ['BlueDart', 'Delhivery', 'DTDC', 'India Post', 'Ecom Express',
 const AdminOrderDetail = () => {
   const { id } = useParams();
   const navigate = useNavigate();
+  const { can } = useAccess();
+  const canEdit = can('orders', 'write');
+  const canRefund = can('refunds', 'write');
   const [order, setOrder] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -148,8 +152,9 @@ const AdminOrderDetail = () => {
       ? JSON.parse(order.shippingAddress)
       : order.shippingAddress;
 
-  const canCancel = adminCanCancel(order);
-  const next = nextStatuses(order);
+  // view-only roles see the order without the buttons that change it
+  const canCancel = canEdit && adminCanCancel(order);
+  const next = canEdit ? nextStatuses(order) : [];
   const badge = adminOrderBadge(order);
   const waitingForPayment = !canFulfil(order) && !['CANCELLED', 'REFUNDED'].includes(order.status);
 
@@ -210,7 +215,7 @@ const AdminOrderDetail = () => {
               Cancel Order
             </button>
           )}
-          {order.status === 'CANCELLED' && order.paymentStatus === 'PAID' && (
+          {canRefund && order.status === 'CANCELLED' && order.paymentStatus === 'PAID' && (
             <button
               onClick={handleRefund}
               disabled={updating}
@@ -245,7 +250,7 @@ const AdminOrderDetail = () => {
             {waitingForPayment && (
               <p className="text-xs text-amber-500">Waiting for the customer's online payment — it can't be fulfilled yet.</p>
             )}
-            {order.paymentMethod === 'COD' && order.paymentStatus !== 'PAID' && !['CANCELLED', 'REFUNDED'].includes(order.status) && (
+            {canEdit && order.paymentMethod === 'COD' && order.paymentStatus !== 'PAID' && !['CANCELLED', 'REFUNDED'].includes(order.status) && (
               <button type="button" onClick={handleMarkPaid} disabled={updating}
                 className="px-4 py-2.5 text-xs uppercase tracking-[0.18em] font-semibold rounded-full border border-jade-500/40 text-jade-400 hover:bg-jade-500/10 disabled:opacity-40">
                 Cash received
@@ -258,7 +263,10 @@ const AdminOrderDetail = () => {
                 {ADMIN_ORDER_STATUS[st]}
               </button>
             ))}
-            {next.length === 0 && !waitingForPayment && (
+            {!canEdit && (
+              <p className="text-xs text-obsidian-400">View only: your role can't change orders.</p>
+            )}
+            {canEdit && next.length === 0 && !waitingForPayment && (
               <p className="text-xs text-obsidian-400">No further steps for this order.</p>
             )}
           </div>

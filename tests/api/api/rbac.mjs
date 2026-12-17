@@ -68,10 +68,12 @@ r = await call("PUT", `/admin/staff/${clerkId}`, { staffRoleId: roleId("owner") 
 ok("non-owner can't promote self", r.s === 403);
 
 // permission changes apply on the next request
-r = await call("PUT", `/admin/roles/${clerkRole}`, { name: `QA Coupon Clerk ${stamp}`, permissions: { reviews: "read" } }, TO);
+r = await call("PUT", `/admin/roles/${clerkRole}`, { name: `QA Coupon Clerk ${stamp}`, permissions: { reviews: "read", catalogue: "read" } }, TO);
 ok("owner changes the role", r.s === 200);
 ok("change applies at once: coupons now 403", (await call("GET", "/admin/coupons", null, TC)).s === 403);
 ok("change applies at once: reviews now 200", (await call("GET", "/admin/reviews", null, TC)).s === 200);
+ok("catalogue staff can read the pricing master (product editor)", (await call("GET", "/pricing/admin/master", null, TC)).s === 200);
+ok("but can't change it", (await call("PUT", "/pricing/admin/master", {}, TC)).s === 403);
 
 // role in use can't be deleted; system roles never
 r = await call("DELETE", `/admin/roles/${clerkRole}`, null, TO);

@@ -35,4 +35,7 @@ test("GET needs read, changes need write, previews stay read", () => {
   assert.equal(levelFor("DELETE", findAccessRule("DELETE", "/api/admin/coupons/1")), "write");
   assert.equal(levelFor("POST", findAccessRule("POST", "/api/pricing/admin/preview")), "read");
   assert.equal(levelFor("POST", findAccessRule("POST", "/api/pricing/admin/rate/approve")), "write");
+  // editors may read the master; only pricing may change it
+  assert.deepEqual(findAccessRule("GET", "/api/pricing/admin/master")?.modules, ["pricing", "catalogue"]);
+  assert.deepEqual(findAccessRule("PUT", "/api/pricing/admin/master")?.modules, ["pricing"]);
 });

@@ -3,6 +3,8 @@ import lazyWithReload from '../utils/lazyWithReload';
 import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { ArrowRight } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import RequireAccess from '../components/admin/RequireAccess';
+import AdminHome from '../components/admin/AdminHome';
 
 import MainLayout from '../layouts/MainLayout';
 import AuthLayout from '../layouts/AuthLayout';
@@ -88,6 +90,7 @@ const AdminCouponForm = lazyWithReload(() => import('../pages/admin/AdminCouponF
 
 const AdminStaff = lazyWithReload(() => import('../pages/admin/AdminStaff'));
 const AdminStaffForm = lazyWithReload(() => import('../pages/admin/AdminStaffForm'));
+const AdminRoles = lazyWithReload(() => import('../pages/admin/AdminRoles'));
 
 // ============================================
 // MASTER PANEL 🆕
@@ -297,7 +300,7 @@ const AppRoutes = () => {
         {/* ADMIN LOGIN (separate from customer login) */}
         {/* printable tax invoice / gift slip — no site chrome */}
         <Route path="/invoice/:id" element={<ProtectedRoute><InvoicePage /></ProtectedRoute>} />
-        <Route path="/report/sales" element={<ProtectedRoute adminOnly><SalesReportPage /></ProtectedRoute>} />
+        <Route path="/report/sales" element={<ProtectedRoute adminOnly><RequireAccess module="reports"><SalesReportPage /></RequireAccess></ProtectedRoute>} />
         <Route path="/admin/login" element={<AdminLoginPage />} />
 
         {/* ADMIN */}
@@ -309,65 +312,60 @@ const AppRoutes = () => {
             </ProtectedRoute>
           }
         >
-          <Route index element={<AdminDashboard />} />
-          <Route path="analytics" element={<AdminAnalytics />} />
+          <Route index element={<AdminHome dashboard={<AdminDashboard />} />} />
+          <Route path="analytics" element={<RequireAccess module="reports"><AdminAnalytics /></RequireAccess>} />
 
-          <Route path="products" element={<AdminProducts />} />
-          <Route path="products/new" element={<ProductEditorPage />} />
-          <Route path="products/:id/edit" element={<ProductEditorPage />} />
+          <Route path="products" element={<RequireAccess module="catalogue"><AdminProducts /></RequireAccess>} />
+          <Route path="products/new" element={<RequireAccess module="catalogue" level="write"><ProductEditorPage /></RequireAccess>} />
+          <Route path="products/:id/edit" element={<RequireAccess module="catalogue" level="write"><ProductEditorPage /></RequireAccess>} />
 
-          <Route path="kits" element={<AdminKits />} />
-          <Route path="kits/new" element={<SetEditorPage />} />
-          <Route path="kits/:id/edit" element={<SetEditorPage />} />
+          <Route path="kits" element={<RequireAccess module="catalogue"><AdminKits /></RequireAccess>} />
+          <Route path="kits/new" element={<RequireAccess module="catalogue" level="write"><SetEditorPage /></RequireAccess>} />
+          <Route path="kits/:id/edit" element={<RequireAccess module="catalogue" level="write"><SetEditorPage /></RequireAccess>} />
 
-          <Route path="inventory" element={<AdminInventory />} />
+          <Route path="inventory" element={<RequireAccess module="inventory"><AdminInventory /></RequireAccess>} />
 
-          <Route path="categories" element={<AdminCategories />} />
-          <Route path="categories/new" element={<AdminCategoryForm />} />
-          <Route path="categories/:id/edit" element={<AdminCategoryForm />} />
+          <Route path="categories" element={<RequireAccess module="catalogue"><AdminCategories /></RequireAccess>} />
+          <Route path="categories/new" element={<RequireAccess module="catalogue" level="write"><AdminCategoryForm /></RequireAccess>} />
+          <Route path="categories/:id/edit" element={<RequireAccess module="catalogue" level="write"><AdminCategoryForm /></RequireAccess>} />
 
-          <Route path="collections" element={<AdminCollections />} />
-          <Route path="collections/new" element={<AdminCollectionForm />} />
-          <Route
-            path="collections/:id/edit"
-            element={<AdminCollectionForm />}
-          />
+          <Route path="collections" element={<RequireAccess module="catalogue"><AdminCollections /></RequireAccess>} />
+          <Route path="collections/new" element={<RequireAccess module="catalogue" level="write"><AdminCollectionForm /></RequireAccess>} />
+          <Route path="collections/:id/edit" element={<RequireAccess module="catalogue" level="write"><AdminCollectionForm /></RequireAccess>} />
 
-          <Route path="banners" element={<AdminBanners />} />
-          <Route path="banners/new" element={<AdminBannerForm />} />
-          <Route path="banners/:id/edit" element={<AdminBannerForm />} />
+          <Route path="banners" element={<RequireAccess module="content"><AdminBanners /></RequireAccess>} />
+          <Route path="banners/new" element={<RequireAccess module="content" level="write"><AdminBannerForm /></RequireAccess>} />
+          <Route path="banners/:id/edit" element={<RequireAccess module="content" level="write"><AdminBannerForm /></RequireAccess>} />
 
-          <Route path="orders" element={<AdminOrders />} />
-          <Route path="orders/:id" element={<AdminOrderDetail />} />
-          <Route path="shipping" element={<AdminShipping />} />
+          <Route path="orders" element={<RequireAccess module="orders"><AdminOrders /></RequireAccess>} />
+          <Route path="orders/:id" element={<RequireAccess module="orders"><AdminOrderDetail /></RequireAccess>} />
+          <Route path="shipping" element={<RequireAccess module="orders"><AdminShipping /></RequireAccess>} />
 
-          <Route path="coupons" element={<AdminCoupons />} />
-          <Route path="coupons/new" element={<AdminCouponForm />} />
-          <Route path="coupons/:id/edit" element={<AdminCouponForm />} />
+          <Route path="coupons" element={<RequireAccess module="coupons"><AdminCoupons /></RequireAccess>} />
+          <Route path="coupons/new" element={<RequireAccess module="coupons" level="write"><AdminCouponForm /></RequireAccess>} />
+          <Route path="coupons/:id/edit" element={<RequireAccess module="coupons" level="write"><AdminCouponForm /></RequireAccess>} />
 
-          <Route path="customers" element={<AdminCustomers />} />
-          <Route path="reviews" element={<AdminReviews />} />
+          <Route path="customers" element={<RequireAccess module="customers"><AdminCustomers /></RequireAccess>} />
+          <Route path="reviews" element={<RequireAccess module="reviews"><AdminReviews /></RequireAccess>} />
 
-          <Route path="staff" element={<AdminStaff />} />
-          <Route path="staff/new" element={<AdminStaffForm />} />
+          <Route path="staff" element={<RequireAccess ownerOnly><AdminStaff /></RequireAccess>} />
+          <Route path="staff/new" element={<RequireAccess ownerOnly><AdminStaffForm /></RequireAccess>} />
+          <Route path="roles" element={<RequireAccess ownerOnly><AdminRoles /></RequireAccess>} />
 
-          <Route path="pricing" element={<PricingMasterPage />} />
+          <Route path="pricing" element={<RequireAccess module="pricing"><PricingMasterPage /></RequireAccess>} />
 
           {/* 🆕 MASTER PANEL */}
-          <Route path="master" element={<MasterPanelHub />} />
-          <Route path="master/:masterKey" element={<MasterListPage />} />
-          <Route path="master/:masterKey/new" element={<MasterFormPage />} />
-          <Route
-            path="master/:masterKey/:id/edit"
-            element={<MasterFormPage />}
-          />
+          <Route path="master" element={<RequireAccess module="pricing"><MasterPanelHub /></RequireAccess>} />
+          <Route path="master/:masterKey" element={<RequireAccess module="pricing"><MasterListPage /></RequireAccess>} />
+          <Route path="master/:masterKey/new" element={<RequireAccess module="pricing" level="write"><MasterFormPage /></RequireAccess>} />
+          <Route path="master/:masterKey/:id/edit" element={<RequireAccess module="pricing" level="write"><MasterFormPage /></RequireAccess>} />
 
-          <Route path="chat-history" element={<AdminChatHistory />} />
+          <Route path="chat-history" element={<RequireAccess module="chat"><AdminChatHistory /></RequireAccess>} />
 
-          <Route path="activity" element={<AdminActivity />} />
-          <Route path="emails" element={<AdminEmails />} />
-          <Route path="abandoned" element={<AdminAbandoned />} />
-          <Route path="settings" element={<AdminSettings />} />
+          <Route path="activity" element={<RequireAccess module="activity"><AdminActivity /></RequireAccess>} />
+          <Route path="emails" element={<RequireAccess module="customers"><AdminEmails /></RequireAccess>} />
+          <Route path="abandoned" element={<RequireAccess module="customers"><AdminAbandoned /></RequireAccess>} />
+          <Route path="settings" element={<RequireAccess module="settings"><AdminSettings /></RequireAccess>} />
         </Route>
       </Routes>
     </Suspense>

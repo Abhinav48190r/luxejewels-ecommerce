@@ -45,7 +45,9 @@ export const ADMIN_ACCESS: AccessRule[] = [
   R("/admin/reviews", "reviews"),
   R("/admin/chat", "chat"),
   R("/admin/settings", "settings"),
-  R("/pricing/admin/preview", "pricing", { level: "read" }),
+  // the product and set editors read the master and preview prices, so catalogue staff may too
+  R("/pricing/admin/preview", ["pricing", "catalogue"], { level: "read" }),
+  R("/pricing/admin/master", ["pricing", "catalogue"], { methods: ["GET", "HEAD"] }),
   R("/pricing/admin", "pricing"),
   R("/payments/refund", "refunds"),
   R("/banners", "content"),
