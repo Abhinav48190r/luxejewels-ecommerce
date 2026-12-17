@@ -38,3 +38,6 @@ export const bannerUpdateSchema = bannerBodySchema.partial();
 export type CategoryBody = z.infer<typeof categoryBodySchema>;
 export type CollectionBody = z.infer<typeof collectionBodySchema>;
 export type BannerBody = z.infer<typeof bannerBodySchema>;
+
+/** Stock written on a made-to-order variant so it never blocks checkout. Real (ready) stock is always below it. */
+export const MADE_TO_ORDER_STOCK = 9999;

@@ -45,6 +45,13 @@ ESLint fails the build when a file outside `src/repositories` (and `src/config`)
 - Money is stored as `Decimal`, never float. Orders keep a full price snapshot, so invoices never change after the fact.
 - Rates, percentages and factors are `Decimal` too (`0003_money_decimal`). The ones the pricing code reads as numbers are converted back to plain numbers on read in `src/config/numberFields.ts`, so API responses keep their shape. A column that moves from `Float` to `Decimal` is added there.
 
+## Product listing and search
+
+- `GET /api/products` takes the filters (`category`, `metalType`, `stone`, `occasion`, `readyToShip`, `minPrice`, `maxPrice`…), a `sort`, and either `page` or `cursor`. `meta.nextCursor` is the id to pass for the next page; it is `null` on the last page. Every sort ends with the product id, so cursor pages never skip or repeat a product.
+- `GET /api/products/facets` returns each filter value with the number of live products that match it. The counts use the same conditions as the listing, so a facet count always equals the listing total for that filter.
+- Search (`productRepository.searchIds`) uses PostgreSQL full-text search plus trigram similarity (`pg_trgm`, migration `0005_search_trigram`). Every word of the query must match, either as a full-text word or as a close spelling of a word in the product name or category; a full SKU also matches. With no sort chosen, results are ranked by relevance. Known limit: two swapped letters ("neckalce") are not caught.
+- A product's "from" price is cached in `Product.basePrice`. `pricing/reprice.js` recomputes it for every product after any rate or master-table change.
+
 ## Errors
 
 - **Throw `AppError` for expected failures.** It lives in `src/lib/errors.ts`; use the helpers such as `badRequest`, `notFound` and `conflict`.

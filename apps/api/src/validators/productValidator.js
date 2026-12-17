@@ -266,6 +266,10 @@ export const productQuerySchema = z.object({
   sort: z.string().optional(),
   page: z.union([z.string(), z.number()]).optional(),
   limit: z.union([z.string(), z.number()]).optional(),
+  stone: z.string().max(200).optional(),
+  occasion: z.string().max(300).optional(),
+  readyToShip: z.enum(["true", "false"]).optional(),
+  cursor: z.string().max(40).optional(),
 });
 
 // ============================================

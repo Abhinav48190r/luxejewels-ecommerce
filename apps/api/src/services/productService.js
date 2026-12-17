@@ -30,9 +30,26 @@ class ProductService {
       colours: (await withCounts("metalColor", colours)).sort((a, b) => b.count - a.count),
       genders: genders.map((g) => ({ value: g.gender, count: g._count._all })).sort((a, b) => b.count - a.count),
       price: { min: Math.floor(Number(price._min.basePrice) || 0), max: Math.ceil(Number(price._max.basePrice) || 0) },
+      ...(await this.#specFacets()),
     };
     cache.set(key, result, 120);
     return result;
+  }
+
+  // Stone, occasion and ready-to-ship options, counted with the same rules as the listing filters
+  async #specFacets() {
+    const E = await getEngine();
+    const stoneTypes = (E.M.stones?.types || []).filter((t) => t.on !== false);
+    const stones = (await Promise.all(stoneTypes.map(async (t) => ({ value: t.id, label: t.name, count: await repo.countMatching({ stone: t.id }) }))))
+      .filter((x) => x.count > 0)
+      .sort((a, b) => b.count - a.count);
+    const order = E.M.occasions || [];
+    const rank = (o) => (order.includes(o) ? order.indexOf(o) : order.length);
+    const occasions = (await repo.occasionCounts())
+      .map((r) => ({ value: r.occasion, count: Number(r.count) }))
+      .sort((a, b) => rank(a.value) - rank(b.value) || a.value.localeCompare(b.value));
+    const readyToShip = await repo.countMatching({ readyToShip: "true" });
+    return { stones, occasions, readyToShip };
   }
 
   async getAllProducts(query) {
@@ -42,7 +59,9 @@ class ProductService {
 
     const { page = 1, limit = 20 } = query;
     const { skip, take } = getPagination(page, limit);
-    const [total, products] = await repo.listPage(query, skip, take);
+    // a cursor is the last product id of the previous page (cuid: letters and digits)
+    const cursor = typeof query.cursor === "string" && /^[a-z0-9]{1,40}$/i.test(query.cursor) ? query.cursor : null;
+    const { total, items: products, nextCursor } = await repo.listPage(query, skip, take, cursor);
 
     const productsWithRating = products.map((p) => {
       const { reviews: _r, _count, pricingSpec: _spec, ...rest } = p;
@@ -60,7 +79,7 @@ class ProductService {
 
     const result = {
       products: productsWithRating,
-      meta: getPaginationMeta(total, page, limit),
+      meta: { ...getPaginationMeta(total, page, limit), nextCursor },
     };
     cache.set(cacheKey, result, 60);
     return result;
