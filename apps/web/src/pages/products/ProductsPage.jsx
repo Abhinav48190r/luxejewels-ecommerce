@@ -16,6 +16,8 @@ const LIST_FILTERS = [
   { key: 'metal', api: 'metalType', title: 'Metal', facet: 'metals' },
   { key: 'purity', api: 'metalPurity', title: 'Purity', facet: 'purities' },
   { key: 'colour', api: 'metalColor', title: 'Colour', facet: 'colours' },
+  { key: 'stone', api: 'stone', title: 'Stone', facet: 'stones' },
+  { key: 'occasion', api: 'occasion', title: 'Occasion', facet: 'occasions' },
   { key: 'gender', api: 'gender', title: 'For', facet: 'genders' },
 ];
 const PRICE_RANGES = [[0, 10000, 'Under ₹10k'], [10000, 25000, '₹10k – 25k'], [25000, 75000, '₹25k – 75k'], [75000, '', '₹75k +']];

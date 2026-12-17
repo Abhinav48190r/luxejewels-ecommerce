@@ -12,7 +12,7 @@ import toast from 'react-hot-toast';
 const QuickAddModal = lazyWithReload(() => import('./QuickAddModal'));
 
 // Card → Quick Add (metal / colour / size / qty) or the product page for everything else.
-const ProductCard = memo(({ product }) => {
+const ProductCard = memo(/** @param {{ product: any }} props */ ({ product }) => {
   const { addToWishlist, removeFromWishlist, isInWishlist } = useWishlist();
   const { isAuthenticated } = useAuth();
   const navigate = useNavigate();

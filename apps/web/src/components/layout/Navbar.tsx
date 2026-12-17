@@ -9,8 +9,22 @@ import { useCart } from '../../context/CartContext';
 import { useWishlist } from '../../context/WishlistContext';
 import { useTheme } from '../../context/ThemeContext';
 import SearchSuggest from './SearchSuggest';
+import MegaMenu from './MegaMenu';
+import RateChip from './RateChip';
 import { useStoreSettings } from '../../hooks/useStoreSettings';
 import { inr } from '../../utils/format';
+import { loadMenu, occasionHref, type MenuData } from '../../lib/storefront';
+
+// links in the desktop bar; `desk` is the breakpoint from which each shows,
+// so the links never run into the centred logo on narrower laptops
+const NAV_ITEMS = [
+  { name: 'Sets', path: '/kits', desk: 'lg:inline-block' },
+  { name: 'Collections', path: '/collections', desk: 'lg:inline-block' },
+  { name: 'Rings', path: '/products?category=rings', desk: 'xl:inline-block' },
+  { name: 'Earrings', path: '/products?category=earrings', desk: 'min-[1800px]:inline-block' },
+];
+// the mobile drawer lists Shop first
+const MOBILE_ITEMS = [{ name: 'Shop all', path: '/products' }, ...NAV_ITEMS];
 
 const Navbar = () => {
   const [isOpen, setIsOpen] = useState(false);
@@ -20,7 +34,8 @@ const Navbar = () => {
 
   const navigate = useNavigate();
   const location = useLocation();
-  const userMenuRef = useRef(null);
+  const userMenuRef = useRef<HTMLDivElement>(null);
+  const [menu, setMenu] = useState<MenuData | null>(null);
 
   const { user, logout, isAuthenticated } = useAuth();
   const { cart, openBag } = useCart();
@@ -42,8 +57,8 @@ const Navbar = () => {
   }, []);
 
   useEffect(() => {
-    const handleClickOutside = (e) => {
-      if (userMenuRef.current && !userMenuRef.current.contains(e.target)) {
+    const handleClickOutside = (e: MouseEvent) => {
+      if (userMenuRef.current && !userMenuRef.current.contains(e.target as Node)) {
         setUserMenuOpen(false);
       }
     };
@@ -51,32 +66,21 @@ const Navbar = () => {
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, [userMenuOpen]);
 
-  const navItems = [
-    // `desk` = the breakpoint from which the link shows in the desktop bar,
-    // so the links never run into the centred logo on narrower laptops
-    { name: 'Shop', path: '/products', desk: 'lg:inline-block' },
-    { name: 'Sets', path: '/kits', desk: 'lg:inline-block' },
-    { name: 'Collections', path: '/collections', desk: 'lg:inline-block' },
-    { name: 'Rings', path: '/products?category=rings', desk: 'lg:inline-block' },
-    { name: 'Earrings', path: '/products?category=earrings', desk: 'xl:inline-block' },
-    { name: 'Necklaces', path: '/products?category=necklaces', desk: 'min-[1800px]:inline-block' },
-  ];
-  // extra categories for the mobile menu
-  const moreCategories = [
-    { name: 'Bracelets', path: '/products?category=bracelets' },
-    { name: 'Bangles & Kadas', path: '/products?category=bangles-kadas' },
-    { name: 'Pendants', path: '/products?category=pendants' },
-    { name: 'Mangalsutra', path: '/products?category=mangalsutra' },
-    { name: 'Anklets', path: '/products?category=anklets' },
-    { name: 'Nose Pins', path: '/products?category=nose-pins' },
-  ];
+  // the drawer's category list loads the first time it opens
+  useEffect(() => {
+    if (!isOpen || menu) return;
+    let alive = true;
+    loadMenu().then((m) => { if (alive) setMenu(m); });
+    return () => { alive = false; };
+  }, [isOpen, menu]);
+
   const currentUrl = location.pathname + location.search;
-  const isActive = (path) => (path.includes('?') ? currentUrl === path : location.pathname === path && !location.search.includes('category='));
+  const isActive = (path: string) => (path.includes('?') ? currentUrl === path : location.pathname === path && !location.search.includes('category='));
 
   // Esc closes the mobile menu
   useEffect(() => {
     if (!isOpen) return;
-    const onKey = (e) => { if (e.key === 'Escape') setIsOpen(false); };
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setIsOpen(false); };
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
   }, [isOpen]);
@@ -90,7 +94,8 @@ const Navbar = () => {
   return (
     <header
       className={`fixed top-0 left-0 right-0 z-50 transition-all duration-500 ${
-        scrolled ? 'glass-navbar' : 'bg-transparent'
+        // solid while the drawer or search is open, so the page doesn't show through
+        scrolled || isOpen || isSearchOpen ? 'glass-navbar' : 'bg-transparent'
       }`}
     >
       {/* Announcement Bar — collapses on scroll */}
@@ -105,8 +110,7 @@ const Navbar = () => {
               Free Shipping Over
               <span className="text-gradient-gold font-semibold mx-1.5">{inr(shipping.freeShippingThreshold)}</span>
               <span className="mx-2 text-obsidian-500" aria-hidden="true">·</span>
-              <span className="hidden sm:inline">Live prices at today's gold rate</span>
-              <span className="sm:hidden">Live gold-rate pricing</span>
+              <RateChip />
             </p>
           </div>
         </div>
@@ -117,7 +121,8 @@ const Navbar = () => {
 
           {/* Left: Nav links */}
           <div className="hidden lg:flex items-center gap-6 min-w-0">
-            {navItems.map((item) => {
+            <MegaMenu active={location.pathname === '/products'} />
+            {NAV_ITEMS.map((item) => {
               const active = isActive(item.path);
               return (
                 <Link
@@ -309,7 +314,7 @@ const Navbar = () => {
             </div>
 
             <div className="mt-5 space-y-0.5">
-              {navItems.map((item) => {
+              {MOBILE_ITEMS.map((item) => {
                 const active = isActive(item.path);
                 return (
                   <Link
@@ -325,15 +330,35 @@ const Navbar = () => {
               })}
             </div>
 
-            <p className="mt-5 mb-2 text-xs uppercase tracking-[0.2em] text-gold-500 font-semibold">More categories</p>
-            <div className="flex flex-wrap gap-2">
-              {moreCategories.map((c) => (
-                <Link key={c.path} to={c.path}
-                  className={`px-3.5 py-2 rounded-full border text-xs transition-colors ${currentUrl === c.path ? 'border-gold-400 text-gold-500 bg-gold-400/10' : 'border-obsidian-700/50 text-obsidian-200 hover:border-gold-400/60'}`}>
-                  {c.name}
-                </Link>
-              ))}
-            </div>
+            {menu && menu.categories.length > 0 && (
+              <>
+                <p className="mt-5 mb-2 text-xs uppercase tracking-[0.2em] text-gold-500 font-semibold">Categories</p>
+                <div className="flex flex-wrap gap-2">
+                  {menu.categories.map((c) => {
+                    const to = `/products?category=${encodeURIComponent(c.value)}`;
+                    return (
+                      <Link key={c.value} to={to}
+                        className={`px-3.5 py-2 rounded-full border text-xs transition-colors ${currentUrl === to ? 'border-gold-400 text-gold-500 bg-gold-400/10' : 'border-obsidian-700/50 text-obsidian-200 hover:border-gold-400/60'}`}>
+                        {c.label || c.value}
+                      </Link>
+                    );
+                  })}
+                </div>
+              </>
+            )}
+            {menu && menu.occasions.length > 0 && (
+              <>
+                <p className="mt-5 mb-2 text-xs uppercase tracking-[0.2em] text-gold-500 font-semibold">Shop by occasion</p>
+                <div className="flex flex-wrap gap-2">
+                  {menu.occasions.map((o) => (
+                    <Link key={o.value} to={occasionHref(o.value)}
+                      className="px-3.5 py-2 rounded-full border border-obsidian-700/50 text-xs text-obsidian-200 hover:border-gold-400/60 transition-colors">
+                      {o.label || o.value}
+                    </Link>
+                  ))}
+                </div>
+              </>
+            )}
 
             <div className="mt-6 pt-5 border-t border-white/5 grid grid-cols-2 gap-2">
               {isAuthenticated ? (

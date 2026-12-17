@@ -1285,6 +1285,19 @@ model PriceAlert {
   @@index([userId])
 }
 
+// Newsletter sign-ups from the footer. One row per email; unsubscribing keeps the row
+// (with unsubscribedAt) so the store can prove when consent was given and withdrawn.
+model NewsletterSubscriber {
+  id             String    @id @default(cuid())
+  email          String    @unique
+  userId         String?
+  source         String    @default("footer")
+  createdAt      DateTime  @default(now())
+  unsubscribedAt DateTime?
+
+  @@index([createdAt])
+}
+
 // "You left something in your bag" emails (one per bag, at most every 72 h per customer)
 model CartReminder {
   id        String   @id @default(cuid())

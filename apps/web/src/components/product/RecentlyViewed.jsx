@@ -5,6 +5,7 @@ import OptimizedImage from '../common/OptimizedImage';
 import { getRecent, clearRecent, RECENT_EVENT } from '../../utils/recentlyViewed';
 import { inr } from '../../utils/format';
 
+/** @param {{ exclude?: { type: string, slug: string }, title?: string, className?: string }} props */
 export default function RecentlyViewed({ exclude, title = 'Recently viewed', className = '' }) {
   const [items, setItems] = useState(() => getRecent({ exclude }));
 

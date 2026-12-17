@@ -3624,6 +3624,62 @@
         }
       }
     },
+    "/api/admin/newsletter": {
+      "get": {
+        "tags": [
+          "admin/newsletter"
+        ],
+        "summary": "GET /api/admin/newsletter",
+        "description": "Admin or staff with access to this module.",
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Not signed in"
+          },
+          "403": {
+            "description": "No access to this module"
+          }
+        }
+      }
+    },
+    "/api/admin/newsletter/export": {
+      "get": {
+        "tags": [
+          "admin/newsletter"
+        ],
+        "summary": "GET /api/admin/newsletter/export",
+        "description": "Admin or staff with access to this module.",
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Not signed in"
+          },
+          "403": {
+            "description": "No access to this module"
+          }
+        }
+      }
+    },
     "/api/admin/orders": {
       "get": {
         "tags": [
@@ -5875,6 +5931,43 @@
           },
           "403": {
             "description": "No access to this module"
+          }
+        }
+      }
+    },
+    "/api/newsletter/": {
+      "post": {
+        "tags": [
+          "newsletter"
+        ],
+        "summary": "POST /api/newsletter/",
+        "description": "Works signed out; signed-in customers get personalised data.",
+        "security": [
+          {},
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          }
+        }
+      }
+    },
+    "/api/newsletter/unsubscribe": {
+      "post": {
+        "tags": [
+          "newsletter"
+        ],
+        "summary": "POST /api/newsletter/unsubscribe",
+        "description": "Public.",
+        "responses": {
+          "200": {
+            "description": "Success"
           }
         }
       }

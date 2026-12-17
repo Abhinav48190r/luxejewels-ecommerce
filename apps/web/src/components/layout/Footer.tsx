@@ -1,13 +1,16 @@
-import { useState } from 'react';
+import { useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, Facebook, Instagram, Twitter } from 'lucide-react';
+import { ArrowRight, Facebook, Instagram, Twitter, Loader2, ShieldCheck, Gem, Truck } from 'lucide-react';
 import toast from 'react-hot-toast';
 import InstallAppButton from '../common/InstallAppButton';
+import { useStoreSettings } from '../../hooks/useStoreSettings';
+import { newsletterService } from '../../services/newsletterService';
+import { errorMessage } from '../../lib/api';
 
 // ============================================
 // PINTEREST ICON (inline SVG — lucide doesn't ship one)
 // ============================================
-const PinterestIcon = ({ size = 16, className = '' }) => (
+const PinterestIcon = ({ size = 16, className = '' }: { size?: number; className?: string }) => (
   <svg
     width={size}
     height={size}
@@ -46,15 +49,38 @@ const SOCIAL_LINKS = [
   },
 ];
 
+const TRUST = [
+  { Icon: ShieldCheck, label: 'BIS hallmarked gold with HUID' },
+  { Icon: Gem, label: 'Certified diamonds' },
+  { Icon: Truck, label: 'Free insured shipping' },
+];
+
 const Footer = () => {
   const year = new Date().getFullYear();
+  const { payment, grievance } = useStoreSettings();
   const [email, setEmail] = useState('');
-  const subscribe = (e) => {
+  const [sending, setSending] = useState(false);
+  const [joined, setJoined] = useState(false);
+
+  const subscribe = async (e: FormEvent) => {
     e.preventDefault();
-    if (!/^\S+@\S+\.\S+$/.test(email)) return toast.error('Please enter a valid email');
-    toast.success('You are on the list — welcome to LuxeJewels');
-    setEmail('');
+    if (!/^\S+@\S+\.\S{2,}$/.test(email.trim())) return toast.error('Please enter a valid email');
+    setSending(true);
+    try {
+      await newsletterService.subscribe(email.trim());
+      setJoined(true);
+      setEmail('');
+    } catch (err) {
+      toast.error(errorMessage(err, "We couldn't add you just now. Please try again."));
+    } finally {
+      setSending(false);
+    }
   };
+
+  const payWith = [
+    ...(payment?.razorpayEnabled !== false ? ['UPI', 'Visa', 'Mastercard', 'RuPay', 'Net banking'] : []),
+    ...(payment?.codEnabled ? ['Cash on delivery'] : []),
+  ];
 
   const sections = [
     {
@@ -80,6 +106,7 @@ const Footer = () => {
       links: [
         { label: 'Contact', to: '/contact' },
         { label: 'Shipping & Returns', to: '/shipping' },
+        { label: 'Grievance Officer', to: '/grievance' },
         { label: 'Size Guide', to: '/size-guide' },
         { label: 'Jewellery Care', to: '/care' }
       ]
@@ -116,25 +143,35 @@ const Footer = () => {
                   Exclusive previews, private sales, and stories from our atelier.
                 </p>
               </div>
-              <form className="flex gap-3" onSubmit={subscribe} noValidate>
-                <label htmlFor="newsletter-email" className="sr-only">Email address</label>
-                <input
-                  id="newsletter-email"
-                  type="email"
-                  autoComplete="email"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder="your@email.com"
-                  className="input-glass flex-1"
-                />
-                <button
-                  type="submit"
-                  className="btn-liquid-gold px-6"
-                  aria-label="Subscribe"
-                >
-                  <ArrowRight size={18} />
-                </button>
-              </form>
+              {joined ? (
+                <p role="status" className="text-sm text-obsidian-200 leading-relaxed">
+                  <span className="block font-serif text-xl text-obsidian-50 mb-1">You're on the list.</span>
+                  Look out for a welcome email. Every email has an unsubscribe link.
+                </p>
+              ) : (
+                <form onSubmit={subscribe} noValidate>
+                  <div className="flex gap-3">
+                    <label htmlFor="newsletter-email" className="sr-only">Email address</label>
+                    <input
+                      id="newsletter-email"
+                      type="email"
+                      autoComplete="email"
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                      placeholder="your@email.com"
+                      className="input-glass flex-1"
+                      aria-describedby="newsletter-consent"
+                    />
+                    <button type="submit" className="btn-liquid-gold px-6" aria-label="Subscribe" disabled={sending}>
+                      {sending ? <Loader2 size={18} className="animate-spin" /> : <ArrowRight size={18} />}
+                    </button>
+                  </div>
+                  <p id="newsletter-consent" className="mt-3 text-xs text-obsidian-500 leading-relaxed">
+                    By subscribing you agree to receive emails from us. Unsubscribe at any time. See our{' '}
+                    <Link to="/privacy" className="underline underline-offset-2 hover:text-obsidian-50">privacy policy</Link>.
+                  </p>
+                </form>
+              )}
             </div>
           </div>
         </div>
@@ -200,8 +237,40 @@ const Footer = () => {
           ))}
         </div>
 
+        {/* Trust, ways to pay and the grievance officer (Consumer Protection (E-Commerce) Rules 2020) */}
+        <div className="mt-16 pt-8 border-t border-obsidian-700 grid gap-8 md:grid-cols-3">
+          <ul className="space-y-2" aria-label="Our promise">
+            {TRUST.map(({ Icon, label }) => (
+              <li key={label} className="flex items-center gap-2.5 text-sm text-obsidian-300">
+                <Icon size={16} className="text-gold-400 shrink-0" aria-hidden="true" /> {label}
+              </li>
+            ))}
+          </ul>
+          {payWith.length > 0 && (
+            <div>
+              <p className="eyebrow mb-3">Ways to pay</p>
+              <ul className="flex flex-wrap gap-2" aria-label="Ways to pay">
+                {payWith.map((p) => (
+                  <li key={p} className="px-2.5 py-1 rounded border border-obsidian-700 text-xs text-obsidian-300">{p}</li>
+                ))}
+              </ul>
+            </div>
+          )}
+          {grievance?.name && (
+            <div data-testid="footer-grievance">
+              <p className="eyebrow mb-3">Grievance officer</p>
+              <p className="text-sm text-obsidian-200">{grievance.name}{grievance.designation ? `, ${grievance.designation}` : ''}</p>
+              {grievance.email && (
+                <a href={`mailto:${grievance.email}`} className="block text-sm text-obsidian-400 hover:text-obsidian-50 hover:underline underline-offset-4 mt-1">{grievance.email}</a>
+              )}
+              {grievance.phone && <p className="text-sm text-obsidian-400 mt-1">{grievance.phone}</p>}
+              <Link to="/grievance" className="inline-block text-xs text-gold-500 hover:text-gold-400 mt-2">How we handle complaints</Link>
+            </div>
+          )}
+        </div>
+
         {/* Bottom Bar */}
-        <div className="mt-16 pt-8 border-t border-obsidian-700">
+        <div className="mt-10 pt-8 border-t border-obsidian-700">
           <div className="flex flex-col md:flex-row items-center justify-between gap-4">
             <p className="text-xs text-obsidian-500">
               © {year} LuxeJewels. All rights reserved.
@@ -211,6 +280,7 @@ const Footer = () => {
               <Link to="/privacy" className="inline-flex items-center min-h-[44px] px-1 hover:text-obsidian-50 hover:underline underline-offset-4">Privacy</Link>
               <Link to="/terms" className="inline-flex items-center min-h-[44px] px-1 hover:text-obsidian-50 hover:underline underline-offset-4">Terms</Link>
               <Link to="/shipping" className="inline-flex items-center min-h-[44px] px-1 hover:text-obsidian-50 hover:underline underline-offset-4">Shipping</Link>
+              <Link to="/grievance" className="inline-flex items-center min-h-[44px] px-1 hover:text-obsidian-50 hover:underline underline-offset-4">Grievances</Link>
             </div>
           </div>
         </div>

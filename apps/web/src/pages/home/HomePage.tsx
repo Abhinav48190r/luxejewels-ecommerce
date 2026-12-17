@@ -1,110 +1,31 @@
-import { useState, useEffect, useCallback, useRef } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import RecentlyViewed from '../../components/product/RecentlyViewed';
 import { Link } from 'react-router-dom';
 import { productService } from '../../services/productService';
 import { bannerService } from '../../services/bannerService';
 import { kitService } from '../../services/kitService';
 import ProductCard from '../../components/product/ProductCard';
-import KitCard from '../../components/kit/KitCard';
 import OptimizedImage from '../../components/common/OptimizedImage';
+import HeroCarousel, { type HeroBanner } from '../../components/home/HeroCarousel';
+import KitCarousel from '../../components/home/KitCarousel';
 import { useSeo } from '../../hooks/useSeo';
+import { useStoreSettings } from '../../hooks/useStoreSettings';
+import { inr } from '../../utils/format';
 import {
   ArrowRight, Sparkles, Award, ShieldCheck, Truck,
-  Gem, Star, ChevronRight, ChevronLeft, Layers,
+  Gem, Star, ChevronRight, Layers,
 } from 'lucide-react';
 
-const FALLBACK_HERO = {
-  image: 'https://images.unsplash.com/photo-1611591437281-460bfbe1220a?w=1920&q=90',
-  title: 'Timeless\nElegance\nRefined',
-  subtitle: `New Collection · ${new Date().getFullYear()}`,
-  description:
-    "Discover handcrafted jewellery designed to celebrate life's most precious moments. Each piece tells a story.",
-  link: '/products',
-  buttonText: 'Explore Collection',
-  secondaryLink: '/collections',
-  secondaryButtonText: 'View Lookbook',
-};
+// the API's list items; the cards read the rest of each row themselves
+interface Item { id: string; [key: string]: unknown }
+interface Category { id: string; name: string; slug: string; image?: string | null; isActive?: boolean; _count?: { products?: number } }
+interface Collection { id: string; name: string; slug: string; description?: string | null; image?: string | null; isActive?: boolean; _count?: { products?: number } }
+interface Banner extends HeroBanner { position?: string; isActive?: boolean; sortOrder?: number }
+interface ListResponse<T> { success?: boolean; data?: T }
 
-// ============================================
-// 🆕 KIT CAROUSEL (reusable inline component)
-// ============================================
-const KitCarousel = ({ kits }) => {
-  const scrollRef = useRef(null);
-  const [canScrollLeft, setCanScrollLeft] = useState(false);
-  const [canScrollRight, setCanScrollRight] = useState(false);
+const ok = <T,>(r: ListResponse<T> | null | undefined): r is ListResponse<T> & { data: T } => !!r?.success && Array.isArray(r.data);
+const hasProducts = (x: { isActive?: boolean; _count?: { products?: number } }) => x.isActive !== false && (x._count?.products ?? 0) > 0;
 
-  const updateScrollState = useCallback(() => {
-    const el = scrollRef.current;
-    if (!el) return;
-    setCanScrollLeft(el.scrollLeft > 8);
-    setCanScrollRight(el.scrollLeft + el.clientWidth < el.scrollWidth - 8);
-  }, []);
-
-  useEffect(() => {
-    updateScrollState();
-    const el = scrollRef.current;
-    if (!el) return;
-    el.addEventListener('scroll', updateScrollState, { passive: true });
-    window.addEventListener('resize', updateScrollState);
-    return () => {
-      el.removeEventListener('scroll', updateScrollState);
-      window.removeEventListener('resize', updateScrollState);
-    };
-  }, [updateScrollState, kits.length]);
-
-  const scrollBy = (direction) => {
-    const el = scrollRef.current;
-    if (!el) return;
-    // Scroll by ~80% of visible width for smooth feel
-    const amount = el.clientWidth * 0.8;
-    el.scrollBy({
-      left: direction === 'left' ? -amount : amount,
-      behavior: 'smooth',
-    });
-  };
-
-  return (
-    <div className="relative group/carousel">
-      {/* Left arrow */}
-      {canScrollLeft && (
-        <button
-          onClick={() => scrollBy('left')}
-          className="hidden md:flex absolute left-0 top-1/2 -translate-y-1/2 -translate-x-4 z-10 w-12 h-12 rounded-full bg-ink-900/90 border border-white/15 items-center justify-center hover:bg-ink-900 hover:border-gold-400/50 transition-all shadow-2xl"
-          aria-label="Scroll left"
-        >
-          <ChevronLeft size={20} className="text-white" />
-        </button>
-      )}
-
-      {/* Right arrow */}
-      {canScrollRight && (
-        <button
-          onClick={() => scrollBy('right')}
-          className="hidden md:flex absolute right-0 top-1/2 -translate-y-1/2 translate-x-4 z-10 w-12 h-12 rounded-full bg-ink-900/90 border border-white/15 items-center justify-center hover:bg-ink-900 hover:border-gold-400/50 transition-all shadow-2xl"
-          aria-label="Scroll right"
-        >
-          <ChevronRight size={20} className="text-white" />
-        </button>
-      )}
-
-      {/* Scroll container */}
-      <div
-        ref={scrollRef}
-        className="flex gap-6 overflow-x-auto no-scrollbar scroll-smooth snap-x snap-mandatory pb-2"
-        style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}
-      >
-        {kits.map((kit) => (
-          <div
-            key={kit.id}
-            className="flex-shrink-0 w-[280px] sm:w-[300px] snap-start"
-          >
-            <KitCard kit={kit} />
-          </div>
-        ))}
-      </div>
-    </div>
-  );
-};
 
 const HomePage = () => {
   useSeo({
@@ -116,18 +37,20 @@ const HomePage = () => {
       ],
     },
   });
-  const [featuredProducts, setFeaturedProducts] = useState([]);
-  const [newArrivals, setNewArrivals] = useState([]);
-  const [bestSellers, setBestSellers] = useState([]);
-  const [featuredKits, setFeaturedKits] = useState([]);
-  const [newArrivalKits, setNewArrivalKits] = useState([]);
-  const [allKits, setAllKits] = useState([]);
-  const [categories, setCategories] = useState([]);
-  const [heroBanner, setHeroBanner] = useState(null);
+  const { shipping } = useStoreSettings();
+  const [featuredProducts, setFeaturedProducts] = useState<Item[]>([]);
+  const [newArrivals, setNewArrivals] = useState<Item[]>([]);
+  const [bestSellers, setBestSellers] = useState<Item[]>([]);
+  const [featuredKits, setFeaturedKits] = useState<Item[]>([]);
+  const [newArrivalKits, setNewArrivalKits] = useState<Item[]>([]);
+  const [allKits, setAllKits] = useState<Item[]>([]);
+  const [categories, setCategories] = useState<Category[]>([]);
+  const [collections, setCollections] = useState<Collection[]>([]);
+  const [heroBanners, setHeroBanners] = useState<Banner[]>([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
+  const [error, setError] = useState<string | null>(null);
 
-  const loadData = useCallback(async (isCancelled) => {
+  const loadData = useCallback(async (isCancelled?: () => boolean) => {
     try {
       setLoading(true);
       setError(null);
@@ -141,6 +64,7 @@ const HomePage = () => {
         featuredKitsRes,
         newArrivalKitsRes,
         allKitsRes,
+        collectionsRes,
       ] = await Promise.all([
         productService.getFeaturedProducts(),
         productService.getNewArrivals(),
@@ -154,34 +78,26 @@ const HomePage = () => {
         kitService
           .getAllKits({ limit: 8, sort: 'newest' })
           .catch(() => ({ success: false })),
+        productService.getCollections().catch(() => ({ success: false })),
       ]);
 
       if (isCancelled?.()) return;
 
-      if (featuredRes.success) setFeaturedProducts(featuredRes.data);
-      if (newRes.success) setNewArrivals(newRes.data);
-      if (bestRes.success) setBestSellers(bestRes.data);
-      if (catRes.success) setCategories(catRes.data);
-
-      if (featuredKitsRes?.success && Array.isArray(featuredKitsRes.data)) {
-        setFeaturedKits(featuredKitsRes.data);
-      }
-      if (newArrivalKitsRes?.success && Array.isArray(newArrivalKitsRes.data)) {
-        setNewArrivalKits(newArrivalKitsRes.data);
-      }
-      if (allKitsRes?.success && Array.isArray(allKitsRes.data)) {
-        setAllKits(allKitsRes.data);
-      }
-
-      if (
-        bannerRes?.success &&
-        Array.isArray(bannerRes.data) &&
-        bannerRes.data.length > 0
-      ) {
-        const active = bannerRes.data
-          .filter((b) => b.isActive !== false && b.position === 'HERO')
-          .sort((a, b) => (a.sortOrder || 0) - (b.sortOrder || 0));
-        if (active[0]) setHeroBanner(active[0]);
+      if (ok<Item[]>(featuredRes)) setFeaturedProducts(featuredRes.data);
+      if (ok<Item[]>(newRes)) setNewArrivals(newRes.data);
+      if (ok<Item[]>(bestRes)) setBestSellers(bestRes.data);
+      // categories and collections with nothing in them are left out
+      if (ok<Category[]>(catRes)) setCategories(catRes.data.filter(hasProducts));
+      if (ok<Collection[]>(collectionsRes)) setCollections(collectionsRes.data.filter(hasProducts));
+      if (ok<Item[]>(featuredKitsRes)) setFeaturedKits(featuredKitsRes.data);
+      if (ok<Item[]>(newArrivalKitsRes)) setNewArrivalKits(newArrivalKitsRes.data);
+      if (ok<Item[]>(allKitsRes)) setAllKits(allKitsRes.data);
+      if (ok<Banner[]>(bannerRes)) {
+        setHeroBanners(
+          bannerRes.data
+            .filter((b) => b.isActive !== false && b.position === 'HERO' && b.image)
+            .sort((a, b) => (a.sortOrder || 0) - (b.sortOrder || 0)),
+        );
       }
     } catch (err) {
       if (isCancelled?.()) return;
@@ -202,16 +118,6 @@ const HomePage = () => {
   }, [loadData]);
 
 
-  // ============================================
-  // HERO DATA
-  // ============================================
-  const heroImage = heroBanner?.image || FALLBACK_HERO.image;
-  const heroEyebrow = heroBanner?.subtitle || FALLBACK_HERO.subtitle;
-  const heroTitle = heroBanner?.title || null;
-  const heroDescription = heroBanner?.description || FALLBACK_HERO.description;
-  const heroLink = heroBanner?.link || FALLBACK_HERO.link;
-  const heroButtonText = heroBanner?.buttonText || FALLBACK_HERO.buttonText;
-
   // Combined kits array — prefer featured, fallback to newest
   const kitsToShow =
     featuredKits.length > 0 ? featuredKits : allKits.slice(0, 6);
@@ -220,106 +126,7 @@ const HomePage = () => {
 
   return (
     <div className="relative">
-      {/* ============================================
-          HERO
-      ============================================ */}
-      <section className="on-dark relative min-h-[calc(100vh-116px)] flex items-center overflow-hidden bg-black">
-        {/* text shows straight away; the photo fades in once we know which banner to use */}
-        {!loading && <img
-          key={heroImage}
-          src={heroImage}
-          alt="Luxury Jewellery"
-          fetchpriority="high"
-          decoding="async"
-          className="absolute inset-0 w-full h-full object-cover animate-fade-in"
-        />}
-
-        <div className="absolute inset-0 bg-gradient-to-r from-black/65 via-black/30 to-black/10" />
-        <div className="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-black/20" />
-
-        <div
-          className="glow-orb w-[600px] h-[600px] bg-gold-500/15 top-1/3 -left-40"
-          aria-hidden="true"
-        />
-
-        <div className="container-lux relative z-10 py-20 lg:py-24">
-          <div className="max-w-2xl animate-fade-up">
-            <div className="flex items-center gap-3 mb-8">
-              <div className="w-12 h-px bg-gold-500" />
-              <p className="text-xs font-semibold uppercase tracking-[0.3em] text-gold-200">
-                {heroEyebrow}
-              </p>
-            </div>
-
-            <h1 className="font-serif text-5xl sm:text-6xl lg:text-8xl font-bold text-white leading-[0.95] mb-8 whitespace-pre-line">
-              {heroTitle ? (
-                heroTitle
-              ) : (
-                <>
-                  Timeless
-                  <br />
-                  <span className="text-gold-300">
-                    Elegance
-                  </span>
-                  <br />
-                  Refined
-                </>
-              )}
-            </h1>
-
-            <p className="text-lg text-white/85 leading-relaxed mb-10 max-w-md">
-              {heroDescription}
-            </p>
-
-            <div className="flex flex-col sm:flex-row gap-4 mb-16">
-              <Link to={heroLink} className="btn-liquid-gold group">
-                {heroButtonText}
-                <ArrowRight
-                  size={18}
-                  className="group-hover:translate-x-1 transition-transform"
-                />
-              </Link>
-              <Link
-                to={FALLBACK_HERO.secondaryLink}
-                className="inline-flex items-center justify-center gap-2 px-6 py-3 min-h-[44px] rounded-[var(--radius-control)] font-medium text-sm text-white transition-colors cursor-pointer bg-white/10 border border-white/40 hover:bg-white/20 hover:border-white"
-              >
-                {FALLBACK_HERO.secondaryButtonText}
-              </Link>
-            </div>
-
-            <div className="pt-8 border-t border-white/15 grid grid-cols-3 gap-6 max-w-md">
-              {[
-                { num: '30+', label: 'Years Crafting' },
-                { num: '50k+', label: 'Happy Clients' },
-                { num: '100%', label: 'Certified' },
-              ].map(({ num, label }) => (
-                <div key={label}>
-                  <p className="font-serif text-3xl text-gold-300 mb-1">
-                    {num}
-                  </p>
-                  <p className="text-xs uppercase tracking-[0.2em] text-white/60">
-                    {label}
-                  </p>
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
-
-        <div className="absolute bottom-12 right-12 glass-card p-6 max-w-xs hidden lg:block animate-float z-10">
-          <div className="flex items-center gap-1 mb-3">
-            {[1, 2, 3, 4, 5].map((i) => (
-              <Star key={i} size={12} className="fill-gold-400 text-gold-400" />
-            ))}
-          </div>
-          <p className="font-serif text-base text-obsidian-50 leading-snug mb-3">
-            "The most beautiful ring I've ever owned."
-          </p>
-          <p className="text-xs uppercase tracking-[0.2em] text-gold-500">
-            — Sarah M., Verified Buyer
-          </p>
-        </div>
-      </section>
+      <HeroCarousel banners={heroBanners} ready={!loading} />
 
       {loading ? (
         <div className="container-lux py-20" aria-busy="true" aria-label="Loading">
@@ -352,7 +159,7 @@ const HomePage = () => {
             <div className="grid grid-cols-2 md:grid-cols-4 gap-4 md:gap-0 md:divide-x divide-obsidian-700/30">
               {[
                 { icon: Award, title: 'Certified Authentic', desc: 'IGI & GIA certified' },
-                { icon: Truck, title: 'Free Shipping', desc: 'Orders above ₹5,000' },
+                { icon: Truck, title: 'Free Shipping', desc: `Orders above ${inr(shipping.freeShippingThreshold)}` },
                 { icon: ShieldCheck, title: 'Lifetime Warranty', desc: 'On all jewellery' },
                 { icon: Gem, title: 'Ethically Sourced', desc: 'Conflict-free stones' },
               ].map(({ icon: Icon, title, desc }, i) => (
@@ -435,6 +242,48 @@ const HomePage = () => {
           </div>
         </div>
       </section>
+
+      {/* ============================================
+          COLLECTIONS (only the ones with pieces in them)
+      ============================================ */}
+      {collections.length > 0 && (
+        <section className="py-12 md:py-16" data-testid="home-collections">
+          <div className="container-lux">
+            <div className="flex flex-col md:flex-row justify-between items-start md:items-end gap-6 mb-10">
+              <div>
+                <p className="eyebrow mb-3">Curated edits</p>
+                <h2 className="font-serif text-4xl md:text-5xl text-obsidian-50 font-bold">
+                  Our <span className="text-gradient-gold">Collections</span>
+                </h2>
+              </div>
+              <Link to="/collections" className="group inline-flex items-center gap-3 text-sm font-medium uppercase tracking-[0.2em] text-obsidian-100 hover:text-gold-500 transition-colors">
+                All Collections
+                <span className="w-8 h-px bg-obsidian-100 group-hover:w-14 group-hover:bg-gold-400 transition-all duration-500" />
+              </Link>
+            </div>
+            <div className="flex gap-4 md:gap-6 overflow-x-auto no-scrollbar snap-x snap-mandatory pb-2">
+              {collections.slice(0, 8).map((c) => (
+                <Link
+                  key={c.id}
+                  to={`/collections/${c.slug}`}
+                  className="group relative flex-shrink-0 w-[240px] sm:w-[280px] aspect-[4/3] rounded-2xl overflow-hidden glass-card !p-0 snap-start"
+                >
+                  {c.image ? (
+                    <OptimizedImage src={c.image} alt="" width={560} sizes="280px" className="w-full h-full object-cover group-hover:scale-105" />
+                  ) : (
+                    <div className="w-full h-full bg-gradient-to-br from-obsidian-800 to-obsidian-900" aria-hidden="true" />
+                  )}
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/30 to-transparent" />
+                  <div className="absolute inset-0 p-5 flex flex-col justify-end">
+                    <h3 className="font-serif text-xl text-white">{c.name}</h3>
+                    <p className="text-xs text-white/70 mt-1">{c._count?.products} {c._count?.products === 1 ? 'piece' : 'pieces'}</p>
+                  </div>
+                </Link>
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
 
       {/* ============================================
           FEATURED KITS & SETS — CAROUSEL

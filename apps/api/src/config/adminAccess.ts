@@ -35,6 +35,7 @@ export const ADMIN_ACCESS: AccessRule[] = [
   R("/admin/customers", "customers"),
   R("/admin/abandoned", "customers"),
   R("/admin/emails", "customers"),
+  R("/admin/newsletter", "customers"),
   R("/admin/products", "catalogue"),
   R("/admin/kits", "catalogue"),
   R("/admin/categories", "catalogue"),

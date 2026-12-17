@@ -9,6 +9,9 @@ const splitClasses = (className) => {
   return { wrapper: all.filter((c) => !IMG_ONLY.test(c)).join(' '), img: all.join(' ') };
 };
 
+/**
+ * @param {{ src: string, alt?: string, width?: number, className?: string, sizes?: string, priority?: boolean, style?: object, [key: string]: any }} props
+ */
 const OptimizedImage = ({
   src,
   alt = '',

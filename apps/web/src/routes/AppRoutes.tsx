@@ -19,6 +19,7 @@ const LoginPage = lazyWithReload(() => import('../pages/auth/LoginPage'));
 const InvoicePage = lazyWithReload(() => import('../pages/account/InvoicePage'));
 const ForgotPasswordPage = lazyWithReload(() => import('../pages/auth/ForgotPasswordPage'));
 const StopPriceAlertPage = lazyWithReload(() => import('../pages/info/StopPriceAlertPage'));
+const NewsletterUnsubscribePage = lazyWithReload(() => import('../pages/info/NewsletterUnsubscribePage'));
 const SalesReportPage = lazyWithReload(() => import('../pages/admin/SalesReportPage'));
 const AdminLoginPage = lazyWithReload(() => import('../pages/auth/AdminLoginPage'));
 const RegisterPage = lazyWithReload(() => import('../pages/auth/RegisterPage'));
@@ -49,6 +50,7 @@ const WishlistPage = lazyWithReload(() => import('../pages/account/WishlistPage'
 const PrivacyPage = lazyWithReload(() => import('../pages/legal/PrivacyPage'));
 const TermsPage = lazyWithReload(() => import('../pages/legal/TermsPage'));
 const ShippingPage = lazyWithReload(() => import('../pages/legal/ShippingPage'));
+const GrievancePage = lazyWithReload(() => import('../pages/legal/GrievancePage'));
 const InfoPage = lazyWithReload(() => import('../pages/info/InfoPage'));
 
 // ============================================
@@ -61,6 +63,7 @@ const AdminOrders = lazyWithReload(() => import('../pages/admin/AdminOrders'));
 const AdminOrderDetail = lazyWithReload(() => import('../pages/admin/AdminOrderDetail'));
 const AdminShipping = lazyWithReload(() => import('../pages/admin/AdminShipping'));
 const AdminCustomers = lazyWithReload(() => import('../pages/admin/AdminCustomers'));
+const AdminNewsletter = lazyWithReload(() => import('../pages/admin/AdminNewsletter'));
 const AdminReviews = lazyWithReload(() => import('../pages/admin/AdminReviews'));
 const PricingMasterPage = lazyWithReload(() => import('../pages/admin/pricing/PricingMasterPage'));
 const AdminActivity = lazyWithReload(() => import('../pages/admin/AdminActivity'));
@@ -165,11 +168,13 @@ const AppRoutes = () => {
           <Route path="privacy" element={<PrivacyPage />} />
           <Route path="terms" element={<TermsPage />} />
           <Route path="shipping" element={<ShippingPage />} />
+          <Route path="grievance" element={<GrievancePage />} />
           <Route path="about" element={<InfoPage />} />
           <Route path="contact" element={<InfoPage />} />
           <Route path="size-guide" element={<InfoPage />} />
           <Route path="care" element={<InfoPage />} />
           <Route path="price-alerts/cancel" element={<StopPriceAlertPage />} />
+          <Route path="newsletter/unsubscribe" element={<NewsletterUnsubscribePage />} />
           <Route path="bag-reminders/stop" element={<StopBagRemindersPage />} />
           <Route path="sustainability" element={<InfoPage />} />
           <Route path="certifications" element={<InfoPage />} />
@@ -312,6 +317,7 @@ const AppRoutes = () => {
           <Route path="coupons/:id/edit" element={<RequireAccess module="coupons" level="write"><AdminCouponForm /></RequireAccess>} />
 
           <Route path="customers" element={<RequireAccess module="customers"><AdminCustomers /></RequireAccess>} />
+          <Route path="newsletter" element={<RequireAccess module="customers"><AdminNewsletter /></RequireAccess>} />
           <Route path="reviews" element={<RequireAccess module="reviews"><AdminReviews /></RequireAccess>} />
 
           <Route path="staff" element={<RequireAccess ownerOnly><AdminStaff /></RequireAccess>} />

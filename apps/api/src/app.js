@@ -20,6 +20,7 @@ import collectionRoutes from "./routes/collectionRoutes.js";
 import cartRoutes from "./routes/cartRoutes.js";
 import wishlistRoutes from "./routes/wishlistRoutes.js";
 import priceAlertRoutes from "./routes/priceAlertRoutes.js";
+import newsletterRoutes from "./routes/newsletterRoutes.ts";
 import orderRoutes from "./routes/orderRoutes.js";
 import reviewRoutes from "./routes/reviewRoutes.js";
 import couponRoutes from "./routes/couponRoutes.js";
@@ -126,6 +127,7 @@ app.use("/api/collections", collectionRoutes);
 app.use("/api/cart", cartRoutes);
 app.use("/api/wishlist", wishlistRoutes);
 app.use("/api/price-alerts", priceAlertRoutes);
+app.use("/api/newsletter", newsletterRoutes);
 // sitemap for search engines (the storefront serves it at /sitemap.xml)
 app.get("/api/seo/sitemap.xml", async (req, res, next) => {
   try {
@@ -135,7 +137,7 @@ app.get("/api/seo/sitemap.xml", async (req, res, next) => {
     const url = (p, d, pr) => `<url><loc>${esc(site + p)}</loc>${d ? `<lastmod>${new Date(d).toISOString().slice(0, 10)}</lastmod>` : ""}<priority>${pr}</priority></url>`;
     const urls = [
       url("/", null, "1.0"), url("/products", null, "0.9"), url("/kits", null, "0.8"), url("/collections", null, "0.7"),
-      ...["about", "contact", "size-guide", "care", "shipping", "privacy", "terms"].map((p) => url(`/${p}`, null, "0.3")),
+      ...["about", "contact", "size-guide", "care", "shipping", "privacy", "terms", "grievance"].map((p) => url(`/${p}`, null, "0.3")),
       ...categories.map((c) => url(`/products?category=${encodeURIComponent(c.slug)}`, c.updatedAt, "0.7")),
       ...collections.map((c) => url(`/collections/${encodeURIComponent(c.slug)}`, c.updatedAt, "0.6")),
       ...products.map((p) => url(`/products/${encodeURIComponent(p.slug)}`, p.updatedAt, "0.8")),

@@ -37,6 +37,7 @@ const SUITES = [
   { name: "gift-mode", file: "gift-mode.mjs" },
   { name: "price-alerts", file: "price-alerts.mjs" },
   { name: "stock-tools", file: "stock-tools.mjs" },
+  { name: "newsletter", file: "newsletter.mjs" },
   { name: "review-moderation", file: "review-moderation.mjs", needs: ["cloudinary"] },
   { name: "photo-reviews", file: "photo-reviews.mjs", needs: ["cloudinary"] },
   { name: "password-reset", file: "password-reset.mjs", needs: ["mail"] },

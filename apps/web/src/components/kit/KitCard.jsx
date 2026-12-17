@@ -11,7 +11,7 @@ import { KIT_TYPES } from '../admin/pricing/set/SetSteps';
 const KIT_TYPE_LABELS = Object.fromEntries(KIT_TYPES);
 
 // Sets are built part by part, so the card goes to the set builder (no quick add).
-const KitCard = memo(({ kit }) => {
+const KitCard = memo(/** @param {{ kit: any }} props */ ({ kit }) => {
   const { addToWishlist, removeFromWishlist, isInWishlist } = useWishlist();
   const { isAuthenticated } = useAuth();
   const navigate = useNavigate();
