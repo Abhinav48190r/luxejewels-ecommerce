@@ -3,8 +3,7 @@
 // Detail pages, quotes, cart and orders always price live; this keeps the
 // stored basePrice / variant prices (used by listings, sorting, filters) fresh.
 // ============================================================
-import { Prisma } from "@prisma/client";
-import prisma from "../config/database.js";
+import { pricingRepository as repo } from "../repositories/pricingRepository.ts";
 import { getEngine } from "./masterStore.js";
 import { productCode, variantSku } from "./productSpecService.js";
 import { invalidateProductCache } from "../utils/cache.js";
@@ -19,7 +18,7 @@ export async function repriceAll() {
   let products = 0, sets = 0;
   try {
     const E = await getEngine();
-    const list = await prisma.product.findMany({ where: { pricingSpec: { not: Prisma.DbNull } }, select: { id: true, name: true, pricingSpec: true } });
+    const list = await repo.specProducts();
     for (const p of list) {
       const spec = p.pricingSpec, code = productCode(E, spec, p.name), opts = E.stoneOptions(spec);
       for (const v of E.physVariants(spec)) {
@@ -28,16 +27,16 @@ export async function repriceAll() {
           const r = E.priceProduct(spec, { v: `${v.mid}:${v.k}`, col: v.col, sz: v.sz, opt: o.key });
           if (!best || (!r.missing && (best.missing || r.total < best.total))) best = r;
         }
-        if (best) await prisma.productVariant.updateMany({ where: { productId: p.id, sku: variantSku(code, v) }, data: { price: best.total || 0, metalNetWeight: best.weight || null, weight: best.weight || null } });
+        if (best) await repo.setVariantPrice(p.id, variantSku(code, v), best.total || 0, best.weight || null);
       }
       const from = E.fromPriceProduct(spec);
-      await prisma.product.update({ where: { id: p.id }, data: { basePrice: from ? from.total : 0 } });
+      await repo.setProductBasePrice(p.id, from ? from.total : 0);
       products++;
     }
-    const kits = await prisma.productKit.findMany({ where: { setSpec: { not: Prisma.DbNull } }, select: { id: true, setSpec: true } });
+    const kits = await repo.specKits();
     for (const k of kits) {
       const from = E.fromPriceSet(k.setSpec);
-      await prisma.productKit.update({ where: { id: k.id }, data: { basePrice: from ? from.total : 0, totalMetalWeight: from ? from.weight : null } });
+      await repo.setKitBasePrice(k.id, from ? from.total : 0, from ? from.weight : null);
       sets++;
     }
     invalidateProductCache();

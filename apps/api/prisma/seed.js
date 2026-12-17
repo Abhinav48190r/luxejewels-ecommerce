@@ -22,6 +22,7 @@ async function main() {
       password: adminPassword,
       phone: "+1234567890",
       role: "ADMIN",
+      staffRoleId: "role_owner", // created by migration 0002_staff_roles
       isActive: true,
     },
   });

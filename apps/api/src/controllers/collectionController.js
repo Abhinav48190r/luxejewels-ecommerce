@@ -1,4 +1,4 @@
-import collectionService from "../services/collectionService.js";
+import collectionService from "../services/collectionService.ts";
 import { sendSuccess } from "../utils/response.js";
 
 class CollectionController {

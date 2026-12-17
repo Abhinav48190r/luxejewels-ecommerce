@@ -1,4 +1,4 @@
-import prisma from "../config/database.js";
+import { reviewRepository as repo } from "../repositories/reviewRepository.ts";
 import env from "../config/env.ts";
 import { deleteFromCloudinary, extractPublicIdFromUrl } from "../middleware/upload.js";
 
@@ -17,61 +17,26 @@ const checkPhotos = (photos) => {
 
 class ReviewService {
   async createReview(userId, productId, reviewData) {
-    // Check if product exists
-    const product = await prisma.product.findFirst({
-      where: {
-        id: productId,
-        isActive: true,
-      },
-    });
-
+    const product = await repo.activeProduct(productId);
     if (!product) {
       throw new Error("Product not found");
     }
 
-    // Check if user has purchased this product
-    const purchase = await prisma.order.findFirst({
-      where: {
-        userId,
-        status: { in: ["DELIVERED", "SHIPPED", "CONFIRMED"] },
-        orderItems: {
-          some: {
-            productId,
-          },
-        },
-      },
-    });
+    // a review is marked verified when the shopper has bought the product
+    const bought = await repo.hasBought(userId, productId);
 
-    // Check if user already reviewed
-    const existingReview = await prisma.review.findFirst({
-      where: {
-        userId,
-        productId,
-      },
-    });
-
-    if (existingReview) {
+    if (await repo.findByAuthor(userId, productId)) {
       throw new Error("You have already reviewed this product");
     }
 
-    return await prisma.review.create({
-      data: {
-        userId,
-        productId,
-        rating: reviewData.rating,
-        title: reviewData.title,
-        comment: reviewData.comment,
-        photos: checkPhotos(reviewData.photos) || [],
-        verifiedPurchase: !!purchase,
-      },
-      include: {
-        user: {
-          select: {
-            id: true,
-            name: true,
-          },
-        },
-      },
+    return await repo.create({
+      userId,
+      productId,
+      rating: reviewData.rating,
+      title: reviewData.title,
+      comment: reviewData.comment,
+      photos: checkPhotos(reviewData.photos) || [],
+      verifiedPurchase: bought,
     });
   }
 
@@ -80,41 +45,7 @@ class ReviewService {
     limit = Math.min(50, Math.max(1, parseInt(limit) || 10));
     const skip = (page - 1) * limit;
 
-    const [reviews, total] = await Promise.all([
-      prisma.review.findMany({
-        where: withPhotos ? { productId, NOT: { photos: { isEmpty: true } } } : { productId },
-        include: {
-          user: {
-            select: {
-              id: true,
-              name: true,
-            },
-          },
-        },
-        orderBy: { createdAt: "desc" },
-        skip,
-        take: limit,
-      }),
-      prisma.review.count({ where: withPhotos ? { productId, NOT: { photos: { isEmpty: true } } } : { productId } }),
-    ]);
-    const [verifiedCount, photoCount] = await Promise.all([
-      prisma.review.count({ where: { productId, verifiedPurchase: true } }),
-      prisma.review.count({ where: { productId, NOT: { photos: { isEmpty: true } } } }),
-    ]);
-
-    // Calculate rating summary
-    const ratingSummary = await prisma.review.groupBy({
-      by: ["rating"],
-      where: { productId },
-      _count: true,
-    });
-
-    // Average across ALL reviews of the product, not just the current page
-    const agg = await prisma.review.aggregate({
-      where: { productId },
-      _avg: { rating: true },
-    });
-    const averageRating = agg._avg.rating || 0;
+    const { reviews, total, verifiedCount, photoCount, ratingBreakdown, averageRating } = await repo.productPage(productId, skip, limit, withPhotos);
 
     return {
       reviews,
@@ -124,7 +55,7 @@ class ReviewService {
         limit,
         totalPages: Math.ceil(total / limit),
         averageRating: parseFloat(averageRating.toFixed(1)),
-        ratingBreakdown: ratingSummary,
+        ratingBreakdown,
         verifiedCount,
         photoCount,
       },
@@ -132,12 +63,7 @@ class ReviewService {
   }
 
   async updateReview(userId, reviewId, updateData) {
-    const review = await prisma.review.findFirst({
-      where: {
-        id: reviewId,
-        userId,
-      },
-    });
+    const review = await repo.findOwn(userId, reviewId);
 
     if (!review) {
       throw new Error("Review not found");
@@ -145,25 +71,18 @@ class ReviewService {
 
     const data = { ...updateData };
     if (data.photos !== undefined) data.photos = checkPhotos(data.photos);
-    return await prisma.review.update({
-      where: { id: reviewId },
-      data,
-    });
+    return await repo.update(reviewId, data);
   }
 
   // customers delete their own review; admins (moderation) any review
   async deleteReview(userId, reviewId, { asAdmin = false } = {}) {
-    const review = await prisma.review.findFirst({
-      where: asAdmin ? { id: reviewId } : { id: reviewId, userId },
-    });
+    const review = asAdmin ? await repo.findById(reviewId) : await repo.findOwn(userId, reviewId);
 
     if (!review) {
       throw new Error("Review not found");
     }
 
-    await prisma.review.delete({
-      where: { id: reviewId },
-    });
+    await repo.remove(reviewId);
     // remove its photos from Cloudinary (best effort)
     for (const url of review.photos || []) {
       const id = extractPublicIdFromUrl(url);
@@ -180,53 +99,18 @@ class ReviewService {
     const page = Math.max(1, parseInt(query.page) || 1);
     const limit = Math.min(50, Math.max(1, parseInt(query.limit) || 10));
 
-    const where = {};
-    if (productId) where.productId = productId;
-    if (userId) where.userId = userId;
-    if (rating >= 1 && rating <= 5) where.rating = rating;
-    if (query.verified === "true") where.verifiedPurchase = true;
-    if (search) {
-      where.OR = [
-        { comment: { contains: search, mode: "insensitive" } },
-        { title: { contains: search, mode: "insensitive" } },
-        { user: { name: { contains: search, mode: "insensitive" } } },
-        { product: { name: { contains: search, mode: "insensitive" } } },
-      ];
-    }
-
     const skip = (page - 1) * limit;
-
-    const [reviews, total] = await Promise.all([
-      prisma.review.findMany({
-        where,
-        include: {
-          user: {
-            select: {
-              id: true,
-              name: true,
-              email: true,
-            },
-          },
-          product: {
-            select: {
-              id: true,
-              name: true,
-              slug: true,
-            },
-          },
-        },
-        orderBy: { createdAt: "desc" },
-        skip,
-        take: limit,
-      }),
-      prisma.review.count({ where }),
-    ]);
-
-    // stats over ALL reviews (not just this page), for the admin header cards
-    const [agg, verified] = await Promise.all([
-      prisma.review.aggregate({ _avg: { rating: true }, _count: { _all: true } }),
-      prisma.review.count({ where: { verifiedPurchase: true } }),
-    ]);
+    const { reviews, total, all, avgRating, verified } = await repo.moderationPage(
+      {
+        productId: productId || undefined,
+        userId: userId || undefined,
+        rating: rating >= 1 && rating <= 5 ? rating : undefined,
+        verifiedOnly: query.verified === "true",
+        search: search || undefined,
+      },
+      skip,
+      limit,
+    );
 
     return {
       reviews,
@@ -235,7 +119,7 @@ class ReviewService {
         page,
         limit,
         totalPages: Math.ceil(total / limit),
-        stats: { total: agg._count._all, avgRating: Math.round((agg._avg.rating || 0) * 10) / 10, verified },
+        stats: { total: all, avgRating: Math.round(avgRating * 10) / 10, verified },
       },
     };
   }

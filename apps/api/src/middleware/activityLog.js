@@ -58,8 +58,11 @@ const RULES = [
   ["PUT", /^\/admin\/inventory\/([^/]+)$/, "inventory", "stock", (q, d) => `Set stock to ${d?.stockQuantity ?? q.body?.stockQuantity}${q.body?.lowStockThreshold != null ? ` (alert at ${q.body.lowStockThreshold})` : ""}`],
   ["PUT", /^\/admin\/customers\/([^/]+)\/status$/, "customer", "status", (q, d) => `${q.body?.isActive ? "Re-activated" : "Deactivated"} customer ${d?.email || ""}`],
   ["POST", /^\/admin\/staff$/, "staff", "create", (q, d) => `Added staff member ${d?.email || q.body?.email || ""}`],
-  ["PUT", /^\/admin\/staff\/([^/]+)$/, "staff", "update", (q, d) => `Updated staff member ${d?.email || ""}`],
-  ["DELETE", /^\/admin\/staff\/([^/]+)$/, "staff", "delete", () => "Removed a staff member"],
+  ["PUT", /^\/admin\/staff\/([^/]+)$/, "staff", "update", (q, d) => `Updated staff member ${d?.email || ""}${q.body?.staffRoleId && d?.staffRole ? ` (role: ${d.staffRole.name})` : ""}`],
+  ["DELETE", /^\/admin\/staff\/([^/]+)$/, "staff", "delete", (q, d) => `Removed staff member ${d?.email || ""}`],
+  ["POST", /^\/admin\/roles$/, "staff", "role-create", (q, d) => `Created role “${d?.name || q.body?.name || ""}”`],
+  ["PUT", /^\/admin\/roles\/([^/]+)$/, "staff", "role-update", (q, d) => `Changed permissions of role “${d?.name || ""}”`],
+  ["DELETE", /^\/admin\/roles\/([^/]+)$/, "staff", "role-delete", (q, d) => `Deleted role “${d?.name || ""}”`],
   ["DELETE", /^\/admin\/reviews\/([^/]+)$/, "review", "delete", () => "Deleted a customer review"],
   ["PUT", /^\/admin\/settings\/([^/]+)$/, "settings", "update", (q, d, m) => `Updated ${m[1]} settings`],
 ];

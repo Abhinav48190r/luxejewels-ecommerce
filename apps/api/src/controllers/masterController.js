@@ -1,4 +1,4 @@
-import prisma from "../config/database.js";
+import { masterTablesRepository as repo } from "../repositories/masterTablesRepository.ts";
 import { sendSuccess } from "../utils/response.js";
 
 const toSlug = (str) =>
@@ -10,39 +10,19 @@ const toSlug = (str) =>
 
 const createCrud = (modelName, options = {}) => {
   const { searchFields = ["name"], slugFrom = null } = options;
-  const getModel = () => prisma[modelName];
 
   return {
     getAll: async (req, res, next) => {
       try {
         const { search, isActive, page, limit } = req.query;
-        const where = {};
-
-        if (isActive === "true") where.isActive = true;
-        if (isActive === "false") where.isActive = false;
-
-        if (search && searchFields.length > 0) {
-          where.OR = searchFields.map((field) => ({
-            [field]: { contains: search, mode: "insensitive" },
-          }));
-        }
-
-        const orderBy = options.defaultOrderBy || { createdAt: "desc" };
-
-        let items;
-        let total;
-
-        if (page) {
-          const take = parseInt(limit) || 20;
-          const skip = (parseInt(page) - 1) * take;
-          [items, total] = await Promise.all([
-            getModel().findMany({ where, orderBy, skip, take }),
-            getModel().count({ where }),
-          ]);
-        } else {
-          items = await getModel().findMany({ where, orderBy });
-          total = items.length;
-        }
+        const take = parseInt(limit) || 20;
+        const { items, total } = await repo.list(modelName, {
+          search,
+          isActive,
+          searchFields,
+          orderBy: options.defaultOrderBy || { createdAt: "desc" },
+          page: page ? { skip: (parseInt(page) - 1) * take, take } : undefined,
+        });
 
         sendSuccess(res, "Retrieved successfully", items, { total });
       } catch (error) {
@@ -52,9 +32,7 @@ const createCrud = (modelName, options = {}) => {
 
     getById: async (req, res, next) => {
       try {
-        const item = await getModel().findUnique({
-          where: { id: req.params.id },
-        });
+        const item = await repo.find(modelName, req.params.id);
         if (!item) {
           return res.status(404).json({ success: false, message: "Not found" });
         }
@@ -70,7 +48,7 @@ const createCrud = (modelName, options = {}) => {
         if (slugFrom && data[slugFrom] && !data.slug) {
           data.slug = toSlug(data[slugFrom]);
         }
-        const item = await getModel().create({ data });
+        const item = await repo.create(modelName, data);
         sendSuccess(res, "Created successfully", item, null, 201);
       } catch (error) {
         next(error);
@@ -83,10 +61,7 @@ const createCrud = (modelName, options = {}) => {
         if (slugFrom && data[slugFrom] && !data.slug) {
           data.slug = toSlug(data[slugFrom]);
         }
-        const item = await getModel().update({
-          where: { id: req.params.id },
-          data,
-        });
+        const item = await repo.update(modelName, req.params.id, data);
         sendSuccess(res, "Updated successfully", item);
       } catch (error) {
         next(error);
@@ -95,7 +70,7 @@ const createCrud = (modelName, options = {}) => {
 
     remove: async (req, res, next) => {
       try {
-        await getModel().delete({ where: { id: req.params.id } });
+        await repo.remove(modelName, req.params.id);
         sendSuccess(res, "Deleted successfully", { id: req.params.id });
       } catch (error) {
         next(error);
@@ -104,16 +79,11 @@ const createCrud = (modelName, options = {}) => {
 
     toggleActive: async (req, res, next) => {
       try {
-        const existing = await getModel().findUnique({
-          where: { id: req.params.id },
-        });
+        const existing = await repo.find(modelName, req.params.id);
         if (!existing) {
           return res.status(404).json({ success: false, message: "Not found" });
         }
-        const item = await getModel().update({
-          where: { id: req.params.id },
-          data: { isActive: !existing.isActive },
-        });
+        const item = await repo.update(modelName, req.params.id, { isActive: !existing.isActive });
         sendSuccess(res, "Status toggled", item);
       } catch (error) {
         next(error);
@@ -137,15 +107,13 @@ export const metalMasterController = {
   create: async (req, res, next) => {
     try {
       const data = { ...req.body };
-      const item = await prisma.metalMaster.create({ data });
-      await prisma.metalRateHistory.create({
-        data: {
-          metalMasterId: item.id,
-          ratePerGram: item.ratePerGram,
-          marginPerGram: item.marginPerGram,
-          changedBy: req.user?.id || null,
-          note: "Initial creation",
-        },
+      const item = await repo.create("metalMaster", data);
+      await repo.logMetalRate({
+        metalMasterId: item.id,
+        ratePerGram: item.ratePerGram,
+        marginPerGram: item.marginPerGram,
+        changedBy: req.user?.id || null,
+        note: "Initial creation",
       });
       sendSuccess(res, "Metal created", item, null, 201);
     } catch (error) {
@@ -155,17 +123,12 @@ export const metalMasterController = {
 
   update: async (req, res, next) => {
     try {
-      const existing = await prisma.metalMaster.findUnique({
-        where: { id: req.params.id },
-      });
+      const existing = await repo.find("metalMaster", req.params.id);
       if (!existing)
         return res.status(404).json({ success: false, message: "Not found" });
 
       const data = { ...req.body };
-      const item = await prisma.metalMaster.update({
-        where: { id: req.params.id },
-        data,
-      });
+      const item = await repo.update("metalMaster", req.params.id, data);
 
       const rateChanged =
         (data.ratePerGram !== undefined &&
@@ -174,14 +137,12 @@ export const metalMasterController = {
           data.marginPerGram !== existing.marginPerGram);
 
       if (rateChanged) {
-        await prisma.metalRateHistory.create({
-          data: {
-            metalMasterId: item.id,
-            ratePerGram: item.ratePerGram,
-            marginPerGram: item.marginPerGram,
-            changedBy: req.user?.id || null,
-            note: `Old rate: ₹${existing.ratePerGram} → New: ₹${item.ratePerGram}`,
-          },
+        await repo.logMetalRate({
+          metalMasterId: item.id,
+          ratePerGram: item.ratePerGram,
+          marginPerGram: item.marginPerGram,
+          changedBy: req.user?.id || null,
+          note: `Old rate: ₹${existing.ratePerGram} → New: ₹${item.ratePerGram}`,
         });
       }
 
@@ -193,11 +154,7 @@ export const metalMasterController = {
 
   getHistory: async (req, res, next) => {
     try {
-      const history = await prisma.metalRateHistory.findMany({
-        where: { metalMasterId: req.params.id },
-        orderBy: { changedAt: "desc" },
-        take: 50,
-      });
+      const history = await repo.metalRateHistory(req.params.id);
       sendSuccess(res, "History retrieved", history);
     } catch (error) {
       next(error);

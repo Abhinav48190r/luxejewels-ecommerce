@@ -1,5 +1,6 @@
 // server/src/config/database.js
 import { PrismaClient } from "@prisma/client";
+import { numberFields } from "./numberFields.ts";
 
 // ============================================
 // PRISMA CLIENT — with auto-retry on connection drop
@@ -8,7 +9,7 @@ import { PrismaClient } from "@prisma/client";
 //   ?connection_limit=10&pool_timeout=30&connect_timeout=60  (DB allows 100; a page fires ~6 calls at once)
 //   &socket_timeout=60&keepalive=true
 
-const prisma = new PrismaClient({
+const base = new PrismaClient({
   log: process.env.NODE_ENV === "development" ? ["warn", "error"] : ["error"],
   errorFormat: "minimal",
 });
@@ -36,7 +37,7 @@ const isTransient = (message = "") =>
 // ============================================
 // ERROR HANDLER — auto-reconnect on drop
 // ============================================
-prisma.$on("error", async (e) => {
+base.$on("error", async (e) => {
   const msg = e.message || "";
   const now = Date.now();
 
@@ -54,8 +55,8 @@ prisma.$on("error", async (e) => {
   if (connectionErrors >= 3) {
     console.warn("[Prisma] Too many transient errors — reconnecting...");
     try {
-      await prisma.$disconnect();
-      await prisma.$connect();
+      await base.$disconnect();
+      await base.$connect();
       console.log("[Prisma] ✅ Reconnected successfully");
       connectionErrors = 0;
     } catch (reconnectErr) {
@@ -65,7 +66,7 @@ prisma.$on("error", async (e) => {
 });
 
 // Reset counter on successful queries (via middleware)
-prisma.$use(async (params, next) => {
+base.$use(async (params, next) => {
   try {
     const result = await next(params);
     // Success — reset error counter
@@ -84,6 +85,9 @@ prisma.$use(async (params, next) => {
     throw error;
   }
 });
+
+// Some Decimal columns are read back as plain numbers: see numberFields.ts.
+const prisma = base.$extends(numberFields);
 
 // ============================================
 // UNHANDLED REJECTION

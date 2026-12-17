@@ -9,9 +9,10 @@ import { adminService } from '../../services/adminService';
 import { useAuth } from '../../context/AuthContext';
 import { useStoreSettings } from '../../hooks/useStoreSettings';
 import Loader from '../../components/common/Loader';
+import { splitGst, JEWELLERY_GST_PCT, JEWELLERY_HSN } from '@luxe/shared/tax';
 
-const GST_RATE = 3; // jewellery, HSN 7113
-const HSN = '7113';
+const GST_RATE = JEWELLERY_GST_PCT;
+const HSN = JEWELLERY_HSN;
 const n2 = (v) => Math.round((Number(v) || 0) * 100) / 100;
 const money = (v) => '₹' + n2(v).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const parse = (v) => { if (!v) return null; if (typeof v !== 'string') return v; try { return JSON.parse(v); } catch { return null; } };
@@ -63,8 +64,9 @@ export default function InvoicePage() {
   const ship = parse(order.shippingAddress) || {};
   const bill = parse(order.billingAddress) || ship;
   const items = (order.orderItems || []).filter((it) => !it.parentItemId);
-  const sameState = (ship.state || '').trim().toLowerCase() === (store.state || '').trim().toLowerCase();
   const tax = n2(order.tax);
+  const gst = splitGst(tax, ship.state, store.state, GST_RATE);
+  const sameState = gst.intraState;
   // split the order's taxable value over the lines by their share, so the lines add up exactly
   const linesSum = items.reduce((s, it) => s + n2(it.total), 0) || 1;
   let allocated = 0;
@@ -181,8 +183,8 @@ export default function InvoicePage() {
               <Line k="Taxable value" v={money(order.taxableValue)} />
               {sameState ? (
                 <>
-                  <Line k={`CGST ${GST_RATE / 2}%`} v={money(tax / 2)} />
-                  <Line k={`SGST ${GST_RATE / 2}%`} v={money(tax / 2)} />
+                  <Line k={`CGST ${GST_RATE / 2}%`} v={money(gst.cgst)} />
+                  <Line k={`SGST ${GST_RATE / 2}%`} v={money(gst.sgst)} />
                 </>
               ) : (
                 <Line k={`IGST ${GST_RATE}%`} v={money(tax)} />

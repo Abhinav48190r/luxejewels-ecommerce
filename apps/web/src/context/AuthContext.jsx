@@ -40,9 +40,11 @@ export const AuthProvider = ({ children }) => {
           if (!r?.data) return;
           // only replace the user object if something really changed, so pages that
           // react to "user" (e.g. checkout) don't run their effects again for nothing
-          const fresh = { id: r.data.id, name: r.data.name, email: r.data.email, phone: r.data.phone ?? null, role: r.data.role };
+          const fresh = { id: r.data.id, name: r.data.name, email: r.data.email, phone: r.data.phone ?? null, role: r.data.role, access: r.data.access };
           setUser((cur) => {
-            const same = cur && ['id', 'name', 'email', 'role'].every((k) => cur[k] === fresh[k]);
+            // staff permissions may have changed since the last visit
+            const same = cur && ['id', 'name', 'email', 'role'].every((k) => cur[k] === fresh[k])
+              && JSON.stringify(cur.access ?? null) === JSON.stringify(fresh.access ?? null);
             if (same) return cur;
             const u = { ...cur, ...fresh };
             try { localStorage.setItem('user', JSON.stringify(u)); } catch { /* blocked */ }

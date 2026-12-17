@@ -13,17 +13,21 @@ if (process.env.NODE_ENV === "production" && !process.argv.includes("--force")) 
   process.exit(1);
 }
 
-const ADMIN = { email: "admin.demo@luxejewels.com", name: "Demo Admin", role: "ADMIN", password: process.env.QA_ADMIN_PASSWORD || "Admin@12345" };
+const ADMIN = { email: "admin.demo@luxejewels.com", name: "Demo Admin", role: "ADMIN", staffRoleId: "role_owner", password: process.env.QA_ADMIN_PASSWORD || "Admin@12345" };
+// Limited staff to try the role permissions (roles come from migration 0002_staff_roles)
+const STAFF_PASSWORD = process.env.QA_STAFF_PASSWORD || "Staff@12345";
+const MANAGER = { email: "manager.demo@luxejewels.com", name: "Demo Store Manager", role: "ADMIN", staffRoleId: "role_store_manager", password: STAFF_PASSWORD };
+const SUPPORT = { email: "support.demo@luxejewels.com", name: "Demo Support", role: "ADMIN", staffRoleId: "role_support_executive", password: STAFF_PASSWORD };
 const CUSTOMER = { email: "customer.demo@luxejewels.com", name: "Demo Customer", role: "CUSTOMER", password: process.env.QA_CUSTOMER_PASSWORD || "Customer@123" };
 
-for (const u of [ADMIN, CUSTOMER]) {
+for (const u of [ADMIN, MANAGER, SUPPORT, CUSTOMER]) {
   const password = await hashPassword(u.password);
   await prisma.user.upsert({
     where: { email: u.email },
-    update: { password, role: u.role, isActive: true, failedLoginAttempts: 0, lockedUntil: null },
-    create: { email: u.email, name: u.name, role: u.role, password, isActive: true },
+    update: { password, role: u.role, staffRoleId: u.staffRoleId ?? null, isActive: true, failedLoginAttempts: 0, lockedUntil: null },
+    create: { email: u.email, name: u.name, role: u.role, staffRoleId: u.staffRoleId ?? null, password, isActive: true },
   });
-  console.log(`✅ ${u.role.toLowerCase()} login ready: ${u.email}`);
+  console.log(`✅ ${u.staffRoleId ? u.staffRoleId.replace("role_", "") : "customer"} login ready: ${u.email}`);
 }
 
 const customer = await prisma.user.findUnique({ where: { email: CUSTOMER.email } });

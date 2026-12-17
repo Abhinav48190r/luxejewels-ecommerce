@@ -1,5 +1,5 @@
 import crypto from "crypto";
-import prisma from "../config/database.js";
+import { chatRepository as repo } from "../repositories/chatRepository.ts";
 import env from "../config/env.ts";
 
 const verifySignature = (rawBody, signature) => {
@@ -51,17 +51,12 @@ export const handleTawkWebhook = async (req, res, _next) => {
 
       let userId = null;
       if (visitor.email) {
-        const user = await prisma.user.findUnique({
-          where: { email: visitor.email.toLowerCase() },
-          select: { id: true },
-        });
-        if (user) userId = user.id;
+        userId = await repo.userIdByEmail(visitor.email.toLowerCase());
       }
 
-      const session = await prisma.chatSession.upsert({
-        where: { tawkChatId: chat.id },
-        create: {
-          tawkChatId: chat.id,
+      const session = await repo.upsertSession(
+        chat.id,
+        {
           userId,
           visitorName: visitor.name || null,
           visitorEmail: visitor.email || null,
@@ -71,40 +66,26 @@ export const handleTawkWebhook = async (req, res, _next) => {
           referrer: payload.referrer || null,
           startedAt: payload.time ? new Date(payload.time) : null,
         },
-        update: {
+        {
           userId,
           visitorName: visitor.name || null,
           visitorEmail: visitor.email || null,
         },
-      });
+      );
 
       const messages = chat.messages || [];
 
-      await prisma.chatMessage.deleteMany({
-        where: { sessionId: session.id },
-      });
-
-      if (messages.length > 0) {
-        await prisma.chatMessage.createMany({
-          data: messages.map((m) => {
-            const senderType =
-              m.sender?.t === "a"
-                ? "agent"
-                : m.sender?.t === "v"
-                  ? "visitor"
-                  : "system";
-
-            return {
-              sessionId: session.id,
-              senderType,
-              senderName: m.sender?.n || null,
-              message: m.msg || m.text || "",
-              sentAt: m.time ? new Date(m.time) : null,
-              attachments: m.attchs || null,
-            };
-          }),
-        });
-      }
+      // the transcript replaces whatever was stored for this chat
+      await repo.replaceMessages(
+        session.id,
+        messages.map((m) => ({
+          senderType: m.sender?.t === "a" ? "agent" : m.sender?.t === "v" ? "visitor" : "system",
+          senderName: m.sender?.n || null,
+          message: m.msg || m.text || "",
+          sentAt: m.time ? new Date(m.time) : null,
+          attachments: m.attchs || null,
+        })),
+      );
 
       console.log(
         `✅ Saved chat ${chat.id} — ${messages.length} messages (user: ${userId || "anonymous"})`,
@@ -120,17 +101,12 @@ export const handleTawkWebhook = async (req, res, _next) => {
       const visitor = payload.visitor || {};
       let userId = null;
       if (visitor.email) {
-        const user = await prisma.user.findUnique({
-          where: { email: visitor.email.toLowerCase() },
-          select: { id: true },
-        });
-        if (user) userId = user.id;
+        userId = await repo.userIdByEmail(visitor.email.toLowerCase());
       }
 
-      await prisma.chatSession.upsert({
-        where: { tawkChatId: payload.chatId },
-        create: {
-          tawkChatId: payload.chatId,
+      await repo.upsertSession(
+        payload.chatId,
+        {
           userId,
           visitorName: visitor.name || null,
           visitorEmail: visitor.email || null,
@@ -140,8 +116,8 @@ export const handleTawkWebhook = async (req, res, _next) => {
           referrer: payload.referrer || null,
           startedAt: payload.time ? new Date(payload.time) : null,
         },
-        update: { userId },
-      });
+        { userId },
+      );
 
       return res.json({ success: true });
     }
@@ -150,10 +126,7 @@ export const handleTawkWebhook = async (req, res, _next) => {
     // CHAT ENDED
     // ------------------------------------------------------------
     if (event === "chat:end") {
-      await prisma.chatSession.updateMany({
-        where: { tawkChatId: payload.chatId },
-        data: { endedAt: payload.time ? new Date(payload.time) : new Date() },
-      });
+      await repo.endSession(payload.chatId, payload.time ? new Date(payload.time) : new Date());
       return res.json({ success: true });
     }
 

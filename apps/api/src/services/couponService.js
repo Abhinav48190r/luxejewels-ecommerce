@@ -1,48 +1,23 @@
-import prisma from "../config/database.js";
+import { couponRepository as repo } from "../repositories/couponRepository.ts";
 
 class CouponService {
   async getAllCoupons() {
-    return await prisma.coupon.findMany({
-      orderBy: { createdAt: "desc" },
-    });
+    return await repo.all();
   }
 
   // ============================================
   // NEW — Get publicly available coupons
   // ============================================
   async getAvailableCoupons() {
-    const now = new Date();
-    return await prisma.coupon.findMany({
-      where: {
-        isActive: true,
-        startDate: { lte: now },
-        expiryDate: { gte: now },
-        usedCount: { lt: prisma.coupon.fields.usageLimit },
-      },
-      select: {
-        id: true,
-        code: true,
-        discountType: true,
-        discountValue: true,
-        minimumOrderAmount: true,
-        maximumDiscount: true,
-        expiryDate: true,
-      },
-      orderBy: { discountValue: "desc" },
-      take: 6,
-    });
+    return await repo.available(new Date(), 6);
   }
 
   async getCouponByCode(code) {
-    return await prisma.coupon.findUnique({
-      where: { code: code.toUpperCase() },
-    });
+    return await repo.byCode(code.toUpperCase());
   }
 
   async validateCoupon(code, orderAmount) {
-    const coupon = await prisma.coupon.findUnique({
-      where: { code: code.toUpperCase() },
-    });
+    const coupon = await repo.byCode(code.toUpperCase());
 
     if (!coupon) throw new Error("Invalid coupon code");
     if (!coupon.isActive) throw new Error("Coupon is not active");
@@ -126,33 +101,27 @@ class CouponService {
     for (const k of ["code", "discountType", "discountValue", "startDate", "expiryDate"]) {
       if (data[k] === undefined) { const e = new Error(`${k} is required`); e.statusCode = 400; throw e; }
     }
-    const dupe = await prisma.coupon.findUnique({ where: { code: data.code } });
+    const dupe = await repo.byCode(data.code);
     if (dupe) { const e = new Error(`A coupon called ${data.code} already exists`); e.statusCode = 409; throw e; }
-    return await prisma.coupon.create({ data });
+    return await repo.create(data);
   }
 
   async updateCoupon(id, updateData) {
-    const coupon = await prisma.coupon.findUnique({ where: { id } });
+    const coupon = await repo.byId(id);
     if (!coupon) throw new Error("Coupon not found");
     const data = this.cleanCoupon(updateData, coupon);
-    if (data.code && data.code !== coupon.code && (await prisma.coupon.findUnique({ where: { code: data.code } }))) {
+    if (data.code && data.code !== coupon.code && (await repo.byCode(data.code))) {
       const e = new Error(`A coupon called ${data.code} already exists`); e.statusCode = 409; throw e;
     }
 
-    return await prisma.coupon.update({
-      where: { id },
-      data,
-    });
+    return await repo.update(id, data);
   }
 
   async deleteCoupon(id) {
-    const coupon = await prisma.coupon.findUnique({ where: { id } });
+    const coupon = await repo.byId(id);
     if (!coupon) throw new Error("Coupon not found");
 
-    return await prisma.coupon.update({
-      where: { id },
-      data: { isActive: false },
-    });
+    return await repo.update(id, { isActive: false });
   }
 }
 

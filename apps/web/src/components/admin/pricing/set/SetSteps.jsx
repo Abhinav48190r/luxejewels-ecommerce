@@ -285,14 +285,15 @@ export function SetTry({ M, spec, setSpec, preview, sel, setSel }) {
 }
 
 // ============================================================ 6. Media
-export function SetMedia({ form, setForm }) {
+export function SetMedia({ show, form, setForm }) {
   return (
     <>
       <Card title="Images" hint="Up to 8 images; the primary one is the thumbnail.">
         <ImageUpload folder="kits" multiple maxFiles={8} label="" currentImages={form.images}
-          onUploadMultiple={(imgs) => setForm((f) => ({ ...f, images: [...f.images, ...(imgs || []).map((img, i) => ({ url: img.url, publicId: img.publicId || null, isPrimary: f.images.length === 0 && i === 0 }))] }))}
+          onUploadMultiple={(imgs) => setForm((f) => ({ ...f, images: [...f.images, ...(imgs || []).map((img, i) => ({ url: img.url, publicId: img.publicId || null, altText: '', isPrimary: f.images.length === 0 && i === 0 }))] }))}
           onRemove={(idx) => setForm((f) => { const next = f.images.filter((_, i) => i !== idx); if (next.length && !next.some((x) => x.isPrimary)) next[0] = { ...next[0], isPrimary: true }; return { ...f, images: next }; })}
-          onSetPrimary={(idx) => setForm((f) => ({ ...f, images: f.images.map((x, i) => ({ ...x, isPrimary: i === idx })) }))} />
+          onSetPrimary={(idx) => setForm((f) => ({ ...f, images: f.images.map((x, i) => ({ ...x, isPrimary: i === idx })) }))}
+          onAltChange={(idx, text) => setForm((f) => ({ ...f, images: f.images.map((x, i) => (i === idx ? { ...x, altText: text } : x)) }))} showAltErrors={show} />
       </Card>
       <Card title="Status">
         <Grid>

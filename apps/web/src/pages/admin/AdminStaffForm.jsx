@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
+import { MODULES } from '@luxe/shared/permissions';
 import { useNavigate, Link } from 'react-router-dom';
 import { adminService } from '../../services/adminService';
 import Breadcrumb from '../../components/common/Breadcrumb';
@@ -12,13 +13,22 @@ const AdminStaffForm = () => {
     name: '',
     email: '',
     phone: '',
-    password: ''
+    password: '',
+    staffRoleId: ''
   });
+  const [roles, setRoles] = useState([]);
+
+  useEffect(() => {
+    adminService.getRoles()
+      .then((r) => { if (r.success) setRoles(r.data.roles); })
+      .catch(() => toast.error('Could not load roles'));
+  }, []);
+  const chosen = roles.find((r) => r.id === form.staffRoleId);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
 
-    if (!form.name || !form.email || !form.password) {
+    if (!form.name || !form.email || !form.password || !form.staffRoleId) {
       return toast.error('Please fill all required fields');
     }
     if (form.password.length < 8) {
@@ -66,7 +76,7 @@ const AdminStaffForm = () => {
             Add <span className="text-gradient-gold">Staff Member</span>
           </h1>
           <p className="text-obsidian-400 mt-2">
-            Grant admin access to a team member
+            Give a team member access to the admin panel
           </p>
         </div>
 
@@ -79,10 +89,9 @@ const AdminStaffForm = () => {
       <div className="glass-card p-5 mb-6 border-l-2 !border-l-gold-400 flex items-start gap-4">
         <Shield size={20} className="text-gold-400 flex-shrink-0 mt-0.5" strokeWidth={1.75} />
         <div>
-          <p className="text-sm font-medium text-obsidian-50 mb-1">Admin Access</p>
+          <p className="text-sm font-medium text-obsidian-50 mb-1">Access comes from the role</p>
           <p className="text-xs text-obsidian-300 leading-relaxed">
-            Staff members have full access to manage products, orders, and customers.
-            Share credentials securely.
+            The new staff member sees only the modules their role allows. Share the password securely.
           </p>
         </div>
       </div>
@@ -139,6 +148,29 @@ const AdminStaffForm = () => {
             </div>
 
             <div className="md:col-span-2">
+              <label htmlFor="staff-role" className="block text-xs font-semibold uppercase tracking-[0.24em] text-gold-500/80 mb-2">
+                Role *
+              </label>
+              <select
+                id="staff-role"
+                value={form.staffRoleId}
+                onChange={(e) => setForm({ ...form, staffRoleId: e.target.value })}
+                className="input-glass"
+                required
+              >
+                <option value="">Choose a role</option>
+                {roles.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
+              </select>
+              {chosen && (
+                <p className="text-xs text-obsidian-400 mt-2">
+                  {chosen.isOwner
+                    ? 'Full access, including staff and roles.'
+                    : Object.entries(chosen.permissions).map(([m, l]) => `${MODULES[m]?.label || m} (${l === 'write' ? 'edit' : 'view'})`).join(', ') || 'No modules yet.'}
+                </p>
+              )}
+            </div>
+
+            <div className="md:col-span-2">
               <label className="block text-xs font-semibold uppercase tracking-[0.24em] text-gold-500/80 mb-2">
                 Password *
               </label>
@@ -146,7 +178,7 @@ const AdminStaffForm = () => {
                 type="password"
                 value={form.password}
                 onChange={(e) => setForm({ ...form, password: e.target.value })}
-                placeholder="Minimum 8 characters"
+                placeholder="8+ characters, one capital letter, one number"
                 className="input-glass"
                 required
               />

@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, Link } from 'react-router-dom';
 import { adminService } from '../../services/adminService';
 import Loader from '../../components/common/Loader';
 import { Shield, UserPlus, Search, CheckCircle, XCircle, Trash2, Phone, Calendar } from 'lucide-react';
@@ -12,6 +12,7 @@ const AdminStaff = () => {
   const [staff, setStaff] = useState([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
+  const [roles, setRoles] = useState([]);
 
   useEffect(() => {
     loadStaff();
@@ -20,8 +21,9 @@ const AdminStaff = () => {
   const loadStaff = async () => {
     try {
       setLoading(true);
-      const response = await adminService.getStaff();
+      const [response, roleRes] = await Promise.all([adminService.getStaff(), adminService.getRoles()]);
       if (response.success) setStaff(response.data);
+      if (roleRes.success) setRoles(roleRes.data.roles);
     } catch {
       toast.error('Failed to load staff');
     } finally {
@@ -30,9 +32,6 @@ const AdminStaff = () => {
   };
 
   const handleToggleActive = async (member) => {
-    if (member.email === 'admin@luxejewels.com') {
-      return toast.error('Cannot deactivate the primary admin');
-    }
     if (member.id === user?.id && member.isActive) {
       return toast.error("You can't deactivate your own account");
     }
@@ -49,9 +48,6 @@ const AdminStaff = () => {
   };
 
   const handleDelete = async (member) => {
-    if (member.email === 'admin@luxejewels.com') {
-      return toast.error('Cannot delete the primary admin');
-    }
     if (member.id === user?.id) {
       return toast.error("You can't remove your own account");
     }
@@ -64,6 +60,21 @@ const AdminStaff = () => {
       }
     } catch (e) {
       toast.error(e.response?.data?.message || 'Failed to delete');
+    }
+  };
+
+  const handleRole = async (member, staffRoleId) => {
+    const role = roles.find((r) => r.id === staffRoleId);
+    if (!role || staffRoleId === member.staffRole?.id) return;
+    if (!window.confirm(`Give ${member.email} the role "${role.name}"?`)) return;
+    try {
+      const response = await adminService.updateStaff(member.id, { staffRoleId });
+      if (response.success) {
+        toast.success(`Role changed to ${role.name}`);
+        loadStaff();
+      }
+    } catch (e) {
+      toast.error(e.response?.data?.message || 'Failed to change the role');
     }
   };
 
@@ -84,7 +95,7 @@ const AdminStaff = () => {
             Staff
           </h1>
           <p className="text-obsidian-400 mt-2 tabular-nums">
-            {staff.length} admin {staff.length === 1 ? 'user' : 'users'}
+            {staff.length} staff {staff.length === 1 ? 'member' : 'members'}
           </p>
         </div>
         <button
@@ -100,10 +111,11 @@ const AdminStaff = () => {
       <div className="glass-card p-5 mb-8 border-l-2 !border-l-gold-400 flex items-start gap-4">
         <Shield size={20} className="text-gold-400 flex-shrink-0 mt-0.5" strokeWidth={1.75} />
         <div>
-          <p className="text-sm font-medium text-obsidian-50 mb-1">Admin Access</p>
+          <p className="text-sm font-medium text-obsidian-50 mb-1">Roles decide access</p>
           <p className="text-xs text-obsidian-300 leading-relaxed">
-            Staff members have full access to manage products, orders, and customers.
-            The primary admin account cannot be deactivated or deleted.
+            Each staff member sees only the modules their role allows. Owners can do everything,
+            including managing staff, and at least one active owner must remain.{' '}
+            <Link to="/admin/roles" className="underline hover:text-gold-500">Edit roles</Link>
           </p>
         </div>
       </div>
@@ -148,11 +160,11 @@ const AdminStaff = () => {
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
           {filtered.map((member) => {
-            const isPrimary = member.email === 'admin@luxejewels.com';
+            const isSelf = member.id === user?.id;
             return (
               <div key={member.id} className="glass-card p-6 relative">
-                {isPrimary && (
-                  <span className="absolute top-5 right-5 badge-gold">Primary</span>
+                {isSelf && (
+                  <span className="absolute top-5 right-5 badge-gold">You</span>
                 )}
 
                 <div className="flex items-center gap-4 mb-6">
@@ -175,7 +187,19 @@ const AdminStaff = () => {
                       <Shield size={12} className="text-gold-400/60" />
                       Role
                     </span>
-                    <span className="font-medium text-obsidian-100 text-xs uppercase tracking-wider">Admin</span>
+                    {isSelf ? (
+                      <span className="font-medium text-obsidian-100 text-xs">{member.staffRole?.name || 'No role'}</span>
+                    ) : (
+                      <select
+                        value={member.staffRole?.id || ''}
+                        onChange={(e) => handleRole(member, e.target.value)}
+                        aria-label={`Role of ${member.name || member.email}`}
+                        className="input-glass !w-auto !py-1 !px-2 text-xs"
+                      >
+                        {!member.staffRole && <option value="">No role</option>}
+                        {roles.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
+                      </select>
+                    )}
                   </div>
                   {member.phone && (
                     <div className="flex items-center justify-between">
@@ -215,9 +239,9 @@ const AdminStaff = () => {
                 <div className="flex gap-2 mt-6 pt-4 border-t border-obsidian-700/30">
                   <button
                     onClick={() => handleToggleActive(member)}
-                    disabled={isPrimary}
+                    disabled={isSelf}
                     className={`flex-1 py-2 text-xs uppercase tracking-[0.2em] font-semibold rounded-full border transition-all ${
-                      isPrimary
+                      isSelf
                         ? 'opacity-30 cursor-not-allowed border-obsidian-700/30 text-obsidian-500'
                         : member.isActive
                         ? 'border-ruby-400/30 text-ruby-400 hover:bg-ruby-500/10 hover:border-ruby-400/60'
@@ -230,9 +254,9 @@ const AdminStaff = () => {
                     onClick={() => handleDelete(member)}
                     aria-label={`Remove ${member.name || member.email}`}
                     title="Remove"
-                    disabled={isPrimary}
+                    disabled={isSelf}
                     className={`p-2 rounded-lg transition-colors ${
-                      isPrimary
+                      isSelf
                         ? 'opacity-30 cursor-not-allowed text-obsidian-500'
                         : 'text-obsidian-400 hover:text-ruby-400 hover:bg-ruby-500/10'
                     }`}

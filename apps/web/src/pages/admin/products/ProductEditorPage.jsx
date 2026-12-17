@@ -10,6 +10,7 @@ import { adminService } from '../../../services/adminService';
 import pricingEngineService, { inr } from '../../../services/pricingEngineService';
 import { setIn, Note, Tag } from '../../../components/admin/pricing/ui';
 import { StepBasics, StepMetals, StepSizeWeight, StepStones, StepPricing, StepMedia, catOf, chartOf } from '../../../components/admin/pricing/product/ProductSteps';
+import { galleryProblem } from '@luxe/shared/images';
 
 const STEPS = ['Basics', 'Metal & colour', 'Size & weight', 'Gemstones', 'Variants & pricing', 'Media & publish'];
 // which step an engine error belongs to
@@ -62,7 +63,7 @@ export default function ProductEditorPage() {
           setForm({
             name: p.name || '', categoryId: p.categoryId || '', description: p.description || '',
             collectionIds: (p.collections || []).map((x) => x.collectionId || x.collection?.id).filter(Boolean),
-            images: (p.images || []).map((x) => ({ url: x.url, publicId: x.publicId, isPrimary: x.isPrimary })),
+            images: (p.images || []).map((x) => ({ url: x.url, publicId: x.publicId, altText: x.altText || '', isPrimary: x.isPrimary })),
             isActive: !!p.isActive, isFeatured: !!p.isFeatured, slug: p.slug,
           });
           if (p.pricingSpec) setSpecState(p.pricingSpec);
@@ -111,6 +112,8 @@ export default function ProductEditorPage() {
     setTried(true);
     if (!form.name.trim()) { setStep(1); return toast.error('Add a product name'); }
     if (!form.categoryId) { setStep(1); return toast.error('Choose a store category'); }
+    const imageProblem = galleryProblem(form.images);
+    if (imageProblem) { setStep(6); return toast.error(imageProblem); }
     setSaving(true);
     try {
       const body = { ...form, pricingSpec: spec };

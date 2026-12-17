@@ -483,7 +483,7 @@ async function main() {
                 create: images.map((img, idx) => ({
                   url: img.url,
                   publicId: img.publicId || null,
-                  altText: img.altText || null,
+                  altText: img.altText || kitFields.name,
                   sortOrder: img.sortOrder ?? idx,
                   isPrimary: img.isPrimary ?? idx === 0,
                 })),

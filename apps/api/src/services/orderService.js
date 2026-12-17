@@ -1,4 +1,4 @@
-import prisma from "../config/database.js";
+import { orderRepository as repo } from "../repositories/orderRepository.ts";
 import { notifyLowStock } from "./stockService.js";
 import { generateOrderNumber } from "../utils/orderNumber.js";
 import cartService from "./cartService.js";
@@ -49,17 +49,13 @@ class OrderService {
     }
 
     // 2. Get addresses
-    const shippingAddress = await prisma.address.findFirst({
-      where: { id: shippingAddressId, userId },
-    });
+    const shippingAddress = await repo.addressOf(userId, shippingAddressId);
     if (!shippingAddress) {
       throw new Error("Shipping address not found");
     }
 
     const billingAddress = billingAddressId
-      ? await prisma.address.findFirst({
-          where: { id: billingAddressId, userId },
-        })
+      ? await repo.addressOf(userId, billingAddressId)
       : shippingAddress;
 
     // 3. Validate inventory for product items with variants
@@ -70,9 +66,7 @@ class OrderService {
         );
       }
       if (item.type === "PRODUCT" && item.variantId) {
-        const inventory = await prisma.inventory.findUnique({
-          where: { productVariantId: item.variantId },
-        });
+        const inventory = await repo.stockOf(item.variantId);
         if (!inventory || inventory.stockQuantity < item.quantity) {
           throw new Error(
             `Insufficient stock for ${item.product?.name || "item"}`,
@@ -128,88 +122,53 @@ class OrderService {
       };
     });
 
-    // 6. Create order + history + inventory update in transaction
-    const order = await prisma.$transaction(async (tx) => {
-      const newOrder = await tx.order.create({
-        data: {
-          userId,
-          orderNumber,
-          status: "PENDING",
-          paymentStatus: "PENDING",
-          paymentMethod,
+    // 6. Create order + history + stock + coupon use + empty bag, in one transaction
+    const stockLines = cart.items
+      .filter((i) => i.type === "PRODUCT" && i.variantId)
+      .map((i) => ({ variantId: i.variantId, quantity: i.quantity }));
+    const order = await repo.place({
+      userId,
+      stock: stockLines,
+      couponCode: appliedCoupon,
+      data: {
+        orderNumber,
+        status: "PENDING",
+        paymentStatus: "PENDING",
+        paymentMethod,
 
-          // Financials — from cart totals
-          subtotal: round2(subtotal),
-          metalValue: round2(cartTotals.metal || 0),
-          makingCharges: round2(cartTotals.making || 0),
-          stoneValue: round2(cartTotals.stones || 0),
-          hallmarkCharges: round2(cartTotals.hallmarking || 0),
-          wastageValue: round2(cartTotals.wastage || 0),
-          discount: round2(totalDiscount),
-          taxableValue: round2(taxableValue),
-          tax: gst,
-          shippingFee: round2(shippingFee),
-          total,
-          // made to order: latest expected date from Settings, refined when it ships
-          estimatedDelivery: new Date(Date.now() + shipping.deliveryDaysMax * 86400000),
+        // Financials — from cart totals
+        subtotal: round2(subtotal),
+        metalValue: round2(cartTotals.metal || 0),
+        makingCharges: round2(cartTotals.making || 0),
+        stoneValue: round2(cartTotals.stones || 0),
+        hallmarkCharges: round2(cartTotals.hallmarking || 0),
+        wastageValue: round2(cartTotals.wastage || 0),
+        discount: round2(totalDiscount),
+        taxableValue: round2(taxableValue),
+        tax: gst,
+        shippingFee: round2(shippingFee),
+        total,
+        // made to order: latest expected date from Settings, refined when it ships
+        estimatedDelivery: new Date(Date.now() + shipping.deliveryDaysMax * 86400000),
 
-          shippingAddress: JSON.stringify(shippingAddress),
-          billingAddress: JSON.stringify(billingAddress),
-          couponCode: appliedCoupon,
-          customerNote: notes || null,
-          isGift: !!gift,
-          giftWrap: !!gift?.wrap,
-          giftMessage: gift?.message?.trim() || null,
-          giftHidePrices: !!gift?.hidePrices,
+        shippingAddress: JSON.stringify(shippingAddress),
+        billingAddress: JSON.stringify(billingAddress),
+        couponCode: appliedCoupon,
+        customerNote: notes || null,
+        isGift: !!gift,
+        giftWrap: !!gift?.wrap,
+        giftMessage: gift?.message?.trim() || null,
+        giftHidePrices: !!gift?.hidePrices,
 
-          orderItems: {
-            create: orderItemsData,
-          },
+        orderItems: {
+          create: orderItemsData,
         },
-        include: {
-          orderItems: true,
-        },
-      });
-
-      // Status history
-      await tx.orderStatusHistory.create({
-        data: {
-          orderId: newOrder.id,
-          status: "PENDING",
-          note: "Order placed successfully",
-        },
-      });
-
-      // Decrement inventory for product variants
-      for (const item of cart.items) {
-        if (item.type === "PRODUCT" && item.variantId) {
-          await tx.inventory.update({
-            where: { productVariantId: item.variantId },
-            data: {
-              stockQuantity: { decrement: item.quantity },
-              soldQuantity: { increment: item.quantity },
-            },
-          });
-        }
-      }
-
-      // Increment coupon usage
-      if (appliedCoupon) {
-        await tx.coupon.update({
-          where: { code: appliedCoupon },
-          data: { usedCount: { increment: 1 } },
-        });
-      }
-
-      // Clear cart
-      await tx.cartItem.deleteMany({ where: { userId } });
-
-      return newOrder;
+      },
     });
 
     invalidateProductCache(); // stock changed
     // tell the store if this order pushed anything under its low-stock level (in the background)
-    notifyLowStock(cart.items.filter((i) => i.type === "PRODUCT" && i.variantId).map((i) => ({ variantId: i.variantId, quantity: i.quantity })))
+    notifyLowStock(stockLines)
       .catch((e) => console.warn("low-stock alert:", e.message));
     return order;
   }
@@ -219,25 +178,7 @@ class OrderService {
   // ============================================
   async getOrdersByUser(userId, page = 1, limit = 10) {
     const skip = (page - 1) * limit;
-
-    const [orders, total] = await Promise.all([
-      prisma.order.findMany({
-        where: { userId },
-        include: {
-          // first image of each piece, for the thumbnails in "My orders"
-          orderItems: {
-            include: {
-              product: { select: { slug: true, images: { take: 1, orderBy: [{ isPrimary: "desc" }, { sortOrder: "asc" }], select: { url: true } } } },
-              kit: { select: { slug: true, images: { take: 1, orderBy: [{ isPrimary: "desc" }, { sortOrder: "asc" }], select: { url: true } } } },
-            },
-          },
-        },
-        orderBy: { createdAt: "desc" },
-        skip,
-        take: limit,
-      }),
-      prisma.order.count({ where: { userId } }),
-    ]);
+    const [orders, total] = await repo.pageForUser(userId, skip, limit);
 
     return {
       orders,
@@ -254,36 +195,7 @@ class OrderService {
   // GET ORDER BY ID (Customer-scoped)
   // ============================================
   async getOrderById(userId, orderId) {
-    const order = await prisma.order.findFirst({
-      where: { id: orderId, userId },
-      include: {
-        orderItems: {
-          include: {
-            product: {
-              include: { images: true },
-            },
-            kit: {
-              select: {
-                id: true,
-                name: true,
-                slug: true,
-                kitType: true,
-                images: {
-                  where: { isPrimary: true },
-                  take: 1,
-                  select: { url: true },
-                },
-              },
-            },
-          },
-        },
-        statusHistory: {
-          orderBy: { createdAt: "desc" },
-        },
-        payment: true,
-      },
-    });
-
+    const order = await repo.findForCustomer(userId, orderId);
     if (!order) throw new Error("Order not found");
     return order;
   }
@@ -295,46 +207,16 @@ class OrderService {
     const { status, paymentStatus, paymentMethod, search, page = 1 } = query;
     const limit = Math.min(100, Math.max(1, parseInt(query.limit) || 10));
 
-    const where = {};
     // "CONFIRMED,PROCESSING" → any of these
-    const list = (v) => String(v).split(",").map((x) => x.trim()).filter(Boolean);
-    if (status) where.status = list(status).length > 1 ? { in: list(status) } : list(status)[0];
-    if (paymentStatus) where.paymentStatus = list(paymentStatus).length > 1 ? { in: list(paymentStatus) } : list(paymentStatus)[0];
-    if (paymentMethod) where.paymentMethod = paymentMethod;
-
-    if (search && String(search).trim()) {
-      const q = String(search).trim();
-      where.OR = [
-        { orderNumber: { contains: q, mode: "insensitive" } },
-        { trackingNumber: { contains: q, mode: "insensitive" } },
-        { user: { phone: { contains: q } } },
-        { user: { email: { contains: q, mode: "insensitive" } } },
-        { user: { name: { contains: q, mode: "insensitive" } } },
-      ];
-    }
-
+    const list = (v) => (v ? String(v).split(",").map((x) => x.trim()).filter(Boolean) : []);
+    const q = search ? String(search).trim() : "";
     const skip = (Math.max(1, parseInt(page) || 1) - 1) * limit;
 
-    const [orders, total] = await Promise.all([
-      prisma.order.findMany({
-        where,
-        include: {
-          user: {
-            select: { id: true, name: true, email: true, phone: true },
-          },
-          orderItems: true,
-          statusHistory: {
-            orderBy: { createdAt: "desc" },
-            take: 1,
-          },
-          payment: true,
-        },
-        orderBy: { createdAt: "desc" },
-        skip,
-        take: limit,
-      }),
-      prisma.order.count({ where }),
-    ]);
+    const [orders, total] = await repo.adminPage(
+      { status: list(status), paymentStatus: list(paymentStatus), paymentMethod: paymentMethod || undefined, search: q || undefined },
+      skip,
+      limit,
+    );
 
     return {
       orders,
@@ -351,40 +233,7 @@ class OrderService {
   // GET ORDER BY ID (Admin)
   // ============================================
   async getOrderByIdAdmin(orderId) {
-    const order = await prisma.order.findUnique({
-      where: { id: orderId },
-      include: {
-        user: {
-          select: { id: true, name: true, email: true, phone: true },
-        },
-        orderItems: {
-          include: {
-            product: {
-              include: { images: true },
-            },
-            kit: {
-              select: {
-                id: true,
-                name: true,
-                slug: true,
-                kitType: true,
-                images: {
-                  where: { isPrimary: true },
-                  take: 1,
-                  select: { url: true },
-                },
-              },
-            },
-          },
-        },
-        statusHistory: {
-          orderBy: { createdAt: "desc" },
-        },
-        payment: true,
-        shippingInfo: true,
-      },
-    });
-
+    const order = await repo.findForAdmin(orderId);
     if (!order) throw new Error("Order not found");
     return order;
   }
@@ -393,7 +242,7 @@ class OrderService {
   // UPDATE ORDER STATUS (Admin)
   // ============================================
   async updateOrderStatus(orderId, status, paymentStatus, tracking = {}) {
-    const order = await prisma.order.findUnique({ where: { id: orderId } });
+    const order = await repo.findById(orderId);
     if (!order) throw httpErr("Order not found", 404);
 
     if (status && status !== order.status) {
@@ -418,52 +267,36 @@ class OrderService {
     const days = Number(tracking.estimatedDays) > 0 ? Math.min(60, Math.round(Number(tracking.estimatedDays))) : null;
     const eta = days ? new Date(Date.now() + days * 86400000) : undefined;
     const now = new Date();
+    const statusChanged = status && status !== order.status;
+    const codDelivered = status === "DELIVERED" && order.paymentMethod === "COD";
 
-    return await prisma.$transaction(async (tx) => {
-      if (status && status !== order.status) {
-        await tx.orderStatusHistory.create({
-          data: {
-            orderId,
+    return repo.applyUpdate({
+      orderId,
+      history: statusChanged
+        ? {
             status,
             note: status === "SHIPPED" && tn ? `Shipped with ${tc || "courier"} · tracking ${tn}` : `Status changed from ${order.status} to ${status}`,
-          },
-        });
-      }
-
-      const codDelivered = status === "DELIVERED" && order.paymentMethod === "COD";
-      const updatedOrder = await tx.order.update({
-        where: { id: orderId },
-        data: {
-          ...(status && { status }),
-          ...((paymentStatus || codDelivered) && { paymentStatus: codDelivered ? "PAID" : paymentStatus }),
-          ...(tn !== undefined && { trackingNumber: tn || null }),
-          ...(tc !== undefined && { trackingCompany: tc || null }),
-          ...(eta && { estimatedDelivery: eta }),
-          ...(status === "SHIPPED" && !order.shippedAt && { shippedAt: now }),
-          ...(status === "DELIVERED" && !order.deliveredAt && { deliveredAt: now }),
-        },
-        include: {
-          orderItems: true,
-          statusHistory: { orderBy: { createdAt: "desc" } },
-        },
-      });
-
-      if (tn !== undefined || status === "SHIPPED" || status === "DELIVERED") {
-        const info = {
-          ...(tn !== undefined && { trackingNumber: tn || null }),
-          ...(tc !== undefined && { trackingCompany: tc || null }),
-          ...(days && { estimatedDays: days, estimatedDelivery: eta }),
-          ...(status === "SHIPPED" && { shippedAt: updatedOrder.shippedAt }),
-          ...(status === "DELIVERED" && { deliveredAt: updatedOrder.deliveredAt }),
-        };
-        await tx.shippingInfo.upsert({
-          where: { orderId },
-          update: info,
-          create: { orderId, shippingMethod: "STANDARD", ...info },
-        });
-      }
-
-      return updatedOrder;
+          }
+        : null,
+      data: {
+        ...(status && { status }),
+        ...((paymentStatus || codDelivered) && { paymentStatus: codDelivered ? "PAID" : paymentStatus }),
+        ...(tn !== undefined && { trackingNumber: tn || null }),
+        ...(tc !== undefined && { trackingCompany: tc || null }),
+        ...(eta && { estimatedDelivery: eta }),
+        ...(status === "SHIPPED" && !order.shippedAt && { shippedAt: now }),
+        ...(status === "DELIVERED" && !order.deliveredAt && { deliveredAt: now }),
+      },
+      shipping:
+        tn !== undefined || status === "SHIPPED" || status === "DELIVERED"
+          ? (updated) => ({
+              ...(tn !== undefined && { trackingNumber: tn || null }),
+              ...(tc !== undefined && { trackingCompany: tc || null }),
+              ...(days && { estimatedDays: days, estimatedDelivery: eta }),
+              ...(status === "SHIPPED" && { shippedAt: updated.shippedAt }),
+              ...(status === "DELIVERED" && { deliveredAt: updated.deliveredAt }),
+            })
+          : null,
     });
   }
 
@@ -471,43 +304,17 @@ class OrderService {
   // CANCEL ORDER
   // ============================================
   async cancelOrder(orderId, { byAdmin = false } = {}) {
-    const order = await prisma.order.findUnique({
-      where: { id: orderId },
-      include: { orderItems: true },
-    });
+    const order = await repo.findWithItems(orderId);
 
     if (!order) throw httpErr("Order not found", 404);
     if (!(byAdmin ? adminCanCancel(order) : customerCanCancel(order))) {
       throw httpErr(order.status === "CANCELLED" ? "This order is already cancelled" : `A ${order.status.toLowerCase()} order can't be cancelled`, 400);
     }
 
-    const cancelled = await prisma.$transaction(async (tx) => {
-      for (const item of order.orderItems) {
-        if (item.variantId) {
-          await tx.inventory.update({
-            where: { productVariantId: item.variantId },
-            data: {
-              stockQuantity: { increment: item.quantity },
-              soldQuantity: { decrement: item.quantity },
-            },
-          });
-        }
-      }
-
-      await tx.orderStatusHistory.create({
-        data: {
-          orderId,
-          status: "CANCELLED",
-          // a paid order is NOT refunded here: an admin approves the real Razorpay refund
-          note: order.paymentStatus === "PAID" ? "Order cancelled — refund pending admin approval" : "Order cancelled",
-        },
-      });
-
-      return await tx.order.update({
-        where: { id: orderId },
-        data: { status: "CANCELLED" }, // paymentStatus stays PAID until the refund is made
-      });
-    });
+    // a paid order is NOT refunded here: an admin approves the real Razorpay refund,
+    // so paymentStatus stays PAID until then
+    const note = order.paymentStatus === "PAID" ? "Order cancelled — refund pending admin approval" : "Order cancelled";
+    const cancelled = await repo.cancel(orderId, order.orderItems, note);
 
     invalidateProductCache(); // stock restored
     return cancelled;
@@ -517,10 +324,7 @@ class OrderService {
   // REFUND ORDER (Admin)
   // ============================================
   async refundOrder(orderId, amount = null) {
-    const order = await prisma.order.findUnique({
-      where: { id: orderId },
-      include: { orderItems: true, payment: true },
-    });
+    const order = await repo.findWithItemsAndPayment(orderId);
 
     if (!order) throw new Error("Order not found");
     if (order.paymentStatus !== "PAID") {
@@ -528,47 +332,7 @@ class OrderService {
     }
 
     const refundAmount = amount || parseFloat(order.total);
-
-    const refunded = await prisma.$transaction(async (tx) => {
-      if (order.payment) {
-        await tx.payment.update({
-          where: { orderId },
-          data: {
-            status: "REFUNDED",
-            refundReason: "Admin refund",
-            refundedAt: new Date(),
-          },
-        });
-      }
-
-      for (const item of order.orderItems) {
-        if (item.variantId) {
-          await tx.inventory.update({
-            where: { productVariantId: item.variantId },
-            data: {
-              stockQuantity: { increment: item.quantity },
-              soldQuantity: { decrement: item.quantity },
-            },
-          });
-        }
-      }
-
-      await tx.orderStatusHistory.create({
-        data: {
-          orderId,
-          status: "REFUNDED",
-          note: `Refund of ₹${refundAmount} processed`,
-        },
-      });
-
-      return await tx.order.update({
-        where: { id: orderId },
-        data: {
-          status: "REFUNDED",
-          paymentStatus: "REFUNDED",
-        },
-      });
-    });
+    const refunded = await repo.refund(orderId, order.orderItems, !!order.payment, `Refund of ₹${refundAmount} processed`);
 
     invalidateProductCache(); // stock restored
     return refunded;
@@ -578,35 +342,15 @@ class OrderService {
   // GET ORDER STATS
   // ============================================
   async getOrderStats() {
-    const [
-      totalOrders,
-      pendingOrders,
-      confirmedOrders,
-      shippedOrders,
-      deliveredOrders,
-      cancelledOrders,
-      totalRevenue,
-    ] = await Promise.all([
-      prisma.order.count(),
-      prisma.order.count({ where: { status: "PENDING" } }),
-      prisma.order.count({ where: { status: "CONFIRMED" } }),
-      prisma.order.count({ where: { status: "SHIPPED" } }),
-      prisma.order.count({ where: { status: "DELIVERED" } }),
-      prisma.order.count({ where: { status: "CANCELLED" } }),
-      prisma.order.aggregate({
-        where: { paymentStatus: "PAID" },
-        _sum: { total: true },
-      }),
-    ]);
-
+    const s = await repo.stats();
     return {
-      totalOrders,
-      pendingOrders,
-      confirmedOrders,
-      shippedOrders,
-      deliveredOrders,
-      cancelledOrders,
-      totalRevenue: parseFloat(totalRevenue._sum.total || 0),
+      totalOrders: s.total,
+      pendingOrders: s.pending,
+      confirmedOrders: s.confirmed,
+      shippedOrders: s.shipped,
+      deliveredOrders: s.delivered,
+      cancelledOrders: s.cancelled,
+      totalRevenue: parseFloat(s.paidRevenue || 0),
     };
   }
 }

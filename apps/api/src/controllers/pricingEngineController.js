@@ -1,7 +1,7 @@
-import prisma from "../config/database.js";
+import { pricingRepository } from "../repositories/pricingRepository.ts";
 import { sendSuccess, sendError } from "../utils/response.js";
 import { loadMaster, saveMaster, proposeRate, approvePending, rejectPending, rateHistory, getEngine } from "../pricing/masterStore.js";
-import { createEngine, publicQuote } from "../pricing/engine.js";
+import { createEngine, publicQuote } from "@luxe/shared/pricing/engine";
 
 const REQUIRED_KEYS = ["settings", "rates", "metals", "stones", "making", "sizes", "cats", "lists", "tax"];
 
@@ -41,13 +41,13 @@ class PricingEngineController {
       const { productId, kitId, selection = {} } = req.body || {};
       const E = await getEngine();
       if (productId) {
-        const p = await prisma.product.findFirst({ where: { id: productId, isActive: true }, select: { id: true, pricingSpec: true } });
+        const p = await pricingRepository.activeProductSpec(productId);
         if (!p) return sendError(res, "Product not found", [], 404);
         if (!p.pricingSpec) return sendError(res, "This product is not set up for live pricing yet", [], 422);
         return sendSuccess(res, "Quote", publicQuote(E.priceProduct(p.pricingSpec, selection)));
       }
       if (kitId) {
-        const k = await prisma.productKit.findFirst({ where: { id: kitId, isActive: true }, select: { id: true, setSpec: true } });
+        const k = await pricingRepository.activeKitSpec(kitId);
         if (!k) return sendError(res, "Set not found", [], 404);
         if (!k.setSpec) return sendError(res, "This set is not set up for live pricing yet", [], 422);
         return sendSuccess(res, "Quote", publicQuote(E.priceSet(k.setSpec, selection)));
@@ -60,7 +60,7 @@ class PricingEngineController {
   async getMaster(req, res, next) {
     try {
       const cur = await loadMaster(true);
-      const row = await prisma.pricingMaster.findUnique({ where: { id: "main" }, select: { updatedAt: true, updatedBy: true } });
+      const row = await pricingRepository.masterMeta();
       sendSuccess(res, "Master retrieved", { version: cur.version, data: cur.master, updatedAt: row?.updatedAt, updatedBy: row?.updatedBy });
     } catch (e) { next(e); }
   }

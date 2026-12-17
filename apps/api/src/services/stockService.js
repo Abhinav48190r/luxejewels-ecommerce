@@ -2,7 +2,7 @@
 // Stock tools for admins: low-stock list (each item's own alert level), a low-stock
 // email when an order pushes an item under its level, and CSV/Excel export + CSV import.
 // ============================================================
-import prisma from "../config/database.js";
+import { inventoryRepository as repo } from "../repositories/inventoryRepository.ts";
 import settingsService from "./settingsService.js";
 import { sendMail, layout, escapeHtml } from "../utils/mailer.js";
 import { invalidateProductCache } from "../utils/cache.js";
@@ -12,11 +12,8 @@ const MAX_ROWS = 5000;
 const httpErr = (m, s = 400) => { const e = new Error(m); e.statusCode = s; return e; };
 
 // Inventory ids that are in stock but at or below their own alert level
-export async function lowStockIds() {
-  const rows = await prisma.$queryRaw`
-    SELECT i.id FROM "Inventory" i JOIN "ProductVariant" v ON v.id = i."productVariantId"
-    WHERE v."isActive" = true AND i."stockQuantity" > 0 AND i."stockQuantity" <= i."lowStockThreshold"`;
-  return rows.map((r) => r.id);
+export function lowStockIds() {
+  return repo.lowStockIds();
 }
 
 /**
@@ -28,10 +25,7 @@ export async function notifyLowStock(lines) {
   for (const l of lines) if (l.variantId) byVariant[l.variantId] = (byVariant[l.variantId] || 0) + l.quantity;
   const ids = Object.keys(byVariant);
   if (!ids.length) return;
-  const inv = await prisma.inventory.findMany({
-    where: { productVariantId: { in: ids } },
-    include: { productVariant: { select: { sku: true, product: { select: { name: true } } } } },
-  });
+  const inv = await repo.forVariants(ids);
   // only items that crossed the line with this order (no repeat mail on every later sale)
   const crossed = inv.filter((i) => i.stockQuantity <= i.lowStockThreshold && i.stockQuantity + byVariant[i.productVariantId] > i.lowStockThreshold);
   if (!crossed.length) return;
@@ -64,11 +58,7 @@ export const EXPORT_COLUMNS = [
 ];
 
 export async function exportRows() {
-  const inv = await prisma.inventory.findMany({
-    where: { productVariant: { isActive: true } },
-    include: { productVariant: { include: { product: { select: { name: true } } } } },
-    orderBy: [{ productVariant: { product: { name: "asc" } } }, { productVariant: { sku: "asc" } }],
-  });
+  const inv = await repo.forExport();
   return inv.map((i) => ({
     sku: i.productVariant.sku, product: i.productVariant.product?.name || "",
     metal: i.productVariant.metalType || "", purity: i.productVariant.metalPurity || "",
@@ -132,10 +122,7 @@ export async function importCsv(text, { apply = false } = {}) {
     wanted.push({ line, sku, stock, thr });
   });
 
-  const found = await prisma.inventory.findMany({
-    where: { productVariant: { sku: { in: wanted.map((w) => w.sku), mode: "insensitive" } } },
-    include: { productVariant: { select: { sku: true, isActive: true, product: { select: { name: true } } } } },
-  });
+  const found = await repo.bySkus(wanted.map((w) => w.sku));
   const bySku = Object.fromEntries(found.map((f) => [f.productVariant.sku.toUpperCase(), f]));
   const changes = [];
   for (const w of wanted) {
@@ -153,7 +140,7 @@ export async function importCsv(text, { apply = false } = {}) {
 
   if (apply) {
     if (errors.length) throw httpErr(`Fix the ${errors.length} problem line(s) first — nothing was changed`);
-    await prisma.$transaction(changes.map((c) => prisma.inventory.update({ where: { id: c.id }, data: { stockQuantity: c.to.stock, lowStockThreshold: c.to.lowStockThreshold } })));
+    await repo.applyLevels(changes.map((c) => ({ id: c.id, stockQuantity: c.to.stock, lowStockThreshold: c.to.lowStockThreshold })));
     if (changes.length) invalidateProductCache();
   }
   return { applied: apply, rows: rows.length - 1, changes, unchanged: wanted.length - changes.length - errors.filter((e) => wanted.some((w) => w.line === e.line)).length, errors: errors.slice(0, 200) };

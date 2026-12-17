@@ -25,9 +25,9 @@ request → routes → controllers → services → repositories → Prisma → 
 | Controllers | `src/controllers` | Read the request, call a service, shape the HTTP response | Query the database |
 | Services | `src/services` | Business rules, transactions, calls to integrations | Know about `req`/`res` |
 | Repositories | `src/repositories` | All database access | Contain business rules |
-| Pricing | `src/pricing` | Price calculation from the master + inputs | Touch the DB or network (the store in `masterStore` is the exception) |
+| Pricing | `packages/shared/src/pricing` (engine) + `src/pricing` (master store, rate feed, reprice) | The engine turns a master + spec + selection into a price with no I/O; `src/pricing` loads the master and saves results | Put DB or network calls in the engine |
 
-ESLint warns when a file outside `src/repositories` (and `src/config`) imports Prisma. That warning becomes an error once the existing services are split (milestone M1).
+ESLint fails the build when a file outside `src/repositories` (and `src/config`) imports Prisma, statically or with `import()`. Every service, controller, route and job goes through a repository.
 
 ## Configuration
 
@@ -43,6 +43,7 @@ ESLint warns when a file outside `src/repositories` (and `src/config`) imports P
   - `npm run db:migrate:deploy` in CI, staging and production.
 - `0001_baseline` is the schema as it stood when migrations were introduced.
 - Money is stored as `Decimal`, never float. Orders keep a full price snapshot, so invoices never change after the fact.
+- Rates, percentages and factors are `Decimal` too (`0003_money_decimal`). The ones the pricing code reads as numbers are converted back to plain numbers on read in `src/config/numberFields.ts`, so API responses keep their shape. A column that moves from `Float` to `Decimal` is added there.
 
 ## Errors
 
@@ -68,6 +69,17 @@ Optional modules ship switched off and are turned on in **Admin → Settings →
 - **Where they live.** The list is in `@luxe/shared/features`, and the values are stored with the store settings in each environment's database.
 - **Guarding routes.** Wrap a module's routes with `requireFeature("<key>")`, which answers 404 while the module is off.
 - **Storefront.** It reads the flags from `GET /api/settings`.
+
+## Staff roles and permissions (RBAC)
+
+Every staff member (user with role `ADMIN`) has one **staff role**. A role grants `read` or `write` per module; write includes read.
+
+- **Modules and built-in roles.** Both are defined in `@luxe/shared/permissions`. Migration `0002_staff_roles` creates the six built-in roles from PRD section 4 and makes everyone who was an admin an Owner.
+- **The owner role.** It has every permission and cannot be edited. Only owners manage staff and roles, so nobody can grant themselves more access. At least one active owner must remain.
+- **Enforcement.** `requireAdmin` looks the request up in `src/config/adminAccess.ts`, which maps a path prefix to a module. GET needs read; other methods need write. A staff route with no rule is open to owners only.
+- **Checks.** `tests/adminAccess.test.js` fails if any staff route in `docs/openapi.json` has no rule, and `tests/api/api/rbac.mjs` checks the permission matrix end to end.
+- **Admin UI.** Login, `/auth/me` and session refresh return `user.access` (`isOwner`, `roleName`, `permissions`), which the UI uses to show only the allowed modules. The API still checks every request.
+- **Adding a route.** Add a rule to `adminAccess.ts` in the same change. Changes to a role apply on the staff member's next request.
 
 ## API documentation
 
@@ -98,7 +110,7 @@ Optional modules ship switched off and are turned on in **Admin → Settings →
    - keep its exports the same;
    - run `npm run typecheck`, `npm run lint`, `npm test` and the API suites;
    - commit.
-4. **Shared rules go in `packages/shared`.** Anything both apps need (validation, constants, pure calculations) lives there instead of being copied. For example, address rules are in `@luxe/shared/address`.
+4. **Shared rules go in `packages/shared`.** Anything both apps need (validation, constants, pure calculations) lives there instead of being copied. For example, address rules are in `@luxe/shared/address`, the pricing engine in `@luxe/shared/pricing/engine`, paise-safe money helpers in `@luxe/shared/money`, the CGST/SGST/IGST split in `@luxe/shared/tax` and the gallery alt text rule in `@luxe/shared/images`.
 
 ## Security conventions (already in place; keep them)
 

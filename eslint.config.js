@@ -7,6 +7,11 @@ import reactRefresh from "eslint-plugin-react-refresh";
 import unusedImports from "eslint-plugin-unused-imports";
 import { defineConfig, globalIgnores } from "eslint/config";
 
+const PRISMA_RULE = {
+  paths: [{ name: "@prisma/client", message: "Use a repository in src/repositories instead of Prisma directly." }],
+  patterns: [{ group: ["**/config/database*", "**/config/prisma*"], message: "Use a repository in src/repositories instead of Prisma directly." }],
+};
+
 export default defineConfig([
   globalIgnores(["**/dist/**", "**/node_modules/**", "**/coverage/**", "apps/web/public/sw.js"]),
 
@@ -54,16 +59,17 @@ export default defineConfig([
     languageOptions: { globals: globals.node },
   },
 
-  // Layering rule (FR-P03): only repositories talk to Prisma.
-  // Warning while the API is being split into layers; becomes an error at the end of M1.
+  // Layering rule (FR-P03): only repositories (and config) talk to Prisma. An error everywhere.
   {
     files: ["apps/api/src/**/*.{js,ts}"],
     ignores: ["apps/api/src/repositories/**", "apps/api/src/config/**"],
     rules: {
-      "no-restricted-imports": ["warn", {
-        paths: [{ name: "@prisma/client", message: "Use a repository in src/repositories instead of Prisma directly." }],
-        patterns: [{ group: ["**/config/database*", "**/config/prisma*"], message: "Use a repository in src/repositories instead of Prisma directly." }],
-      }],
+      "no-restricted-imports": ["error", PRISMA_RULE],
+      // the same for import("…/config/database.js") at run time
+      "no-restricted-syntax": [
+        "error",
+        { selector: "ImportExpression[source.value=/config\\/(database|prisma)/]", message: "Use a repository in src/repositories instead of Prisma directly." },
+      ],
     },
   },
 ]);
