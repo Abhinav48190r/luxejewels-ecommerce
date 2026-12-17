@@ -2,7 +2,7 @@
 // Master Panel storage: one JSON document in PricingMaster ("main").
 // Keeps an in-memory copy + a ready engine; reloads when the version changes.
 // ============================================================
-import prisma from "../config/database.js";
+import { pricingRepository as repo } from "../repositories/pricingRepository.ts";
 import { defaultMaster } from "@luxe/shared/pricing/defaults";
 import { createEngine, num } from "@luxe/shared/pricing/engine";
 import { invalidateProductCache } from "../utils/cache.js";
@@ -15,7 +15,7 @@ const RELOAD_MS = 30 * 1000; // pick up edits made by another server instance
 async function initialMaster() {
   const M = defaultMaster();
   try {
-    const rows = await prisma.pricingConfig.findMany({ where: { isActive: true } });
+    const rows = await repo.legacyRates();
     const find = (metal, pur) => rows.find((r) => r.metalType.toLowerCase() === metal && String(r.purity).toUpperCase() === pur);
     const set = (id, row, toUnit) => {
       if (!row) return;
@@ -38,13 +38,13 @@ export async function loadMaster(force = false) {
   if (current && !force && Date.now() - current.loadedAt < RELOAD_MS) return current;
   // cheap version check first; the (large) master JSON is only read when it changed
   if (current) {
-    const v = await prisma.pricingMaster.findUnique({ where: { id: "main" }, select: { version: true } });
-    if (v && v.version === current.version) { current.loadedAt = Date.now(); return current; }
+    const v = await repo.masterVersion();
+    if (v !== null && v === current.version) { current.loadedAt = Date.now(); return current; }
   }
-  let row = await prisma.pricingMaster.findUnique({ where: { id: "main" } });
+  let row = await repo.master();
   if (!row) {
     const data = await initialMaster();
-    row = await prisma.pricingMaster.create({ data: { id: "main", data, version: 1, updatedBy: "system:init" } });
+    row = await repo.createMaster(data, "system:init");
   }
   if (!current || current.version !== row.version) {
     current = { version: row.version, master: row.data, engine: createEngine(row.data), loadedAt: Date.now() };
@@ -63,18 +63,14 @@ function clearPriceCaches() {
 
 // Optimistic concurrency: the editor sends back the version it loaded.
 export async function saveMaster(data, { version, userId }) {
-  const row = await prisma.pricingMaster.findUnique({ where: { id: "main" } });
+  const row = await repo.master();
   if (row && version !== undefined && Number(version) !== row.version) {
     const err = new Error("The Master Panel was changed by someone else. Reload it and try again.");
     err.statusCode = 409;
     throw err;
   }
   const next = (row ? row.version : 0) + 1;
-  await prisma.pricingMaster.upsert({
-    where: { id: "main" },
-    update: { data, version: next, updatedBy: userId || null },
-    create: { id: "main", data, version: next, updatedBy: userId || null },
-  });
+  await repo.writeMaster(data, next, userId || null);
   current = { version: next, master: data, engine: createEngine(data), loadedAt: Date.now() };
   clearPriceCaches();
   // prices moved: see whether any price alert is now due (loaded lazily to avoid an import cycle)
@@ -116,7 +112,7 @@ async function applyRate(M, metalId, v, source, userId) {
   const old = num(m.rate);
   m.rate = v;
   m.updated = new Date().toISOString();
-  await prisma.pricingRateLog.create({ data: { metal: m.name, purity: m.base, unit: m.unit, oldRate: old, newRate: v, source, userId: userId || null } });
+  await repo.logRate({ metal: m.name, purity: m.base, unit: m.unit, oldRate: old, newRate: v, source, userId: userId || null });
 }
 
 export async function approvePending(userId) {
@@ -138,7 +134,7 @@ export async function rejectPending(userId) {
 }
 
 export async function rateHistory(limit = 100) {
-  return prisma.pricingRateLog.findMany({ orderBy: { createdAt: "desc" }, take: Math.min(500, Math.max(1, limit)) });
+  return repo.rateLog(Math.min(500, Math.max(1, limit)));
 }
 
 // Result of the last automatic rate fetch, shown in Admin → Pricing Master

@@ -1,6 +1,28 @@
 // Products: storefront listing, filters, detail page, homepage rails and admin status changes.
 import type { Prisma } from "@prisma/client";
 import prisma from "../config/database.js";
+import { generateUniqueSlug } from "../utils/slug.js";
+
+/** One engine-priced variant row, as the 6-step product form saves it. */
+export interface SpecVariantRow {
+  sku: string;
+  price: number;
+  size: string | null;
+  metalType: string;
+  metalPurity: string;
+  metalColor: string;
+  metalNetWeight: number | null;
+  weight: number | null;
+  isActive: boolean;
+  stock: number;
+}
+
+export interface GalleryImage {
+  url: string;
+  publicId?: string | null;
+  altText?: string | null;
+  isPrimary?: boolean;
+}
 
 export type ProductFlags = Partial<Record<"isActive" | "isFeatured" | "isBestSeller" | "isNewArrival", boolean>>;
 
@@ -355,4 +377,85 @@ export const productRepository = {
   findById: (id: string) => prisma.product.findUnique({ where: { id } }),
   findWithImageIds: (id: string) => prisma.product.findUnique({ where: { id }, include: { images: { select: { publicId: true } } } }),
   remove: (id: string) => prisma.product.delete({ where: { id } }),
+
+  // ---- saving from the 6-step form
+  categoryExists: async (id: string) => !!(await prisma.category.findUnique({ where: { id }, select: { id: true } })),
+  uniqueSlug: (name: string, currentId: string | null) => generateUniqueSlug(name, prisma.product, currentId),
+  /** SKUs from the list already used by another product. */
+  skusTakenElsewhere: (skus: string[], productId: string | null) =>
+    prisma.productVariant.findMany({ where: { sku: { in: skus }, ...(productId ? { NOT: { productId } } : {}) }, select: { sku: true } }),
+
+  /**
+   * Creates or updates the product with its variants (upserted by SKU, never hard-deleted because
+   * orders and bags point at them; ones no longer offered are switched off), stock rows, gallery
+   * and collections, in one transaction.
+   */
+  saveFromSpec: (input: {
+    id: string | null;
+    fields: Prisma.ProductUncheckedCreateInput;
+    rows: SpecVariantRow[];
+    images: GalleryImage[];
+    collectionIds: string[];
+    altFallback: string;
+  }) =>
+    prisma.$transaction(
+      async (tx) => {
+        const { id, fields, rows, images, collectionIds } = input;
+        const p = id ? await tx.product.update({ where: { id }, data: fields }) : await tx.product.create({ data: fields });
+
+        const current = await tx.productVariant.findMany({ where: { productId: p.id }, include: { inventory: true } });
+        const dataOf = (r: SpecVariantRow) => ({
+          price: r.price,
+          size: r.size,
+          metalType: r.metalType,
+          metalPurity: r.metalPurity,
+          metalColor: r.metalColor,
+          metalNetWeight: r.metalNetWeight,
+          weight: r.weight,
+          isActive: r.isActive,
+          stockQuantity: r.stock,
+        });
+        // new variants in one batch (a ring can have 50+ metal x colour x size variants)
+        const fresh = rows.filter((r) => !current.some((c) => c.sku === r.sku));
+        if (fresh.length) {
+          await tx.productVariant.createMany({ data: fresh.map((r) => ({ productId: p.id, sku: r.sku, ...dataOf(r) })) });
+          const made = await tx.productVariant.findMany({ where: { productId: p.id, sku: { in: fresh.map((r) => r.sku) } }, select: { id: true, sku: true } });
+          await tx.inventory.createMany({
+            data: made.map((v) => ({ productVariantId: v.id, stockQuantity: fresh.find((r) => r.sku === v.sku)!.stock, lowStockThreshold: 5 })),
+          });
+        }
+        for (const r of rows) {
+          const ex = current.find((c) => c.sku === r.sku);
+          if (!ex) continue;
+          await tx.productVariant.update({ where: { id: ex.id }, data: dataOf(r) });
+          if (ex.inventory) await tx.inventory.update({ where: { id: ex.inventory.id }, data: { stockQuantity: r.stock } });
+          else await tx.inventory.create({ data: { productVariantId: ex.id, stockQuantity: r.stock } });
+        }
+        const keep = new Set(rows.map((r) => r.sku));
+        const gone = current.filter((c) => !keep.has(c.sku)).map((c) => c.id);
+        if (gone.length) await tx.productVariant.updateMany({ where: { id: { in: gone } }, data: { isActive: false } });
+
+        await tx.productImage.deleteMany({ where: { productId: p.id } });
+        if (images.length) {
+          await tx.productImage.createMany({
+            data: images.map((img, i) => ({
+              productId: p.id,
+              url: img.url,
+              publicId: img.publicId || null,
+              altText: img.altText || input.altFallback,
+              sortOrder: i,
+              isPrimary: img.isPrimary ?? i === 0,
+            })),
+          });
+        }
+        await tx.productCollection.deleteMany({ where: { productId: p.id } });
+        if (collectionIds.length) await tx.productCollection.createMany({ data: collectionIds.map((cid) => ({ productId: p.id, collectionId: cid })) });
+
+        return tx.product.findUnique({
+          where: { id: p.id },
+          include: { images: { orderBy: { sortOrder: "asc" } }, collections: true, variants: true, category: true },
+        });
+      },
+      { timeout: 60000, maxWait: 10000 }, // remote DB + many variants: the 5 s default is too short
+    ),
 };

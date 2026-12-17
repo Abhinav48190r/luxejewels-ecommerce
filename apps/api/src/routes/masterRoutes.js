@@ -1,4 +1,4 @@
-import prisma from "../config/database.js";
+import { masterTablesRepository } from "../repositories/masterTablesRepository.ts";
 import { Router } from "express";
 import { requireAuth, requireAdmin } from "../middleware/authMiddleware.js";
 import {
@@ -56,51 +56,27 @@ crud("/karigars", karigarController);
 // ============================================
 router.get("/stats", async (req, res, next) => {
   try {
-    const [
-      jewelleryTypes,
-      metals,
-      materialColors,
-      makingCharges,
-      productStyles,
-      stones,
-      stoneShapes,
-      sizes,
-      sizeWeightFactors,
-      occasions,
-      returnPolicies,
-      karigars,
-    ] = await Promise.all([
-      prisma.jewelleryType.count(),
-      prisma.metalMaster.count(),
-      prisma.materialColor.count(),
-      prisma.makingChargeMaster.count(),
-      prisma.productStyle.count(),
-      prisma.stoneMaster.count(),
-      prisma.stoneShape.count(),
-      prisma.sizeMaster.count(),
-      prisma.sizeWeightFactor.count(),
-      prisma.occasionMaster.count(),
-      prisma.returnPolicy.count(),
-      prisma.karigar.count(),
-    ]);
+    const c = await masterTablesRepository.counts();
+    // response keys are the admin URL names of each master
+    const byUrl = {
+      "jewellery-types": c.jewelleryType,
+      metals: c.metalMaster,
+      "material-colors": c.materialColor,
+      "making-charges": c.makingChargeMaster,
+      "product-styles": c.productStyle,
+      stones: c.stoneMaster,
+      "stone-shapes": c.stoneShape,
+      sizes: c.sizeMaster,
+      "size-weight-factors": c.sizeWeightFactor,
+      occasions: c.occasionMaster,
+      "return-policies": c.returnPolicy,
+      karigars: c.karigar,
+    };
 
     res.json({
       success: true,
       message: "Stats retrieved",
-      data: {
-        "jewellery-types": { count: jewelleryTypes, active: 0 },
-        metals: { count: metals, active: 0 },
-        "material-colors": { count: materialColors, active: 0 },
-        "making-charges": { count: makingCharges, active: 0 },
-        "product-styles": { count: productStyles, active: 0 },
-        stones: { count: stones, active: 0 },
-        "stone-shapes": { count: stoneShapes, active: 0 },
-        sizes: { count: sizes, active: 0 },
-        "size-weight-factors": { count: sizeWeightFactors, active: 0 },
-        occasions: { count: occasions, active: 0 },
-        "return-policies": { count: returnPolicies, active: 0 },
-        karigars: { count: karigars, active: 0 },
-      },
+      data: Object.fromEntries(Object.entries(byUrl).map(([k, count]) => [k, { count, active: 0 }])),
     });
   } catch (error) {
     next(error);

@@ -13,16 +13,8 @@ const PRISMA_RULE = {
 };
 // Files that still import Prisma directly (shrinks as M1 moves queries into repositories).
 const LEGACY_PRISMA = [
-  "apps/api/src/controllers/masterController.js",
-  "apps/api/src/controllers/pricingEngineController.js",
-  "apps/api/src/controllers/productController.js",
   "apps/api/src/controllers/tawkWebhookController.js",
-  "apps/api/src/pricing/masterStore.js",
-  "apps/api/src/pricing/productSpecService.js",
-  "apps/api/src/pricing/reprice.js",
-  "apps/api/src/pricing/setSpecService.js",
   "apps/api/src/routes/adminChatRoutes.js",
-  "apps/api/src/routes/masterRoutes.js",
   "apps/api/src/server.js",
   "apps/api/src/services/activityService.js",
   "apps/api/src/services/aiToolService.js",

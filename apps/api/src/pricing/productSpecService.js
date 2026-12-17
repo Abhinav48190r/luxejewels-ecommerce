@@ -4,8 +4,7 @@
 // ProductVariant rows) are kept in sync so old screens and the current cart keep working.
 // Variants are upserted by SKU and never hard-deleted (orders/carts reference them).
 // ============================================================
-import prisma from "../config/database.js";
-import { generateUniqueSlug } from "../utils/slug.js";
+import { productRepository as repo } from "../repositories/productRepository.ts";
 import { deleteFromCloudinary } from "../middleware/upload.js";
 import { invalidateProductCache } from "../utils/cache.js";
 import { getEngine } from "./masterStore.js";
@@ -31,10 +30,9 @@ export async function saveSpecProduct(id, body) {
   const name = String(body.name || "").trim();
   if (!name) throw httpError("Product name is required", 400);
   if (!body.categoryId) throw httpError("Category is required", 400);
-  const category = await prisma.category.findUnique({ where: { id: body.categoryId } });
-  if (!category) throw httpError("Category not found", 400);
+  if (!(await repo.categoryExists(body.categoryId))) throw httpError("Category not found", 400);
 
-  const existing = id ? await prisma.product.findUnique({ where: { id }, include: { images: { select: { publicId: true } } } }) : null;
+  const existing = id ? await repo.findWithImageIds(id) : null;
   if (id && !existing) throw httpError("Product not found", 404);
 
   // ---- validation: an incomplete product can only be saved as a draft
@@ -67,7 +65,7 @@ export async function saveSpecProduct(id, body) {
   });
   const skus = rows.map((r) => r.sku);
   if (new Set(skus).size !== skus.length) throw httpError("Two variants would get the same SKU. Change the product code or sizes.", 400);
-  const clash = await prisma.productVariant.findMany({ where: { sku: { in: skus }, ...(id ? { NOT: { productId: id } } : {}) }, select: { sku: true } });
+  const clash = await repo.skusTakenElsewhere(skus, id || null);
   if (clash.length) throw httpError(`Product code ${code} is already used by another product (SKU ${clash[0].sku}). Change the product code.`, 409);
 
   const from = E.fromPriceProduct(spec);
@@ -92,47 +90,11 @@ export async function saveSpecProduct(id, body) {
     gender: (spec.gender || [])[0] || null, occasion: (spec.occasions || [])[0] || null,
     pricingSpec: spec, ...legacy,
   };
-  const slug = await generateUniqueSlug(name, prisma.product, id || null);
+  const slug = await repo.uniqueSlug(name, id || null);
   const images = Array.isArray(body.images) ? body.images : [];
   const collectionIds = Array.isArray(body.collectionIds) ? body.collectionIds : [];
 
-  const product = await prisma.$transaction(async (tx) => {
-    const p = id
-      ? await tx.product.update({ where: { id }, data: { ...fields, slug } })
-      : await tx.product.create({ data: { ...fields, slug } });
-
-    // upsert variants by SKU; deactivate the ones no longer offered
-    const current = await tx.productVariant.findMany({ where: { productId: p.id }, include: { inventory: true } });
-    // new variants in one batch (a ring can have 50+ metal × colour × size variants)
-    const dataOf = (r) => ({ price: r.price, size: r.size, metalType: r.metalType, metalPurity: r.metalPurity, metalColor: r.metalColor, metalNetWeight: r.metalNetWeight, weight: r.weight, isActive: r.isActive, stockQuantity: r.stock });
-    const fresh = rows.filter((r) => !current.some((c) => c.sku === r.sku));
-    if (fresh.length) {
-      await tx.productVariant.createMany({ data: fresh.map((r) => ({ productId: p.id, sku: r.sku, ...dataOf(r) })) });
-      const made = await tx.productVariant.findMany({ where: { productId: p.id, sku: { in: fresh.map((r) => r.sku) } }, select: { id: true, sku: true } });
-      await tx.inventory.createMany({ data: made.map((v) => ({ productVariantId: v.id, stockQuantity: fresh.find((r) => r.sku === v.sku).stock, lowStockThreshold: 5 })) });
-    }
-    for (const r of rows) {
-      const ex = current.find((c) => c.sku === r.sku);
-      if (!ex) continue;
-      await tx.productVariant.update({ where: { id: ex.id }, data: dataOf(r) });
-      if (ex.inventory) await tx.inventory.update({ where: { id: ex.inventory.id }, data: { stockQuantity: r.stock } });
-      else await tx.inventory.create({ data: { productVariantId: ex.id, stockQuantity: r.stock } });
-    }
-    const keep = new Set(skus);
-    const gone = current.filter((c) => !keep.has(c.sku)).map((c) => c.id);
-    if (gone.length) await tx.productVariant.updateMany({ where: { id: { in: gone } }, data: { isActive: false } });
-
-    await tx.productImage.deleteMany({ where: { productId: p.id } });
-    if (images.length) {
-      await tx.productImage.createMany({
-        data: images.map((img, i) => ({ productId: p.id, url: img.url, publicId: img.publicId || null, altText: img.altText || name, sortOrder: i, isPrimary: img.isPrimary ?? i === 0 })),
-      });
-    }
-    await tx.productCollection.deleteMany({ where: { productId: p.id } });
-    if (collectionIds.length) await tx.productCollection.createMany({ data: collectionIds.map((cid) => ({ productId: p.id, collectionId: cid })) });
-
-    return tx.product.findUnique({ where: { id: p.id }, include: { images: { orderBy: { sortOrder: "asc" } }, collections: true, variants: true, category: true } });
-  }, { timeout: 60000, maxWait: 10000 }); // remote DB + many variants: the 5 s default is too short
+  const product = await repo.saveFromSpec({ id: id || null, fields: { ...fields, slug }, rows, images, collectionIds, altFallback: name });
 
   // clean up Cloudinary images that were removed
   if (existing) {

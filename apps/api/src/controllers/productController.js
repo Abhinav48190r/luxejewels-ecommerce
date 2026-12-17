@@ -1,5 +1,5 @@
 import productService from "../services/productService.js";
-import prisma from "../config/database.js";
+import { masterTablesRepository } from "../repositories/masterTablesRepository.ts";
 import { sendSuccess } from "../utils/response.js";
 
 class ProductController {
@@ -73,119 +73,8 @@ class ProductController {
   // ============================================
   async getFormMetadata(req, res, next) {
     try {
-      const [
-        jewelleryTypes,
-        metals,
-        materialColors,
-        makingCharges,
-        productStyles,
-        stones,
-        stoneShapes,
-        sizes,
-        occasions,
-        returnPolicies,
-        karigars,
-      ] = await Promise.all([
-        prisma.jewelleryType.findMany({
-          where: { isActive: true },
-          orderBy: { sortOrder: "asc" },
-          select: { id: true, name: true, slug: true, icon: true },
-        }),
-        prisma.metalMaster.findMany({
-          where: { isActive: true },
-          orderBy: [{ metalType: "asc" }, { karat: "asc" }],
-          select: {
-            id: true,
-            metalType: true,
-            karat: true,
-            purityFactor: true,
-            ratePerGram: true,
-            marginPerGram: true,
-            isVisibleOnPDP: true,
-          },
-        }),
-        prisma.materialColor.findMany({
-          where: { isActive: true },
-          orderBy: { sortOrder: "asc" },
-          select: { id: true, name: true, hexCode: true },
-        }),
-        prisma.makingChargeMaster.findMany({
-          where: { isActive: true },
-          orderBy: { createdAt: "asc" },
-          select: {
-            id: true,
-            name: true,
-            appliesTo: true,
-            model: true,
-            valuePerGram: true,
-            minCharge: true,
-            maxCharge: true,
-          },
-        }),
-        prisma.productStyle.findMany({
-          where: { isActive: true },
-          orderBy: { sortOrder: "asc" },
-          select: { id: true, name: true, slug: true, icon: true },
-        }),
-        prisma.stoneMaster.findMany({
-          where: { isActive: true },
-          orderBy: { sortOrder: "asc" },
-          select: {
-            id: true,
-            name: true,
-            slug: true,
-            category: true,
-            defaultRatePerCarat: true,
-            defaultClarity: true,
-            defaultColorGrade: true,
-            defaultShape: true,
-            certification: true,
-          },
-        }),
-        prisma.stoneShape.findMany({
-          where: { isActive: true },
-          orderBy: { sortOrder: "asc" },
-          select: { id: true, name: true, slug: true, icon: true },
-        }),
-        prisma.sizeMaster.findMany({
-          where: { isActive: true },
-          orderBy: [{ type: "asc" }, { sortOrder: "asc" }],
-          select: {
-            id: true,
-            type: true,
-            value: true,
-            displayValue: true,
-            sortOrder: true,
-          },
-        }),
-        prisma.occasionMaster.findMany({
-          where: { isActive: true },
-          orderBy: { sortOrder: "asc" },
-          select: { id: true, name: true, slug: true, season: true },
-        }),
-        prisma.returnPolicy.findMany({
-          where: { isActive: true },
-          orderBy: { createdAt: "asc" },
-          select: {
-            id: true,
-            name: true,
-            returnDays: true,
-            refundType: true,
-            isDefault: true,
-          },
-        }),
-        prisma.karigar.findMany({
-          where: { isActive: true },
-          orderBy: { name: "asc" },
-          select: {
-            id: true,
-            name: true,
-            expertise: true,
-            location: true,
-            commissionPercent: true,
-          },
-        }),
-      ]);
+      const { jewelleryTypes, metals, materialColors, makingCharges, productStyles, stones, stoneShapes, sizes, occasions, returnPolicies, karigars } =
+        await masterTablesRepository.formOptions();
 
       // Group sizes by type
       const sizesByType = {};

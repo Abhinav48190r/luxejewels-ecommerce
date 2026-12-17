@@ -7,6 +7,12 @@ export const generateSlug = (text) => {
     .replace(/^-+|-+$/g, "");
 };
 
+/**
+ * A slug for the text that no other row of the model uses (row currentId may keep its own).
+ * @param {string} text
+ * @param {{ findUnique(args: { where: { slug: string } }): Promise<{ id: string } | null> }} model
+ * @param {string | null} [currentId]
+ */
 export const generateUniqueSlug = async (text, model, currentId = null) => {
   const baseSlug = generateSlug(text);
   let slug = baseSlug;

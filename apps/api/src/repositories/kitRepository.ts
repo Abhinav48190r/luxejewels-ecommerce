@@ -1,6 +1,8 @@
 // Sets (ProductKit): storefront listing, detail pages, homepage rails and admin status changes.
 import type { Prisma } from "@prisma/client";
 import prisma from "../config/database.js";
+import { generateUniqueSlug } from "../utils/slug.js";
+import type { GalleryImage } from "./productRepository.ts";
 
 /** Query-string filters for the set listing (values arrive as strings). */
 export interface KitListQuery {
@@ -222,4 +224,31 @@ export const kitRepository = {
   findWithImageIds: (id: string) => prisma.productKit.findUnique({ where: { id }, include: { images: { select: { publicId: true } } } }),
   setActive: (id: string, isActive: boolean) => prisma.productKit.update({ where: { id }, data: { isActive } }),
   remove: (id: string) => prisma.productKit.delete({ where: { id } }),
+
+  // ---- saving from the set form
+  categoryExists: async (id: string) => !!(await prisma.category.findUnique({ where: { id }, select: { id: true } })),
+  uniqueSlug: (name: string, currentId: string | null) => generateUniqueSlug(name, prisma.productKit, currentId),
+
+  /** Creates or updates the set with its gallery and collections, in one transaction. */
+  saveFromSpec: (input: { id: string | null; fields: Prisma.ProductKitUncheckedCreateInput; images: GalleryImage[]; collectionIds: string[]; altFallback: string }) =>
+    prisma.$transaction(async (tx) => {
+      const { id, fields, images, collectionIds } = input;
+      const k = id ? await tx.productKit.update({ where: { id }, data: fields }) : await tx.productKit.create({ data: fields });
+      await tx.kitImage.deleteMany({ where: { kitId: k.id } });
+      if (images.length) {
+        await tx.kitImage.createMany({
+          data: images.map((img, i) => ({
+            kitId: k.id,
+            url: img.url,
+            publicId: img.publicId || null,
+            altText: img.altText || input.altFallback,
+            sortOrder: i,
+            isPrimary: img.isPrimary ?? i === 0,
+          })),
+        });
+      }
+      await tx.kitCollection.deleteMany({ where: { kitId: k.id } });
+      if (collectionIds.length) await tx.kitCollection.createMany({ data: collectionIds.map((cid) => ({ kitId: k.id, collectionId: cid })) });
+      return tx.productKit.findUnique({ where: { id: k.id }, include: { images: { orderBy: { sortOrder: "asc" } }, collections: true } });
+    }),
 };
