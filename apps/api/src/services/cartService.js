@@ -1,5 +1,4 @@
-import { Prisma } from "@prisma/client";
-import prisma from "../config/database.js";
+import { cartRepository as repo, NO_CONFIG } from "../repositories/cartRepository.ts";
 import { getEngine } from "../pricing/masterStore.js";
 import { productCode, variantSku } from "../pricing/productSpecService.js";
 import settingsService from "./settingsService.js";
@@ -72,20 +71,7 @@ class CartService {
   // options.couponCode: coupon applied to MAKING CHARGES ONLY (margin floor protected).
   // ============================================================
   async getCart(userId, { couponCode = null } = {}) {
-    const cartItems = await prisma.cartItem.findMany({
-      where: { userId },
-      orderBy: { createdAt: "asc" },
-      include: {
-        product: { include: { images: { orderBy: [{ isPrimary: "desc" }, { sortOrder: "asc" }], take: 1 }, category: true } },
-        variant: true,
-        kit: {
-          include: {
-            images: { where: { isPrimary: true }, take: 1 },
-            components: { include: { stones: true } },
-          },
-        },
-      },
-    });
+    const cartItems = await repo.linesOf(userId);
     return this.priceCart(cartItems, { couponCode });
   }
 
@@ -105,8 +91,8 @@ class CartService {
 
     const E = await getEngine();
     const [products, kits] = await Promise.all([
-      prisma.product.findMany({ where: { id: { in: items.filter((i) => i.productId).map((i) => i.productId) } }, include: { images: { orderBy: [{ isPrimary: "desc" }, { sortOrder: "asc" }], take: 1 }, category: true } }),
-      prisma.productKit.findMany({ where: { id: { in: items.filter((i) => i.kitId).map((i) => i.kitId) } }, include: { images: { where: { isPrimary: true }, take: 1 }, components: { include: { stones: true } } } }),
+      repo.productsForBag(items.filter((i) => i.productId).map((i) => i.productId)),
+      repo.kitsForBag(items.filter((i) => i.kitId).map((i) => i.kitId)),
     ]);
     const P = new Map(products.map((p) => [p.id, p]));
     const K = new Map(kits.map((k) => [k.id, k]));
@@ -158,7 +144,7 @@ class CartService {
     const alloc = new Map(); // line -> requested discount per unit
     if (couponCode) {
       const code = String(couponCode).trim().toUpperCase();
-      const c = await prisma.coupon.findUnique({ where: { code } });
+      const c = await repo.couponByCode(code);
       if (!c || !c.isActive) throw httpErr("Invalid coupon code", 400);
       const now = new Date();
       if (now < c.startDate) throw httpErr("Coupon is not yet active", 400);
@@ -244,7 +230,7 @@ class CartService {
     let data, configKey;
 
     if (kitId) {
-      const kit = await prisma.productKit.findFirst({ where: { id: kitId, isActive: true }, select: { id: true, setSpec: true } });
+      const kit = await repo.activeKit(kitId);
       if (!kit) throw new Error("Kit not found or unavailable");
       if (kit.setSpec) {
         const q = E.priceSet(kit.setSpec, selection || {});
@@ -253,11 +239,11 @@ class CartService {
         data = { kitId: kit.id, productId: null, variantId: null, customConfiguration: q.selection };
       } else {
         configKey = `k:${kit.id}:legacy`;
-        data = { kitId: kit.id, productId: null, variantId: null, customConfiguration: Prisma.DbNull };
+        data = { kitId: kit.id, productId: null, variantId: null, customConfiguration: NO_CONFIG };
       }
     } else {
       if (!productId) throw new Error("Either productId or kitId is required");
-      const product = await prisma.product.findFirst({ where: { id: productId, isActive: true }, select: { id: true, name: true, pricingSpec: true } });
+      const product = await repo.activeProduct(productId);
       if (!product) throw new Error("Product not found");
       if (product.pricingSpec) {
         const q = E.priceProduct(product.pricingSpec, selection || {});
@@ -266,53 +252,43 @@ class CartService {
         const s = q.selection;
         const [, k] = s.v.split(":");
         const sku = variantSku(productCode(E, product.pricingSpec, product.name), { k, col: s.col, sz: s.sz });
-        const v = await prisma.productVariant.findFirst({ where: { productId, sku }, select: { id: true } });
+        const v = await repo.variantBySku(productId, sku);
         configKey = `p:${productId}:${s.v}|${s.col}|${s.sz}|${s.opt}`;
         data = { productId, variantId: v?.id || null, kitId: null, customConfiguration: s };
       } else {
         if (variantId) {
-          const variant = await prisma.productVariant.findFirst({ where: { id: variantId, productId, isActive: true } });
+          const variant = await repo.activeVariant(productId, variantId);
           if (!variant) throw new Error("Variant not found");
         }
         configKey = `p:${productId}:${variantId || ""}`;
-        data = { productId, variantId: variantId || null, kitId: null, customConfiguration: Prisma.DbNull };
+        data = { productId, variantId: variantId || null, kitId: null, customConfiguration: NO_CONFIG };
       }
     }
 
-    const existing = await prisma.cartItem.findFirst({ where: { userId, configKey } });
-    if (existing) {
-      return prisma.cartItem.update({ where: { id: existing.id }, data: { quantity: Math.min(100, existing.quantity + quantity) } });
-    }
-    return prisma.cartItem.create({ data: { userId, quantity, configKey, ...data } });
+    const existing = await repo.findByConfig(userId, configKey);
+    if (existing) return repo.setQuantity(existing.id, Math.min(100, existing.quantity + quantity));
+    return repo.createLine(userId, quantity, configKey, data);
   }
 
   async updateCartItem(userId, itemId, quantity) {
-    const item = await prisma.cartItem.findFirst({
-      where: { id: itemId, userId },
-    });
+    const item = await repo.findLine(userId, itemId);
     if (!item) throw new Error("Cart item not found");
-
     if (quantity <= 0) {
-      await prisma.cartItem.delete({ where: { id: itemId } });
+      await repo.removeLine(item.id);
       return { message: "Item removed from cart" };
     }
-    return await prisma.cartItem.update({
-      where: { id: itemId },
-      data: { quantity },
-    });
+    return repo.setQuantity(item.id, quantity);
   }
 
   async removeCartItem(userId, itemId) {
-    const item = await prisma.cartItem.findFirst({
-      where: { id: itemId, userId },
-    });
+    const item = await repo.findLine(userId, itemId);
     if (!item) throw new Error("Cart item not found");
-    await prisma.cartItem.delete({ where: { id: itemId } });
+    await repo.removeLine(item.id);
     return { message: "Item removed from cart" };
   }
 
   async clearCart(userId) {
-    await prisma.cartItem.deleteMany({ where: { userId } });
+    await repo.clear(userId);
     return { message: "Cart cleared" };
   }
 }
