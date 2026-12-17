@@ -1,0 +1,42 @@
+-- AlterTable
+ALTER TABLE "Karigar" ALTER COLUMN "commissionPercent" SET DATA TYPE DECIMAL(5,2);
+
+-- AlterTable
+ALTER TABLE "KitComponent" ALTER COLUMN "wastagePercent" SET DATA TYPE DECIMAL(5,2);
+
+-- AlterTable
+ALTER TABLE "MakingChargeMaster" ALTER COLUMN "valuePerGram" SET DATA TYPE DECIMAL(12,2),
+ALTER COLUMN "minCharge" SET DATA TYPE DECIMAL(12,2),
+ALTER COLUMN "maxCharge" SET DATA TYPE DECIMAL(12,2);
+
+-- AlterTable
+ALTER TABLE "MetalMaster" ALTER COLUMN "purityFactor" SET DATA TYPE DECIMAL(6,4),
+ALTER COLUMN "ratePerGram" SET DATA TYPE DECIMAL(12,2),
+ALTER COLUMN "marginPerGram" SET DATA TYPE DECIMAL(12,2),
+ALTER COLUMN "defaultWastage" SET DATA TYPE DECIMAL(5,2);
+
+-- AlterTable
+ALTER TABLE "MetalRateHistory" ALTER COLUMN "ratePerGram" SET DATA TYPE DECIMAL(12,2),
+ALTER COLUMN "marginPerGram" SET DATA TYPE DECIMAL(12,2);
+
+-- AlterTable
+ALTER TABLE "PricingConfig" ALTER COLUMN "defaultWastage" SET DATA TYPE DECIMAL(5,2);
+
+-- AlterTable
+ALTER TABLE "Product" ALTER COLUMN "discount" SET DATA TYPE DECIMAL(5,2),
+ALTER COLUMN "wastagePercent" SET DATA TYPE DECIMAL(5,2);
+
+-- AlterTable
+ALTER TABLE "ProductKit" ALTER COLUMN "discount" SET DATA TYPE DECIMAL(5,2),
+ALTER COLUMN "wastagePercent" SET DATA TYPE DECIMAL(5,2);
+
+-- AlterTable
+ALTER TABLE "ProductVariant" ALTER COLUMN "wastagePercent" SET DATA TYPE DECIMAL(5,2);
+
+-- AlterTable
+ALTER TABLE "SizeWeightFactor" ALTER COLUMN "weightFactor" SET DATA TYPE DECIMAL(6,4),
+ALTER COLUMN "stepValue" SET DATA TYPE DECIMAL(6,4);
+
+-- AlterTable
+ALTER TABLE "StoneMaster" ALTER COLUMN "defaultRatePerCarat" SET DATA TYPE DECIMAL(12,2);
+

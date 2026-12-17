@@ -2,7 +2,8 @@
 import { Prisma } from "@prisma/client";
 import prisma from "../config/database.js";
 
-type Tx = Prisma.TransactionClient;
+// The transaction client of the extended client (see config/numberFields.ts).
+type Tx = Parameters<Parameters<typeof prisma.$transaction>[0]>[0];
 
 const FIRST_IMAGE = { take: 1, orderBy: [{ isPrimary: "desc" as const }, { sortOrder: "asc" as const }], select: { url: true } };
 const KIT_CARD = {

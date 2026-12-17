@@ -43,6 +43,7 @@ ESLint fails the build when a file outside `src/repositories` (and `src/config`)
   - `npm run db:migrate:deploy` in CI, staging and production.
 - `0001_baseline` is the schema as it stood when migrations were introduced.
 - Money is stored as `Decimal`, never float. Orders keep a full price snapshot, so invoices never change after the fact.
+- Rates, percentages and factors are `Decimal` too (`0003_money_decimal`). The ones the pricing code reads as numbers are converted back to plain numbers on read in `src/config/numberFields.ts`, so API responses keep their shape. A column that moves from `Float` to `Decimal` is added there.
 
 ## Errors
 
