@@ -1,20 +1,12 @@
-import prisma from "../config/database.js";
+import { wishlistRepository as repo } from "../repositories/wishlistRepository.ts";
 import cartService from "./cartService.js";
 
 const httpErr = (m, status) => { const e = new Error(m); e.statusCode = status; return e; };
-const firstImage = { orderBy: [{ isPrimary: "desc" }, { sortOrder: "asc" }], take: 1 };
 
 // Wishlist holds products and sets (hathphool, bridal sets…).
 class WishlistService {
   async getWishlist(userId) {
-    const rows = await prisma.wishlistItem.findMany({
-      where: { userId },
-      include: {
-        product: { include: { images: firstImage, category: true, _count: { select: { reviews: true } } } },
-        kit: { include: { images: firstImage, category: true } },
-      },
-      orderBy: { createdAt: "desc" },
-    });
+    const rows = await repo.listOf(userId);
 
     return rows
       .filter((r) => r.product || r.kit)
@@ -43,36 +35,28 @@ class WishlistService {
   async addToWishlist(userId, { productId = null, kitId = null } = {}) {
     if (!productId && !kitId) throw httpErr("productId or kitId is required", 400);
     if (kitId) {
-      const kit = await prisma.productKit.findFirst({ where: { id: kitId, isActive: true }, select: { id: true } });
-      if (!kit) throw httpErr("Set not found", 404);
-      const existing = await prisma.wishlistItem.findFirst({ where: { userId, kitId } });
-      return existing || prisma.wishlistItem.create({ data: { userId, kitId } });
+      if (!(await repo.activeKitExists(kitId))) throw httpErr("Set not found", 404);
+      return (await repo.findSaved(userId, { kitId })) || repo.save(userId, { kitId });
     }
-    const product = await prisma.product.findFirst({ where: { id: productId, isActive: true }, select: { id: true } });
-    if (!product) throw httpErr("Product not found", 404);
+    if (!(await repo.activeProductExists(productId))) throw httpErr("Product not found", 404);
     // already saved is fine — saving twice should not be an error for the shopper
-    const existing = await prisma.wishlistItem.findFirst({ where: { userId, productId } });
-    return existing || prisma.wishlistItem.create({ data: { userId, productId } });
+    return (await repo.findSaved(userId, { productId })) || repo.save(userId, { productId });
   }
 
   // id may be the wishlist row id, or the product / set id (what a product card knows)
   async removeFromWishlist(userId, id) {
-    const item = await prisma.wishlistItem.findFirst({
-      where: { userId, OR: [{ id }, { productId: id }, { kitId: id }] },
-    });
+    const item = await repo.findByAnyId(userId, id);
     if (!item) throw httpErr("Wishlist item not found", 404);
-    await prisma.wishlistItem.delete({ where: { id: item.id } });
+    await repo.remove(item.id);
     return { message: "Item removed from wishlist" };
   }
 
   // Adds the piece to the bag with its default options, then removes it from the wishlist
   async moveToCart(userId, id) {
-    const item = await prisma.wishlistItem.findFirst({
-      where: { userId, OR: [{ id }, { productId: id }, { kitId: id }] },
-    });
+    const item = await repo.findByAnyId(userId, id);
     if (!item) throw httpErr("Wishlist item not found", 404);
     const cartItem = await cartService.addToCart(userId, item.productId, null, 1, item.kitId, null);
-    await prisma.wishlistItem.delete({ where: { id: item.id } });
+    await repo.remove(item.id);
     return cartItem;
   }
 }

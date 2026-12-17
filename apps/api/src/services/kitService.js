@@ -1,4 +1,4 @@
-import prisma from "../config/database.js";
+import { kitRepository as repo } from "../repositories/kitRepository.ts";
 import { getPagination, getPaginationMeta } from "../utils/pagination.js";
 import { cache } from "../utils/cache.js";
 import { deleteFromCloudinary } from "../middleware/upload.js";
@@ -19,154 +19,28 @@ const num = (v, fallback = 0) => {
   return isNaN(n) ? fallback : n;
 };
 
+// what a card shows: parts count, whether the set can be configured, and the price (setSpec itself is not sent)
+const toCard = ({ setSpec: spec, ...k }) => ({
+  ...k,
+  partsCount: spec?.components?.length || 0,
+  customisable: !!spec?.components?.some((c) => c.optional || Number(c.qty?.max) > Number(c.qty?.min) || (c.sizes || []).length > 1),
+  displayPrice: round2(num(k.basePrice)),
+  hasCalculatedPrice: true,
+  livePricing: true,
+});
 
 class KitService {
-  // ... (getAllKits, getKitBySlug, getKitById, getFeaturedKits, etc. remain exactly same as before)
-
   async getAllKits(query) {
     const cacheKey = KIT_CACHE_KEYS.kitList(query);
     const cached = cache.get(cacheKey);
     if (cached) return cached;
 
-    const {
-      search,
-      kitType,
-      category,
-      collection,
-      minPrice,
-      maxPrice,
-      metalType,
-      metalPurity,
-      ringCount,
-      occasion,
-      brand,
-      isActive = "true",
-      isFeatured,
-      isBestSeller,
-      isNewArrival,
-      isCustomizable,
-      sort = "newest",
-      page = 1,
-      limit = 20,
-    } = query;
-
-    const where = {};
-    if (isActive === "true") where.isActive = true;
-    if (isActive === "false") where.isActive = false;
-
-    if (search) {
-      const term = search.trim();
-      where.OR = [
-        { name: { contains: term, mode: "insensitive" } },
-        { brand: { contains: term, mode: "insensitive" } },
-        { metalType: { contains: term, mode: "insensitive" } },
-        { stoneType: { contains: term, mode: "insensitive" } },
-        { shortDescription: { contains: term, mode: "insensitive" } },
-      ];
-    }
-
-    if (kitType) where.kitType = kitType;
-    if (metalType) where.metalType = metalType;
-    if (metalPurity) where.metalPurity = metalPurity;
-    if (occasion) where.occasion = occasion;
-    if (brand) where.brand = brand;
-    if (ringCount) where.ringCount = parseInt(ringCount);
-
-    if (category) {
-      const cat = await prisma.category.findUnique({
-        where: { slug: category },
-        select: { id: true },
-      });
-      if (cat) where.categoryId = cat.id;
-    }
-
-    if (collection) {
-      where.collections = { some: { collection: { slug: collection } } };
-    }
-
-    if (minPrice || maxPrice) {
-      where.basePrice = {};
-      if (minPrice) where.basePrice.gte = parseFloat(minPrice);
-      if (maxPrice) where.basePrice.lte = parseFloat(maxPrice);
-    }
-
-    if (isFeatured === "true") where.isFeatured = true;
-    if (isBestSeller === "true") where.isBestSeller = true;
-    if (isNewArrival === "true") where.isNewArrival = true;
-    if (isCustomizable === "true") where.isCustomizable = true;
-
-    const orderBy = this._getOrderBy(sort);
+    const { page = 1, limit = 20 } = query;
     const { skip, take } = getPagination(page, limit);
-
-    const [total, kits] = await Promise.all([
-      prisma.productKit.count({ where }),
-      prisma.productKit.findMany({
-        where,
-        orderBy,
-        skip,
-        take,
-        select: {
-          id: true,
-          name: true,
-          slug: true,
-          shortDescription: true,
-          basePrice: true,
-          compareAtPrice: true,
-          discount: true,
-          kitType: true,
-          ringCount: true,
-          chainCount: true,
-          isCustomizable: true,
-          isFeatured: true,
-          isBestSeller: true,
-          isNewArrival: true,
-          metalType: true,
-          metalKarat: true,
-          metalPurity: true,
-          metalNetWeight: true,
-          totalMetalWeight: true,
-          stoneWeight: true,
-          otherWeight: true,
-          makingChargeValue: true,
-          wastagePercent: true,
-          isHallmarked: true,
-          stoneType: true,
-          occasion: true,
-          totalWeightGrams: true,
-          totalCaratWeight: true,
-          setSpec: true, // used for parts count only (stripped before sending)
-          category: { select: { id: true, name: true, slug: true } },
-          images: {
-            where: { isPrimary: true },
-            take: 1,
-            select: { url: true, altText: true },
-          },
-          components: {
-            select: {
-              id: true,
-              role: true,
-              componentName: true,
-              componentSize: true,
-              metalNetWeight: true,
-              componentMetalType: true,
-              componentMetalKarat: true,
-              makingChargeValue: true,
-              wastagePercent: true,
-              quantity: true,
-            },
-          },
-          _count: { select: { components: true } },
-        },
-      }),
-    ]);
-
-    const kitsWithPrice = kits.map((kAll) => {
-      const { setSpec: _spec, ...k } = kAll;
-      return { ...k, partsCount: _spec?.components?.length || 0, customisable: !!_spec?.components?.some((c) => c.optional || Number(c.qty?.max) > Number(c.qty?.min) || (c.sizes || []).length > 1), displayPrice: round2(num(k.basePrice)), hasCalculatedPrice: true, livePricing: true };
-    });
+    const [total, kits] = await repo.listPage(query, skip, take);
 
     const result = {
-      kits: kitsWithPrice,
+      kits: kits.map(toCard),
       meta: getPaginationMeta(total, page, limit),
     };
 
@@ -179,54 +53,7 @@ class KitService {
     const cached = cache.get(cacheKey);
     if (cached) return cached;
 
-    const kit = await prisma.productKit.findUnique({
-      where: { slug },
-      include: {
-        category: { select: { id: true, name: true, slug: true } },
-        images: { orderBy: [{ isPrimary: "desc" }, { sortOrder: "asc" }] },
-        collections: {
-          include: {
-            collection: { select: { id: true, name: true, slug: true } },
-          },
-        },
-        stones: {
-          where: { kitComponentId: null },
-          orderBy: { sortOrder: "asc" },
-        },
-        components: {
-          orderBy: [{ fingerSlot: "asc" }, { sortOrder: "asc" }],
-          include: {
-            product: {
-              select: {
-                id: true,
-                name: true,
-                slug: true,
-                shortDescription: true,
-                basePrice: true,
-                metalType: true,
-                metalPurity: true,
-                stoneType: true,
-                images: {
-                  where: { isPrimary: true },
-                  take: 1,
-                  select: { url: true },
-                },
-              },
-            },
-            variant: {
-              select: {
-                id: true,
-                sku: true,
-                price: true,
-                size: true,
-                stockQuantity: true,
-              },
-            },
-            stones: { orderBy: { sortOrder: "asc" } },
-          },
-        },
-      },
-    });
+    const kit = await repo.findBySlug(slug);
 
     if (!kit) throw new Error("Kit not found");
 
@@ -252,40 +79,7 @@ class KitService {
   }
 
   async getKitById(id) {
-    const kit = await prisma.productKit.findUnique({
-      where: { id },
-      include: {
-        category: true,
-        images: { orderBy: [{ isPrimary: "desc" }, { sortOrder: "asc" }] },
-        collections: { include: { collection: true } },
-        stones: {
-          where: { kitComponentId: null },
-          orderBy: { sortOrder: "asc" },
-        },
-        components: {
-          orderBy: [{ fingerSlot: "asc" }, { sortOrder: "asc" }],
-          include: {
-            product: {
-              select: {
-                id: true,
-                name: true,
-                slug: true,
-                basePrice: true,
-                images: {
-                  where: { isPrimary: true },
-                  take: 1,
-                  select: { url: true },
-                },
-              },
-            },
-            variant: {
-              select: { id: true, sku: true, price: true, size: true },
-            },
-            stones: { orderBy: { sortOrder: "asc" } },
-          },
-        },
-      },
-    });
+    const kit = await repo.findForEditor(id);
     if (!kit) throw new Error("Kit not found");
     return kit;
   }
@@ -301,7 +95,7 @@ class KitService {
   async getNewArrivalKits(limit = 8) {
     const cached = cache.get(KIT_CACHE_KEYS.newArrivals);
     if (cached) return cached;
-    const kits = await this._getFlaggedKits("isNewArrival", limit, "createdAt");
+    const kits = await this._getFlaggedKits("isNewArrival", limit);
     cache.set(KIT_CACHE_KEYS.newArrivals, kits, 120);
     return kits;
   }
@@ -314,66 +108,23 @@ class KitService {
     return kits;
   }
 
-  async _getFlaggedKits(flag, limit, orderBy = "createdAt") {
-    const kits = await prisma.productKit.findMany({
-      where: { [flag]: true, isActive: true },
-      take: limit,
-      orderBy: { [orderBy]: "desc" },
-      select: {
-        setSpec: true,
-        id: true,
-        name: true,
-        slug: true,
-        shortDescription: true,
-        basePrice: true,
-        compareAtPrice: true,
-        discount: true,
-        kitType: true,
-        ringCount: true,
-        isFeatured: true,
-        isBestSeller: true,
-        isNewArrival: true,
-        metalType: true,
-        metalKarat: true,
-        metalPurity: true,
-        metalNetWeight: true,
-        totalMetalWeight: true,
-        makingChargeValue: true,
-        wastagePercent: true,
-        isHallmarked: true,
-        stoneType: true,
-        category: { select: { name: true, slug: true } },
-        images: {
-          where: { isPrimary: true },
-          take: 1,
-          select: { url: true, altText: true },
-        },
-        _count: { select: { components: true } },
-      },
-    });
-
-    return kits.map(({ setSpec: _spec, ...k }) => ({ ...k, partsCount: _spec?.components?.length || 0, customisable: !!_spec?.components?.some((c) => c.optional || Number(c.qty?.max) > Number(c.qty?.min) || (c.sizes || []).length > 1), displayPrice: round2(num(k.basePrice)), hasCalculatedPrice: true, livePricing: true }));
+  async _getFlaggedKits(flag, limit) {
+    return (await repo.flagged(flag, limit)).map(toCard);
   }
 
   async deleteKit(id) {
-    const kit = await prisma.productKit.findUnique({ where: { id } });
+    const kit = await repo.findById(id);
     if (!kit) throw new Error("Kit not found");
-    const result = await prisma.productKit.update({
-      where: { id },
-      data: { isActive: false },
-    });
+    const result = await repo.setActive(id, false);
     cache.invalidatePrefix("kits:");
     return result;
   }
 
   async hardDeleteKit(id) {
-    const kit = await prisma.productKit.findUnique({
-      where: { id },
-      include: { images: { select: { publicId: true } } },
-    });
+    const kit = await repo.findWithImageIds(id);
     if (!kit) throw new Error("Kit not found");
     const publicIds = kit.images.map((img) => img.publicId).filter(Boolean);
-    const result = await prisma.productKit.delete({ where: { id } });
+    const result = await repo.remove(id);
     Promise.all(publicIds.map((pid) => deleteFromCloudinary(pid))).catch(
       (err) => console.error("Cloudinary cleanup error:", err.message),
     );
@@ -382,35 +133,11 @@ class KitService {
   }
 
   async toggleKitActive(id) {
-    const kit = await prisma.productKit.findUnique({ where: { id } });
+    const kit = await repo.findById(id);
     if (!kit) throw new Error("Kit not found");
-    const result = await prisma.productKit.update({
-      where: { id },
-      data: { isActive: !kit.isActive },
-    });
+    const result = await repo.setActive(id, !kit.isActive);
     cache.invalidatePrefix("kits:");
     return result;
-  }
-
-  _getOrderBy(sort) {
-    switch (sort) {
-      case "oldest":
-        return { createdAt: "asc" };
-      case "price-asc":
-        return { basePrice: "asc" };
-      case "price-desc":
-        return { basePrice: "desc" };
-      case "name-asc":
-        return { name: "asc" };
-      case "name-desc":
-        return { name: "desc" };
-      case "ring-count-asc":
-        return { ringCount: "asc" };
-      case "ring-count-desc":
-        return { ringCount: "desc" };
-      default:
-        return { createdAt: "desc" };
-    }
   }
 
   _groupComponents(components) {
