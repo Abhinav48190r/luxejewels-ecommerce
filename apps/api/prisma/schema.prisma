@@ -1,0 +1,1276 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  CUSTOMER
+  ADMIN
+}
+
+model User {
+  id           String    @id @default(cuid())
+  name         String
+  email        String    @unique
+  password     String
+  phone        String?
+  role         Role      @default(CUSTOMER)
+  isActive     Boolean   @default(true)
+
+  failedLoginAttempts Int       @default(0)
+  lockedUntil         DateTime?
+  // tokens issued before this moment are rejected (password/email change)
+  passwordChangedAt   DateTime?
+  // the customer turned off "you left something in your bag" emails
+  bagRemindersOff     Boolean   @default(false)
+
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  addresses    Address[]
+  orders       Order[]
+  wishlist     WishlistItem[]
+  reviews      Review[]
+  cart         CartItem[]
+  chatSessions ChatSession[]
+
+  @@index([email])
+  @@index([role])
+  @@index([lockedUntil])
+  @@index([role, createdAt])
+}
+
+model Address {
+  id           String    @id @default(cuid())
+  userId       String
+  fullName     String
+  phone        String
+  addressLine1 String
+  addressLine2 String?
+  city         String
+  state        String
+  postalCode   String
+  country      String
+  isDefault    Boolean   @default(false)
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  user         User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+// Master Panel data for the pricing engine (rates, metals, stones, making, sizes, types, tax)
+model PricingMaster {
+  id        String   @id @default("main")
+  data      Json
+  version   Int      @default(1)
+  updatedBy String?
+  updatedAt DateTime @updatedAt
+}
+
+// Every metal base-rate change (typed, API, approved)
+model PricingRateLog {
+  id        String   @id @default(cuid())
+  metal     String
+  purity    String
+  unit      String
+  oldRate   Decimal  @db.Decimal(14, 2)
+  newRate   Decimal  @db.Decimal(14, 2)
+  source    String
+  userId    String?
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
+}
+
+model PricingConfig {
+  id             String   @id @default(cuid())
+  metalType      String
+  purity         String
+  purityFactor   Decimal  @db.Decimal(5, 3)
+  ratePerGram    Decimal  @db.Decimal(10, 2)
+  jewellerMargin Decimal  @db.Decimal(10, 2) @default(0)
+  defaultWastage Float    @default(8.0)
+  isActive       Boolean  @default(true)
+  effectiveFrom  DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  @@index([metalType, purity, isActive])
+  @@index([effectiveFrom])
+}
+
+model Category {
+  id          String    @id @default(cuid())
+  name        String
+  slug        String    @unique
+  description String?
+  image       String?
+  publicId    String?
+  isActive    Boolean   @default(true)
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  products    Product[]
+  kits        ProductKit[]
+  parentId    String?
+  parent      Category? @relation("CategoryHierarchy", fields: [parentId], references: [id])
+  children    Category[] @relation("CategoryHierarchy")
+
+  @@index([slug])
+  @@index([isActive])
+}
+
+model Collection {
+  id          String    @id @default(cuid())
+  name        String
+  slug        String    @unique
+  description String?
+  image       String?
+  publicId    String?
+  isActive    Boolean   @default(true)
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  products    ProductCollection[]
+  kits        KitCollection[]
+
+  @@index([slug])
+}
+
+enum StoneCategory {
+  MAIN
+  SIDE
+}
+
+enum MakingChargeModel {
+  FLAT_PER_GRAM
+  PERCENT_OF_METAL
+  PER_PRODUCT_TYPE
+  MATRIX
+  THRESHOLD_MULTIPLE
+  PER_DESIGN
+}
+
+enum StonePricingBasis {
+  PER_STONE
+  PER_PARCEL
+  PER_CARAT
+}
+
+enum SizeWeightModel {
+  FACTOR
+  MEASURED
+  FIXED_STEP
+  PERCENT_STEP
+  GROUP
+}
+
+model Product {
+  id               String    @id @default(cuid())
+  name             String
+  slug             String    @unique
+  description      String
+  shortDescription String?
+  categoryId       String
+  brand            String?
+  material         String?
+  gender           String?
+  basePrice        Decimal   @db.Decimal(10, 2)
+  compareAtPrice   Decimal?  @db.Decimal(10, 2)
+  discount         Float     @default(0)
+  isFeatured       Boolean   @default(false)
+  isBestSeller     Boolean   @default(false)
+  isNewArrival     Boolean   @default(false)
+  isActive         Boolean   @default(true)
+
+  isComponent      Boolean   @default(false)
+  componentLabel   String?
+
+  metalNetWeight   Decimal?  @db.Decimal(10, 3)
+  stoneWeight      Decimal?  @db.Decimal(10, 3)
+  otherWeight      Decimal?  @db.Decimal(10, 3)
+  grossWeight      Decimal?  @db.Decimal(10, 3)
+
+  makingChargeModel  MakingChargeModel @default(PERCENT_OF_METAL)
+  makingChargeValue  Decimal?          @db.Decimal(10, 2)
+  makingChargeMin    Decimal?          @db.Decimal(10, 2)
+  makingChargeMax    Decimal?          @db.Decimal(10, 2)
+  wastagePercent     Float             @default(8.0)
+
+  isHallmarked       Boolean           @default(true)
+
+  // New pricing engine: full product spec (metals, weights, sizes, stones, variants…)
+  pricingSpec      Json?
+
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  metalType        String?
+  metalPurity      String?
+  metalKarat       String?
+  metalColor       String?
+  metalWeight      Decimal?  @db.Decimal(10, 3)
+  metalFinish      String?
+
+  stoneType        String?
+  stoneShape       String?
+  stoneCut         String?
+  stoneColor       String?
+  stoneColorGrade  String?
+  stoneClarity     String?
+  stoneCarat       Decimal?  @db.Decimal(10, 2)
+  totalCaratWeight Decimal?  @db.Decimal(10, 2)
+  stoneCount       Int?
+  stoneSetting     String?
+  stonePolish      String?
+  stoneSymmetry    String?
+
+  certification     String?
+  certificationNo   String?
+  certificationUrl  String?
+  certificationDate DateTime?
+  hallmark          String?
+
+  dimensions String?
+  size       String?
+  length     String?
+  width      String?
+  height     String?
+  thickness  String?
+  weight     Decimal? @db.Decimal(10, 2)
+
+  careInstructions String?
+  warranty         String?
+  madeIn           String?
+
+  occasion         String?
+
+  category      Category          @relation(fields: [categoryId], references: [id])
+  variants      ProductVariant[]
+  images        ProductImage[]
+  reviews       Review[]
+  orderItems    OrderItem[]
+  cartItems     CartItem[]
+  wishlistItems WishlistItem[]
+  collections   ProductCollection[]
+  kitComponents KitComponent[]
+  stones        ProductStone[]
+
+  jewelleryTypeId String?
+  productStyleId  String?
+  karigarId       String?
+  returnPolicyId  String?
+  materialColorId String?
+
+  jewelleryType  JewelleryType?  @relation(fields: [jewelleryTypeId], references: [id], onDelete: SetNull)
+  productStyle   ProductStyle?   @relation(fields: [productStyleId], references: [id], onDelete: SetNull)
+  karigar        Karigar?        @relation(fields: [karigarId], references: [id], onDelete: SetNull)
+  returnPolicy   ReturnPolicy?   @relation(fields: [returnPolicyId], references: [id], onDelete: SetNull)
+  materialColor  MaterialColor?  @relation(fields: [materialColorId], references: [id], onDelete: SetNull)
+
+  @@index([slug])
+  @@index([categoryId])
+  @@index([isActive])
+  @@index([isFeatured])
+  @@index([isBestSeller])
+  @@index([isNewArrival])
+  @@index([createdAt])
+  @@index([metalType])
+  @@index([stoneType])
+  @@index([gender])
+  @@index([isComponent])
+}
+
+model ProductVariant {
+  id             String   @id @default(cuid())
+  productId      String
+  sku            String   @unique
+  price          Decimal  @db.Decimal(10, 2)
+  compareAtPrice Decimal? @db.Decimal(10, 2)
+  stockQuantity  Int      @default(0)
+  size           String?
+  metalType      String?
+  metalPurity    String?
+  metalColor     String?
+  weight         Decimal? @db.Decimal(10, 2)
+  imageUrl       String?
+
+  metalNetWeight Decimal? @db.Decimal(10, 3)
+  stoneWeight    Decimal? @db.Decimal(10, 3)
+  otherWeight    Decimal? @db.Decimal(10, 3)
+  grossWeight    Decimal? @db.Decimal(10, 3)
+
+  makingChargeValue Decimal? @db.Decimal(10, 2)
+
+  wastagePercent       Float?
+  makingChargeModel    MakingChargeModel?
+  makingChargeMin      Decimal? @db.Decimal(10, 2)
+  makingChargeMax      Decimal? @db.Decimal(10, 2)
+
+  isActive       Boolean  @default(true)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  product       Product         @relation(fields: [productId], references: [id], onDelete: Cascade)
+  orderItems    OrderItem[]
+  cartItems     CartItem[]
+  inventory     Inventory?
+  kitComponents KitComponent[]
+  stones        ProductStone[]
+
+  @@index([productId])
+  @@index([sku])
+  @@index([isActive])
+}
+
+model ProductStone {
+  id             String        @id @default(cuid())
+
+  productId      String?
+  variantId      String?
+  kitId          String?
+  kitComponentId String?
+
+  category       StoneCategory @default(SIDE)
+  stoneType      String
+  shape          String?
+  cut            String?
+  colorGrade     String?
+  clarity        String?
+  origin         String?
+
+  caratPerStone  Decimal?      @db.Decimal(10, 3)
+  stoneCount     Int           @default(1)
+  totalCarat     Decimal       @db.Decimal(10, 3)
+  ratePerCarat   Decimal?      @db.Decimal(10, 2)
+
+  pricingBasis   StonePricingBasis @default(PER_CARAT)
+  rate           Decimal?      @db.Decimal(12, 2)
+  totalValue     Decimal?      @db.Decimal(12, 2)
+
+  isParcelPriced Boolean       @default(false)
+  certification  String?
+  certificationNo String?
+
+  sortOrder      Int           @default(0)
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+
+  product       Product?        @relation(fields: [productId], references: [id], onDelete: Cascade)
+  variant       ProductVariant? @relation(fields: [variantId], references: [id], onDelete: Cascade)
+  kit           ProductKit?     @relation(fields: [kitId], references: [id], onDelete: Cascade)
+  kitComponent  KitComponent?   @relation(fields: [kitComponentId], references: [id], onDelete: Cascade)
+
+  @@index([productId])
+  @@index([variantId])
+  @@index([kitId])
+  @@index([kitComponentId])
+  @@index([category])
+}
+
+model ProductImage {
+  id        String   @id @default(cuid())
+  productId String
+  url       String
+  publicId  String?
+  altText   String?
+  sortOrder Int      @default(0)
+  isPrimary Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@index([productId])
+}
+
+model ProductCollection {
+  productId    String
+  collectionId String
+  createdAt    DateTime @default(now())
+
+  product    Product    @relation(fields: [productId], references: [id], onDelete: Cascade)
+  collection Collection @relation(fields: [collectionId], references: [id], onDelete: Cascade)
+
+  @@id([productId, collectionId])
+  @@index([collectionId])
+}
+
+enum KitType {
+  HATH_PHOOL
+  COUPLE_BANDS
+  RING_BRACELET_SET
+  NECKLACE_EARRING_SET
+  NECKLACE_SET
+  BRIDAL_SET
+  BANGLE_SET
+  ANKLET_SET
+  CUSTOM_BUNDLE
+}
+
+enum ComponentRole {
+  MEDALLION
+  BRACELET
+  RING
+  CHAIN
+  NECKLACE
+  PENDANT
+  EARRING
+  EAR_TOPS
+  EAR_DROPS
+  TIKKA
+  MAANG_TIKKA
+  MATHAPATTI
+  NOSE_PIN
+  BANGLE
+  KADA
+  ANKLET
+  MENS_BAND
+  WOMENS_BAND
+  ACCESSORY
+  COMPONENT
+}
+
+model ProductKit {
+  id               String    @id @default(cuid())
+  name             String
+  slug             String    @unique
+  description      String?   @db.Text
+  shortDescription String?
+  kitType          KitType
+  categoryId       String?
+  brand            String?   @default("LuxeJewels")
+
+  basePrice        Decimal   @db.Decimal(10, 2)
+  compareAtPrice   Decimal?  @db.Decimal(10, 2)
+  discount         Float     @default(0)
+
+  totalWeightGrams Decimal?  @db.Decimal(10, 3)
+  totalMetalWeight Decimal?  @db.Decimal(10, 3)
+  totalCaratWeight Decimal?  @db.Decimal(10, 2)
+  totalStoneCount  Int?
+
+  metalNetWeight   Decimal?  @db.Decimal(10, 3)
+  stoneWeight      Decimal?  @db.Decimal(10, 3)
+  otherWeight      Decimal?  @db.Decimal(10, 3)
+  grossWeight      Decimal?  @db.Decimal(10, 3)
+
+  makingChargeModel  MakingChargeModel @default(PERCENT_OF_METAL)
+  makingChargeValue  Decimal?          @db.Decimal(10, 2)
+  makingChargeMin    Decimal?          @db.Decimal(10, 2)
+  makingChargeMax    Decimal?          @db.Decimal(10, 2)
+  wastagePercent     Float             @default(8.0)
+  isHallmarked       Boolean           @default(true)
+
+  ringCount        Int?
+  chainCount       Int?
+
+  isCustomizable   Boolean   @default(false)
+  minRingCount     Int?
+  maxRingCount     Int?
+
+  metalType        String?
+  metalPurity      String?
+  metalKarat       String?
+  metalColor       String?
+  stoneType        String?
+  stoneShape       String?
+  stoneClarity     String?
+  stoneColorGrade  String?
+
+  certification    String?
+  certificationNo  String?
+  hallmark         String?
+
+  isFeatured       Boolean   @default(false)
+  isBestSeller     Boolean   @default(false)
+  isNewArrival     Boolean   @default(false)
+  isActive         Boolean   @default(true)
+
+  occasion         String?
+  careInstructions String?
+  warranty         String?
+  madeIn           String?
+
+  // New pricing engine: set spec (shared metals, components with count/optional/size rules)
+  setSpec          Json?
+
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  category       Category?          @relation(fields: [categoryId], references: [id])
+  images         KitImage[]
+  components     KitComponent[]
+  collections    KitCollection[]
+  cartItems      CartItem[]
+  orderItems     OrderItem[]
+  wishlistItems  WishlistItem[]
+  stones         ProductStone[]
+
+  @@index([slug])
+  @@index([kitType])
+  @@index([categoryId])
+  @@index([isActive])
+  @@index([isFeatured])
+  @@index([isBestSeller])
+  @@index([isNewArrival])
+  @@index([ringCount])
+  @@index([createdAt])
+}
+
+model KitComponent {
+  id               String         @id @default(cuid())
+  kitId            String
+
+  productId        String?
+  variantId        String?
+
+  componentName         String?
+  componentSize         String?
+  componentDescription  String?   @db.Text
+  componentImageUrl     String?
+  componentSku          String?
+  componentPrice        Decimal?  @db.Decimal(10, 2)
+  componentWeight       Decimal?  @db.Decimal(10, 3)
+
+  metalNetWeight   Decimal?  @db.Decimal(10, 3)
+  stoneWeight      Decimal?  @db.Decimal(10, 3)
+  otherWeight      Decimal?  @db.Decimal(10, 3)
+  grossWeight      Decimal?  @db.Decimal(10, 3)
+
+  makingChargeValue Decimal? @db.Decimal(10, 2)
+  wastagePercent    Float?
+
+  componentMetalPurity       String?
+  componentMakingChargeModel MakingChargeModel?
+  componentMakingChargeMin   Decimal? @db.Decimal(10, 2)
+  componentMakingChargeMax   Decimal? @db.Decimal(10, 2)
+  componentIsHallmarked      Boolean  @default(false)
+
+  componentMetalType    String?
+  componentMetalKarat   String?
+  componentMetalColor   String?
+  componentStoneType    String?
+  componentStoneCarat   Decimal?  @db.Decimal(10, 2)
+  componentStoneCount   Int?
+
+  role             ComponentRole
+  groupIdentifier  String?
+  fingerSlot       Int?
+  sortOrder        Int            @default(0)
+  quantity         Int            @default(1)
+
+  displayLabel     String?
+  notes            String?
+  extraData        Json?
+  isOptional       Boolean        @default(false)
+
+  createdAt        DateTime       @default(now())
+  updatedAt        DateTime       @updatedAt
+
+  kit     ProductKit      @relation(fields: [kitId], references: [id], onDelete: Cascade)
+  product Product?        @relation(fields: [productId], references: [id], onDelete: Restrict)
+  variant ProductVariant? @relation(fields: [variantId], references: [id], onDelete: SetNull)
+  stones  ProductStone[]
+
+  @@index([kitId])
+  @@index([productId])
+  @@index([role])
+  @@index([groupIdentifier])
+  @@index([fingerSlot])
+}
+
+model KitImage {
+  id        String   @id @default(cuid())
+  kitId     String
+  url       String
+  publicId  String?
+  altText   String?
+  sortOrder Int      @default(0)
+  isPrimary Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  kit ProductKit @relation(fields: [kitId], references: [id], onDelete: Cascade)
+
+  @@index([kitId])
+}
+
+model KitCollection {
+  kitId        String
+  collectionId String
+  createdAt    DateTime @default(now())
+
+  kit        ProductKit @relation(fields: [kitId], references: [id], onDelete: Cascade)
+  collection Collection  @relation(fields: [collectionId], references: [id], onDelete: Cascade)
+
+  @@id([kitId, collectionId])
+  @@index([collectionId])
+}
+
+model Inventory {
+  id                String   @id @default(cuid())
+  productVariantId  String   @unique
+  stockQuantity     Int      @default(0)
+  reservedQuantity  Int      @default(0)
+  soldQuantity      Int      @default(0)
+  lowStockThreshold Int      @default(10)
+  updatedAt         DateTime @updatedAt
+
+  productVariant ProductVariant @relation(fields: [productVariantId], references: [id], onDelete: Cascade)
+
+  @@index([productVariantId])
+}
+
+model CartItem {
+  id        String   @id @default(cuid())
+  userId    String
+  productId String?
+  variantId String?
+  kitId     String?
+  quantity  Int      @default(1)
+
+  calculatedPrice    Decimal? @db.Decimal(10, 2)
+  priceBreakdown     Json?
+  customConfiguration Json?   // chosen options (pricing engine selection)
+  configKey           String?  // product/set + normalised selection; one cart line per distinct config
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user    User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  product Product?        @relation(fields: [productId], references: [id], onDelete: Cascade)
+  variant ProductVariant? @relation(fields: [variantId], references: [id], onDelete: SetNull)
+  kit     ProductKit?     @relation(fields: [kitId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([productId])
+  @@index([kitId])
+  @@unique([userId, configKey])
+}
+
+model WishlistItem {
+  id        String   @id @default(cuid())
+  userId    String
+  productId String?
+  kitId     String?
+  createdAt DateTime @default(now())
+
+  user    User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  product Product?    @relation(fields: [productId], references: [id], onDelete: Cascade)
+  kit     ProductKit? @relation(fields: [kitId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([productId])
+  @@index([kitId])
+  @@unique([userId, productId])
+  @@unique([userId, kitId])
+}
+
+enum OrderStatus {
+  PENDING
+  CONFIRMED
+  PROCESSING
+  PACKED
+  SHIPPED
+  DELIVERED
+  CANCELLED
+  REFUNDED
+}
+
+enum PaymentStatus {
+  PENDING
+  PAID
+  FAILED
+  REFUNDED
+}
+
+enum PaymentMethod {
+  RAZORPAY
+  CARD
+  UPI
+  NET_BANKING
+  WALLET
+  COD
+}
+
+enum OrderItemType {
+  STANDALONE
+  KIT_PARENT
+  KIT_COMPONENT
+}
+
+model Order {
+  id              String        @id @default(cuid())
+  userId          String
+  orderNumber     String        @unique
+  status          OrderStatus   @default(PENDING)
+  paymentStatus   PaymentStatus @default(PENDING)
+  paymentMethod   PaymentMethod?
+
+  trackingNumber    String?
+  trackingCompany   String?
+  estimatedDelivery DateTime?
+  deliveredAt       DateTime?
+  shippedAt         DateTime?
+
+  subtotal       Decimal @db.Decimal(10, 2)
+  metalValue     Decimal @default(0) @db.Decimal(10, 2)
+  makingCharges  Decimal @default(0) @db.Decimal(10, 2)
+  stoneValue     Decimal @default(0) @db.Decimal(10, 2)
+  hallmarkCharges Decimal @default(0) @db.Decimal(10, 2)
+  wastageValue   Decimal @default(0) @db.Decimal(10, 2)
+  discount       Decimal @default(0) @db.Decimal(10, 2)
+  taxableValue   Decimal @default(0) @db.Decimal(10, 2)
+  tax            Decimal @default(0) @db.Decimal(10, 2)
+  shippingFee    Decimal @default(0) @db.Decimal(10, 2)
+  total          Decimal @db.Decimal(10, 2)
+
+  customerNote String?
+  // gift mode: wrapped, with a card message; the packing slip/invoice inside the box shows no prices
+  isGift         Boolean @default(false)
+  giftWrap       Boolean @default(false)
+  giftMessage    String?
+  giftHidePrices Boolean @default(false)
+  adminNote    String?
+
+  shippingAddress String
+  billingAddress  String
+  couponCode      String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user          User                 @relation(fields: [userId], references: [id])
+  orderItems    OrderItem[]
+  payment       Payment?
+  statusHistory OrderStatusHistory[]
+  shippingInfo  ShippingInfo?
+
+  @@index([userId])
+  @@index([status])
+  @@index([orderNumber])
+  @@index([createdAt])
+  @@index([trackingNumber])
+  @@index([paymentStatus, createdAt])
+  @@index([status, createdAt])
+}
+
+model OrderItem {
+  id          String        @id @default(cuid())
+  orderId     String
+  itemType    OrderItemType @default(STANDALONE)
+
+  productId    String?
+  variantId    String?
+  kitId        String?
+  parentItemId String?
+
+  productName String
+  variantSku  String?
+  kitSnapshot Json?
+
+  quantity    Int
+  price       Decimal  @db.Decimal(10, 2)
+  total       Decimal  @db.Decimal(10, 2)
+
+  priceBreakdown Json?
+
+  order      Order            @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  product    Product?         @relation(fields: [productId], references: [id])
+  variant    ProductVariant?  @relation(fields: [variantId], references: [id], onDelete: SetNull)
+  kit        ProductKit?      @relation(fields: [kitId], references: [id])
+  parentItem OrderItem?       @relation("KitItemChildren", fields: [parentItemId], references: [id], onDelete: Cascade)
+  childItems OrderItem[]      @relation("KitItemChildren")
+
+  @@index([orderId])
+  @@index([productId])
+  @@index([kitId])
+  @@index([parentItemId])
+}
+
+model OrderStatusHistory {
+  id        String      @id @default(cuid())
+  orderId   String
+  status    OrderStatus
+  changedBy String?
+  note      String?
+  createdAt DateTime    @default(now())
+
+  order Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@index([orderId])
+  @@index([createdAt])
+}
+
+model ShippingInfo {
+  id                String    @id @default(cuid())
+  orderId           String    @unique
+  shippingMethod    String
+  trackingCompany   String?
+  trackingNumber    String?
+  trackingUrl       String?
+  estimatedDays     Int?
+  estimatedDelivery DateTime?
+  shippedAt         DateTime?
+  deliveredAt       DateTime?
+  carrierAddress    String?
+
+  order Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@index([orderId])
+  @@index([trackingNumber])
+}
+
+model Payment {
+  id             String        @id @default(cuid())
+  orderId        String        @unique
+  amount         Decimal       @db.Decimal(10, 2)
+  method         String
+  status         PaymentStatus @default(PENDING)
+  transactionId  String?
+  paymentDetails Json?
+
+  razorpayOrderId   String?
+  razorpayPaymentId String?
+  razorpaySignature String?
+
+  refundId     String?
+  refundReason String?
+  refundedAt   DateTime?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  order Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@index([orderId])
+  @@index([status])
+  @@index([razorpayOrderId])
+  @@index([razorpayPaymentId])
+}
+
+model Review {
+  id               String   @id @default(cuid())
+  userId           String
+  productId        String
+  rating           Int      @default(5)
+  title            String?
+  comment          String
+  verifiedPurchase Boolean  @default(false)
+  // up to 3 photos, uploaded to our Cloudinary "reviews" folder
+  photos           String[] @default([])
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([productId])
+  @@unique([userId, productId])
+}
+
+enum DiscountType {
+  PERCENTAGE
+  FIXED
+}
+
+model Coupon {
+  id                 String       @id @default(cuid())
+  code               String       @unique
+  discountType       DiscountType
+  discountValue      Decimal      @db.Decimal(10, 2)
+  minimumOrderAmount Decimal?     @db.Decimal(10, 2)
+  maximumDiscount    Decimal?     @db.Decimal(10, 2)
+  startDate          DateTime
+  expiryDate         DateTime
+  usageLimit         Int          @default(100)
+  usedCount          Int          @default(0)
+  isActive           Boolean      @default(true)
+  createdAt          DateTime     @default(now())
+  updatedAt          DateTime     @updatedAt
+
+  @@index([code])
+  @@index([isActive])
+  @@index([expiryDate])
+}
+
+enum BannerPosition {
+  HERO
+  PROMO
+  CATEGORY
+  NEWSLETTER
+}
+
+model Banner {
+  id          String         @id @default(cuid())
+  title       String?
+  subtitle    String?
+  description String?
+  image       String
+  publicId    String?
+  link        String?
+  buttonText  String?
+  position    BannerPosition @default(HERO)
+  sortOrder   Int            @default(0)
+  isActive    Boolean        @default(true)
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+
+  @@index([position])
+  @@index([isActive])
+  @@index([sortOrder])
+}
+
+model ChatSession {
+  id             String    @id @default(cuid())
+  tawkChatId     String    @unique
+  userId         String?
+  visitorName    String?
+  visitorEmail   String?
+  visitorCity    String?
+  visitorCountry String?
+  domain         String?
+  referrer       String?
+  startedAt      DateTime?
+  endedAt        DateTime?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  messages ChatMessage[]
+  user     User?         @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([userId])
+  @@index([tawkChatId])
+  @@index([visitorEmail])
+  @@index([createdAt])
+}
+
+model ChatMessage {
+  id          String    @id @default(cuid())
+  sessionId   String
+  senderType  String
+  senderName  String?
+  message     String    @db.Text
+  sentAt      DateTime?
+  attachments Json?
+  createdAt   DateTime  @default(now())
+
+  session ChatSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  @@index([sessionId])
+  @@index([sentAt])
+}
+
+model JewelleryType {
+  id          String   @id @default(cuid())
+  name        String   @unique
+  slug        String   @unique
+  description String?
+  icon        String?
+  image       String?
+  isActive    Boolean  @default(true)
+  sortOrder   Int      @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  products Product[]
+
+  @@index([slug])
+  @@index([isActive])
+}
+
+model MetalMaster {
+  id             String   @id @default(cuid())
+  metalType      String
+  karat          String
+  purityLabel    String?
+  purityFactor   Float    @default(0.999)
+  ratePerGram    Float
+  marginPerGram  Float    @default(0)
+  defaultWastage Float    @default(8.0)
+  isVisibleOnPDP Boolean  @default(true)
+  effectiveFrom  DateTime @default(now())
+  isActive       Boolean  @default(true)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  rateHistory MetalRateHistory[]
+
+  @@unique([metalType, karat])
+  @@index([metalType, isActive])
+}
+
+model MetalRateHistory {
+  id            String   @id @default(cuid())
+  metalMasterId String
+  ratePerGram   Float
+  marginPerGram Float
+  changedBy     String?
+  note          String?
+  changedAt     DateTime @default(now())
+
+  metalMaster MetalMaster @relation(fields: [metalMasterId], references: [id], onDelete: Cascade)
+
+  @@index([metalMasterId])
+  @@index([changedAt])
+}
+
+model MaterialColor {
+  id          String   @id @default(cuid())
+  name        String   @unique
+  hexCode     String?
+  description String?
+  isActive    Boolean  @default(true)
+  sortOrder   Int      @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  products Product[]
+
+  @@index([isActive])
+}
+
+model MakingChargeMaster {
+  id           String   @id @default(cuid())
+  name         String   @unique
+  appliesTo    String
+  model        String   @default("FLAT_PER_GRAM")
+  valuePerGram Float
+  minCharge    Float?
+  maxCharge    Float?
+  description  String?
+  isActive     Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@index([appliesTo, isActive])
+}
+
+model ProductStyle {
+  id          String   @id @default(cuid())
+  name        String   @unique
+  slug        String   @unique
+  description String?
+  icon        String?
+  isActive    Boolean  @default(true)
+  sortOrder   Int      @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  products Product[]
+
+  @@index([slug])
+}
+
+model StoneMaster {
+  id                  String   @id @default(cuid())
+  name                String   @unique
+  slug                String   @unique
+  category            String   @default("Natural")
+  origin              String?
+  defaultRatePerCarat Float?
+  defaultClarity      String?
+  defaultColorGrade   String?
+  defaultShape        String?
+  certification       String?
+  description         String?
+  image               String?
+  isActive            Boolean  @default(true)
+  sortOrder           Int      @default(0)
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+
+  @@index([slug])
+  @@index([isActive])
+}
+
+model StoneShape {
+  id          String   @id @default(cuid())
+  name        String   @unique
+  slug        String   @unique
+  icon        String?
+  description String?
+  isActive    Boolean  @default(true)
+  sortOrder   Int      @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model SizeMaster {
+  id           String   @id @default(cuid())
+  type         String
+  value        String
+  displayValue String
+  sortOrder    Int      @default(0)
+  isActive     Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@unique([type, value])
+  @@index([type, isActive])
+}
+
+model SizeWeightFactor {
+  id           String   @id @default(cuid())
+  sizeType     String
+  sizeValue    String
+  metalType    String
+  weightFactor Float
+  isActive     Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  model       SizeWeightModel @default(FACTOR)
+  baseSize    String?
+  baseWeight  Decimal? @db.Decimal(10, 3)
+  stepValue   Float?
+  groupId     String?
+
+  @@unique([sizeType, sizeValue, metalType])
+}
+
+model OccasionMaster {
+  id          String   @id @default(cuid())
+  name        String   @unique
+  slug        String   @unique
+  icon        String?
+  description String?
+  season      String?
+  isActive    Boolean  @default(true)
+  sortOrder   Int      @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model ReturnPolicy {
+  id         String   @id @default(cuid())
+  name       String   @unique
+  returnDays Int
+  conditions String?
+  refundType String   @default("FULL")
+  appliesTo  String?
+  isActive   Boolean  @default(true)
+  isDefault  Boolean  @default(false)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+  products Product[]
+}
+
+model Karigar {
+  id                String   @id @default(cuid())
+  name              String
+  email             String?
+  phone             String?
+  location          String?
+  expertise         String?
+  bio               String?
+  commissionPercent Float    @default(0)
+  isActive          Boolean  @default(true)
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+  products Product[]
+
+  @@index([isActive])
+}
+// ============================================
+// STORE SETTINGS (one row, edited in Admin → Settings)
+// ============================================
+model StoreSetting {
+  id        String   @id @default("store")
+  data      Json
+  updatedAt DateTime @updatedAt
+}
+
+// ============================================
+// ADMIN ACTIVITY LOG (who changed what, when)
+// ============================================
+model ActivityLog {
+  id        String   @id @default(cuid())
+  userId    String?
+  userName  String?
+  type      String // order | product | set | pricing | coupon | catalog | customer | staff | settings | refund
+  action    String // e.g. "status", "update", "archive"
+  entityId  String?
+  summary   String
+  meta      Json?
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
+  @@index([type])
+}
+
+// One-time codes for "forgot password". Only a hash of the code is stored.
+model PasswordReset {
+  id        String    @id @default(cuid())
+  userId    String
+  codeHash  String
+  expiresAt DateTime
+  attempts  Int       @default(0)
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([userId, createdAt])
+}
+
+// Every email the store sends (admin can read it under Admin → Email log).
+model EmailLog {
+  id         String   @id @default(cuid())
+  to         String
+  subject    String
+  kind       String // password-reset | order | abandoned-cart | price-alert | other
+  html       String
+  previewUrl String?
+  status     String   @default("sent") // sent | failed
+  error      String?
+  createdAt  DateTime @default(now())
+
+  @@index([createdAt])
+  @@index([kind])
+}
+
+// "Tell me when this piece drops to ₹X" — checked whenever metal rates change (and every 30 min).
+model PriceAlert {
+  id            String    @id @default(cuid())
+  email         String
+  userId        String?
+  productId     String
+  selection     Json?
+  targetPrice   Decimal   @db.Decimal(12, 2)
+  priceAtCreate Decimal   @db.Decimal(12, 2)
+  createdAt     DateTime  @default(now())
+  notifiedAt    DateTime?
+  notifiedPrice Decimal?  @db.Decimal(12, 2)
+  cancelledAt   DateTime?
+
+  @@index([productId])
+  @@index([email])
+  @@index([userId])
+}
+
+// "You left something in your bag" emails (one per bag, at most every 72 h per customer)
+model CartReminder {
+  id        String   @id @default(cuid())
+  userId    String
+  sentAt    DateTime @default(now())
+  itemCount Int
+  value     Decimal  @db.Decimal(12, 2)
+  auto      Boolean  @default(true)
+
+  @@index([userId, sentAt])
+}
+
+// One row per signed-in browser. The refresh cookie carries this id; each refresh
+// replaces the row (rotation). Using an already-replaced token signs the user out everywhere.
+model RefreshSession {
+  id         String    @id // random token id (jti)
+  userId     String
+  createdAt  DateTime  @default(now())
+  expiresAt  DateTime
+  revokedAt  DateTime?
+  replacedBy String?
+  userAgent  String?
+
+  @@index([userId])
+}

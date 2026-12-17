@@ -71,9 +71,9 @@ desktop.ini
 # ============================================
 # PRISMA
 # ============================================
-server/prisma/*.db
-server/prisma/*.db-journal
-server/prisma/migrations/dev.db
+apps/api/prisma/*.db
+apps/api/prisma/*.db-journal
+apps/api/prisma/migrations/dev.db
 
 # ============================================
 # MISC
@@ -87,5 +87,15 @@ coverage/
 # LOCAL TOOLING / PRIVATE
 # ============================================
 .claude/
-server/backup_*.sql
+apps/api/backup_*.sql
 *.local.json
+
+# QA run output
+tests/api/results.json
+
+# Prisma migrations are source code, not dumps
+!apps/api/prisma/migrations/**/migration.sql
+
+# Commercial documents stay local (client proposals, pricing)
+docs/SOW.md
+docs/private/

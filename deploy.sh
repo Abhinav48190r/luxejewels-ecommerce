@@ -1,38 +1,18 @@
 #!/bin/bash
+# Single-server deploy (API + built storefront). Run from the repo root.
+set -euo pipefail
 
-echo "=========================================="
-echo "DEPLOYING LUXEJEWELS"
-echo "=========================================="
+echo "1. Installing dependencies (all workspaces)..."
+npm ci
 
-# 1. Install dependencies
-echo "1. Installing dependencies..."
-npm install
-cd server && npm install
-cd ../client && npm install
-
-# 2. Generate Prisma client
 echo "2. Generating Prisma client..."
-cd ../server
-npx prisma generate
+npm run db:generate
 
-# 3. Run migrations
-echo "3. Running database migrations..."
-npx prisma migrate deploy
+echo "3. Applying database migrations..."
+npm run db:migrate:deploy
 
-# 4. Seed database (optional)
-# echo "4. Seeding database..."
-# npx prisma db seed
-
-# 5. Build frontend
-echo "5. Building frontend..."
-cd ../client
+echo "4. Building the storefront..."
 npm run build
 
-# 6. Start production server
-echo "6. Starting production server..."
-cd ../server
+echo "5. Starting the API..."
 NODE_ENV=production npm start
-
-echo "=========================================="
-echo "DEPLOYMENT COMPLETE!"
-echo "=========================================="

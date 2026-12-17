@@ -1,0 +1,13 @@
+# LuxeJewels
+User-agent: *
+Allow: /
+Disallow: /admin
+Disallow: /account
+Disallow: /checkout
+Disallow: /cart
+Disallow: /invoice
+Disallow: /report
+Disallow: /login
+Disallow: /register
+
+Sitemap: /sitemap.xml

@@ -1,0 +1,110 @@
+# Architecture
+
+This document is for developers and AI coding agents working in this repository. It covers where code lives and the rules it follows.
+
+## Monorepo
+
+| Workspace | Package | Runs as |
+|---|---|---|
+| `apps/web` | `@luxe/web` | Vite SPA (storefront + admin) |
+| `apps/api` | `@luxe/api` | Node 22.18+ process, `.ts` files run directly (type stripping, no build step) |
+| `packages/shared` | `@luxe/shared` | Imported as source by both apps (`@luxe/shared/<module>`) |
+
+There is one `package-lock.json` at the root, and dependency `overrides` live in the root `package.json`.
+
+## API layers
+
+```
+request → routes → controllers → services → repositories → Prisma → PostgreSQL
+                                     ↘ pricing/ (pure engine, no I/O)
+```
+
+| Layer | Folder | Does | Must not |
+|---|---|---|---|
+| Routes | `src/routes` | URL + method, middleware (auth, permission, validation) | Contain logic |
+| Controllers | `src/controllers` | Read the request, call a service, shape the HTTP response | Query the database |
+| Services | `src/services` | Business rules, transactions, calls to integrations | Know about `req`/`res` |
+| Repositories | `src/repositories` | All database access | Contain business rules |
+| Pricing | `src/pricing` | Price calculation from the master + inputs | Touch the DB or network (the store in `masterStore` is the exception) |
+
+ESLint warns when a file outside `src/repositories` (and `src/config`) imports Prisma. That warning becomes an error once the existing services are split (milestone M1).
+
+## Configuration
+
+- `apps/api/src/config/env.ts` validates every environment variable with Zod at start-up and exits with a list of problems.
+- Code imports `env` from there and never reads `process.env` directly.
+- In production the API refuses a missing or example `JWT_SECRET`, or one shorter than 48 characters.
+
+## Database
+
+- The schema is `apps/api/prisma/schema.prisma`.
+- Changes go through migrations:
+  - `npx prisma migrate dev --name <change>` locally.
+  - `npm run db:migrate:deploy` in CI, staging and production.
+- `0001_baseline` is the schema as it stood when migrations were introduced.
+- Money is stored as `Decimal`, never float. Orders keep a full price snapshot, so invoices never change after the fact.
+
+## Errors
+
+- **Throw `AppError` for expected failures.** It lives in `src/lib/errors.ts`; use the helpers such as `badRequest`, `notFound` and `conflict`.
+- **Response shape.** The error middleware answers `{ success: false, code, message, errors? }` with the right status.
+- **Older code still works.** `new Error(msg)` with a `statusCode` property is still understood while modules move over.
+- **Unexpected errors** are logged with their stack and answer `500 Internal server error`. Details appear only when `DEBUG_ERRORS=true` and never in production.
+
+## Logging
+
+- **Use the logger, not `console`.** Import `logger` from `src/lib/logger.ts`. Inside a request, use `req.log`, which carries the request id.
+- **Output format.** Production writes JSON lines; development writes one readable line per event.
+- **Masking.** Before anything is written, these are masked:
+  - passwords, tokens, PAN, phone and email;
+  - auth and cookie headers;
+  - secret query values such as `?token=`.
+- **Request ids.** Every response carries `X-Request-Id`. A caller can send its own id to trace a request across systems.
+
+## Feature flags
+
+Optional modules ship switched off and are turned on in **Admin → Settings → Modules**. The current modules are Bespoke Studio, Gold Scheme, gift cards and returns.
+
+- **Where they live.** The list is in `@luxe/shared/features`, and the values are stored with the store settings in each environment's database.
+- **Guarding routes.** Wrap a module's routes with `requireFeature("<key>")`, which answers 404 while the module is off.
+- **Storefront.** It reads the flags from `GET /api/settings`.
+
+## API documentation
+
+- **Source.** `src/docs/openapi.ts` builds an OpenAPI 3.1 document from the routes Express actually mounts, including each operation's access level.
+- **Where to get it.** It is served at `GET /api/docs/openapi.json` (admins only in production) and written to `docs/openapi.json` by `npm run docs:openapi`.
+- **CI.** CI fails when the committed file is stale.
+- **Next step.** Request and response schemas are added as routes move to shared Zod schemas (M1).
+
+## Tests
+
+- **Unit tests** use Node's built-in runner (`node --test`), so no extra framework is needed. They live in `apps/api/tests/*.test.js`.
+- **API suites** in `tests/api` run against a real API and a fresh database. See `tests/api/README.md`.
+
+## Health
+
+| Endpoint | Meaning |
+|---|---|
+| `GET /health` | The process is up |
+| `GET /ready` | The database answers within 2 s and the pricing master is loaded; returns 503 otherwise |
+
+## TypeScript migration rules
+
+1. **New files are TypeScript.**
+   - API: `.ts`, with relative imports keeping the `.ts` extension.
+   - Web: `.tsx`/`.ts`.
+2. **The API may only use erasable syntax** (no `enum`, `namespace` or constructor parameter properties), because Node strips types rather than compiling them. `tsconfig` enforces this.
+3. **Move one module at a time.** For each move:
+   - keep its exports the same;
+   - run `npm run typecheck`, `npm run lint`, `npm test` and the API suites;
+   - commit.
+4. **Shared rules go in `packages/shared`.** Anything both apps need (validation, constants, pure calculations) lives there instead of being copied. For example, address rules are in `@luxe/shared/address`.
+
+## Security conventions (already in place; keep them)
+
+- **Sessions:** httpOnly cookies (`lj_at` 15 min, `lj_rt` 7 days, rotating).
+  - Any non-GET request authenticated by cookie must send `X-CSRF: 1`.
+  - A password or email change ends every other session.
+- **Prices:** always computed on the server; the API ignores prices sent by a client.
+- **Ownership:** every customer-owned record (orders, invoices, addresses, alerts) is loaded with the owner in the query; another user's id gets 404.
+- **Uploads:** checked for type and size, and written only to dedicated Cloudinary folders.

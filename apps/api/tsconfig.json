@@ -1,0 +1,15 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    // The API runs .ts files directly on Node 22.18+ (built-in type stripping),
+    // so only syntax that can be erased is allowed: no enums, namespaces or
+    // constructor parameter properties. Relative imports keep their .ts extension.
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "erasableSyntaxOnly": true,
+    "allowImportingTsExtensions": true,
+    "rewriteRelativeImportExtensions": true,
+    "types": ["node"]
+  },
+  "include": ["src", "scripts", "prisma", "tests"]
+}
