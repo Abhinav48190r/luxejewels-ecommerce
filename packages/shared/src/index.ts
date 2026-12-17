@@ -7,3 +7,5 @@ export * from "./money.ts";
 export * from "./tax.ts";
 export * from "./permissions.ts";
 export * from "./catalogue.ts";
+export * from "./api.ts";
+export * from "./images.ts";

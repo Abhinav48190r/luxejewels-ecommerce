@@ -1,7 +1,6 @@
-import { Suspense } from 'react';
+import { Suspense, type ReactNode } from 'react';
 import lazyWithReload from '../utils/lazyWithReload';
 import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
-import { ArrowRight } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import RequireAccess from '../components/admin/RequireAccess';
 import AdminHome from '../components/admin/AdminHome';
@@ -10,6 +9,7 @@ import MainLayout from '../layouts/MainLayout';
 import AuthLayout from '../layouts/AuthLayout';
 import AdminLayout from '../layouts/AdminLayout';
 import Loader from '../components/common/Loader';
+import NotFoundPage from '../pages/NotFoundPage';
 
 // ============================================
 // LAZY LOAD — PUBLIC
@@ -105,43 +105,10 @@ const PageLoader = () => (
   </div>
 );
 
-const NotFound = () => (
-  <div className="min-h-[70vh] flex flex-col items-center justify-center px-4 text-center relative">
-    <div
-      className="glow-orb w-[500px] h-[500px] bg-gold-500/10 top-1/4 left-1/2 -translate-x-1/2"
-      aria-hidden="true"
-    />
-    <div className="relative">
-      <p className="eyebrow mb-4">Error 404</p>
-      <h1 className="font-serif text-7xl md:text-8xl lg:text-9xl font-bold text-gradient-gold leading-none mb-6">
-        404
-      </h1>
-      <h2 className="font-serif text-2xl md:text-3xl text-obsidian-50 mb-4">
-        Page not found
-      </h2>
-      <p className="text-obsidian-400 mb-10 max-w-md mx-auto leading-relaxed">
-        The page you're looking for has wandered off. Let's get you back on track.
-      </p>
-      <div className="flex flex-col sm:flex-row gap-4 justify-center">
-        <a href="/" className="btn-liquid-gold group">
-          Return Home
-          <ArrowRight
-            size={16}
-            className="group-hover:translate-x-1 transition-transform"
-          />
-        </a>
-        <a href="/products" className="btn-glass">
-          Browse Jewellery
-        </a>
-      </div>
-    </div>
-  </div>
-);
-
 // only internal paths, never another site
-export const safeReturn = (p) => (typeof p === 'string' && p.startsWith('/') && !p.startsWith('//') && !p.startsWith('/login') && !p.startsWith('/register') ? p : '/');
+export const safeReturn = (p: unknown): string => (typeof p === 'string' && p.startsWith('/') && !p.startsWith('//') && !p.startsWith('/login') && !p.startsWith('/register') ? p : '/');
 
-const ProtectedRoute = ({ children, adminOnly = false }) => {
+const ProtectedRoute = ({ children, adminOnly = false }: { children: ReactNode; adminOnly?: boolean }) => {
   const { user, loading } = useAuth();
   const location = useLocation();
 
@@ -159,7 +126,7 @@ const ProtectedRoute = ({ children, adminOnly = false }) => {
   return children;
 };
 
-const PublicRoute = ({ children }) => {
+const PublicRoute = ({ children }: { children: ReactNode }) => {
   const { user, loading } = useAuth();
   const location = useLocation();
 
@@ -171,7 +138,8 @@ const PublicRoute = ({ children }) => {
     );
   }
 
-  if (user) return <Navigate to={safeReturn(location.state?.from)} replace />;
+  const from = (location.state as { from?: unknown } | null)?.from;
+  if (user) return <Navigate to={safeReturn(from)} replace />;
 
   return children;
 };
@@ -191,8 +159,6 @@ const AppRoutes = () => {
 
           <Route path="kits" element={<KitsPage />} />
           <Route path="kits/:slug" element={<KitDetailPage />} />
-          
-          {/* 🆕 CUSTOM BUILDER ROUTE */}
 
           <Route path="cart" element={<CartPage />} />
 
@@ -260,7 +226,7 @@ const AppRoutes = () => {
             }
           />
 
-          <Route path="*" element={<NotFound />} />
+          <Route path="*" element={<NotFoundPage />} />
         </Route>
 
         {/* AUTH */}
@@ -366,6 +332,7 @@ const AppRoutes = () => {
           <Route path="emails" element={<RequireAccess module="customers"><AdminEmails /></RequireAccess>} />
           <Route path="abandoned" element={<RequireAccess module="customers"><AdminAbandoned /></RequireAccess>} />
           <Route path="settings" element={<RequireAccess module="settings"><AdminSettings /></RequireAccess>} />
+          <Route path="*" element={<NotFoundPage admin />} />
         </Route>
       </Routes>
     </Suspense>

@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import api from '../../services/api';
+import api from '../../lib/api';
 import Loader from '../../components/common/Loader';
 import Modal from '../../components/common/Modal';
 import { formatDateTime } from '../../utils/format';

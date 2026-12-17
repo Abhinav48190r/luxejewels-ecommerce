@@ -111,6 +111,8 @@ Every staff member (user with role `ADMIN`) has one **staff role**. A role grant
    - run `npm run typecheck`, `npm run lint`, `npm test` and the API suites;
    - commit.
 4. **Shared rules go in `packages/shared`.** Anything both apps need (validation, constants, pure calculations) lives there instead of being copied. For example, address rules are in `@luxe/shared/address`, the pricing engine in `@luxe/shared/pricing/engine`, paise-safe money helpers in `@luxe/shared/money`, the CGST/SGST/IGST split in `@luxe/shared/tax` and the gallery alt text rule in `@luxe/shared/images`.
+5. **Web requests go through `apps/web/src/lib/api.ts`.** It sends the CSRF header and refreshes the session once on a 401. In TypeScript code, use the typed helpers (`apiGet<T>`, `apiPost<T>`…) with the response envelope from `@luxe/shared/api`, and `errorMessage(e)` for the text to show when a request fails.
+6. **Pages render inside an error boundary** (`components/common/ErrorBoundary.tsx`) in both layouts, so a crash in one page keeps the header and a way back. Unknown addresses show `pages/NotFoundPage.tsx` (marked `noindex`).
 
 ## Security conventions (already in place; keep them)
 

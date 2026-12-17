@@ -5,7 +5,7 @@ import { Save, ArrowLeft, ArrowRight, Eye } from 'lucide-react';
 import Loader from '../../../components/common/Loader';
 import { useUnsavedGuard } from '../../../hooks/useUnsavedGuard';
 import ErrorState from '../../../components/common/ErrorState';
-import api from '../../../services/api';
+import api from '../../../lib/api';
 import { adminService } from '../../../services/adminService';
 import pricingEngineService, { inr } from '../../../services/pricingEngineService';
 import { setIn, Note, Tag } from '../../../components/admin/pricing/ui';

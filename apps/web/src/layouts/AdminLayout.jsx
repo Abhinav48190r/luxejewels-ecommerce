@@ -10,6 +10,7 @@ import { MASTER_ORDER, MASTER_CONFIGS, PRICING_MASTERS } from '../config/masterC
 import { useSeo } from '../hooks/useSeo';
 import { useAccess } from '../hooks/useAccess';
 import { NAV_SECTIONS } from '../config/adminNav';
+import ErrorBoundary from '../components/common/ErrorBoundary';
 
 
 // Icon map for master sub-items
@@ -287,7 +288,9 @@ const AdminLayout = () => {
 
       <div className="lg:ml-64 pt-14 lg:pt-0 relative z-10 print:ml-0 print:pt-0">
         <main className="min-h-screen">
-          <Outlet />
+          <ErrorBoundary resetKey={location.pathname} homeHref="/admin">
+            <Outlet />
+          </ErrorBoundary>
         </main>
       </div>
     </div>

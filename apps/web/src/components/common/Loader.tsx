@@ -1,4 +1,10 @@
-const Loader = ({ size = 'md', text, fullScreen = false }) => {
+interface LoaderProps {
+  size?: 'sm' | 'md' | 'lg';
+  text?: string;
+  fullScreen?: boolean;
+}
+
+const Loader = ({ size = 'md', text, fullScreen = false }: LoaderProps) => {
   const sizes = {
     sm: 'w-6 h-6 border-2',
     md: 'w-10 h-10 border-2',

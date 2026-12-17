@@ -1,4 +1,4 @@
-import api from "./api";
+import api from "../lib/api";
 
 // Public store settings (contact details, shipping, payment options).
 // Fetched once per page load and shared; falls back to sensible defaults.
