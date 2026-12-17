@@ -1,5 +1,4 @@
 import { Router } from "express";
-import bcrypt from "bcryptjs";
 import productController from "../controllers/productController.js";
 import kitController from "../controllers/kitController.js";
 import activityService from "../services/activityService.js";
@@ -17,6 +16,7 @@ import { lowStockIds, exportRows, importCsv, EXPORT_COLUMNS } from "../services/
 import { saveSpecProduct } from "../pricing/productSpecService.js";
 import { getEngine } from "../pricing/masterStore.js";
 import { splitGst } from "@luxe/shared/tax";
+import staffRoutes from "./staffRoutes.ts";
 
 import {
   invalidateProductsAfter,
@@ -893,16 +893,9 @@ router.put("/customers/:id/status", async (req, res, next) => {
       return res
         .status(404)
         .json({ success: false, message: "User not found" });
-    if (user.role === "ADMIN" && !isActive) {
-      const activeAdmins = await prisma.user.count({
-        where: { role: "ADMIN", isActive: true },
-      });
-      if (activeAdmins <= 1) {
-        return res.status(400).json({
-          success: false,
-          message: "Cannot deactivate the last active administrator",
-        });
-      }
+    // staff accounts are managed on the Staff page (owner only), never from here
+    if (user.role !== "CUSTOMER") {
+      return res.status(400).json({ success: false, message: "This is a staff account; manage it from Staff" });
     }
     const updated = await prisma.user.update({
       where: { id: req.params.id },
@@ -915,139 +908,8 @@ router.put("/customers/:id/status", async (req, res, next) => {
   }
 });
 
-// ============================================
-// STAFF
-// ============================================
-router.get("/staff", async (req, res, next) => {
-  try {
-    const staff = await prisma.user.findMany({
-      where: { role: "ADMIN" },
-      select: {
-        id: true,
-        name: true,
-        email: true,
-        phone: true,
-        isActive: true,
-        createdAt: true,
-      },
-      orderBy: { createdAt: "asc" },
-    });
-    res.json({ success: true, message: "Staff retrieved", data: staff });
-  } catch (error) {
-    next(error);
-  }
-});
-
-router.post("/staff", async (req, res, next) => {
-  try {
-    const { name, email, phone, password } = req.body;
-    const existing = await prisma.user.findUnique({ where: { email } });
-    if (existing)
-      return res.status(409).json({
-        success: false,
-        message: "A user with this email already exists",
-      });
-    const hashed = await bcrypt.hash(password, 10);
-    const staff = await prisma.user.create({
-      data: {
-        name,
-        email: email.toLowerCase(),
-        phone: phone || null,
-        password: hashed,
-        role: "ADMIN",
-        isActive: true,
-      },
-      select: {
-        id: true,
-        name: true,
-        email: true,
-        phone: true,
-        isActive: true,
-        createdAt: true,
-      },
-    });
-    res.status(201).json({
-      success: true,
-      message: "Staff member created",
-      data: staff,
-    });
-  } catch (error) {
-    next(error);
-  }
-});
-
-router.put("/staff/:id", async (req, res, next) => {
-  try {
-    const { name, phone, isActive } = req.body;
-    const target = await prisma.user.findUnique({ where: { id: req.params.id } });
-    if (!target || target.role !== "ADMIN") {
-      return res.status(404).json({ success: false, message: "Staff member not found" });
-    }
-    if (isActive === false) {
-      if (target.id === req.user.id) {
-        return res.status(400).json({ success: false, message: "You can't deactivate your own account" });
-      }
-      const activeAdmins = await prisma.user.count({ where: { role: "ADMIN", isActive: true } });
-      if (target.isActive && activeAdmins <= 1) {
-        return res.status(400).json({ success: false, message: "At least one administrator must stay active" });
-      }
-    }
-    const data = {};
-    if (name !== undefined) data.name = String(name).trim().slice(0, 100);
-    if (phone !== undefined) data.phone = phone ? String(phone).trim().slice(0, 20) : null;
-    if (isActive !== undefined) data.isActive = !!isActive;
-    const staff = await prisma.user.update({
-      where: { id: req.params.id },
-      data,
-      select: {
-        id: true,
-        name: true,
-        email: true,
-        phone: true,
-        isActive: true,
-        createdAt: true,
-      },
-    });
-    res.json({ success: true, message: "Staff updated", data: staff });
-  } catch (error) {
-    next(error);
-  }
-});
-
-router.delete("/staff/:id", async (req, res, next) => {
-  try {
-    const user = await prisma.user.findUnique({ where: { id: req.params.id } });
-    if (!user)
-      return res
-        .status(404)
-        .json({ success: false, message: "User not found" });
-    if (user.role !== "ADMIN") {
-      return res.status(400).json({ success: false, message: "This user is not a staff member" });
-    }
-    if (user.id === req.user.id) {
-      return res.status(400).json({ success: false, message: "You can't remove your own account" });
-    }
-    if (user.email === "admin@luxejewels.com") {
-      return res.status(400).json({
-        success: false,
-        message: "Cannot delete the primary administrator",
-      });
-    }
-    const adminCount = await prisma.user.count({
-      where: { role: "ADMIN", isActive: true },
-    });
-    if (adminCount <= 1) {
-      return res.status(400).json({
-        success: false,
-        message: "Cannot delete the last administrator",
-      });
-    }
-    await prisma.user.delete({ where: { id: req.params.id } });
-    res.json({ success: true, message: "Staff member deleted" });
-  } catch (error) {
-    next(error);
-  }
-});
+// STAFF and ROLES live in staffRoutes.ts (owner only)
+router.use(staffRoutes);
 
 // ============================================
 // ACTIVITY LOG (placeholder)

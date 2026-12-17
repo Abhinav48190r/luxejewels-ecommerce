@@ -1,6 +1,7 @@
 import paymentService from "../services/paymentService.js";
 import prisma from "../config/database.js";
 import { sendSuccess, sendError } from "../utils/response.js";
+import { can } from "@luxe/shared/permissions";
 
 class PaymentController {
   async createPayment(req, res, next) {
@@ -106,7 +107,7 @@ class PaymentController {
         return sendError(res, "Payment not found", [], 404);
       }
 
-      if (payment.order.userId !== req.user.id && req.user.role !== "ADMIN") {
+      if (payment.order.userId !== req.user.id && !(req.user.role === "ADMIN" && can(req.user.access, "orders", "read"))) {
         return sendError(res, "Unauthorized", [], 403);
       }
 

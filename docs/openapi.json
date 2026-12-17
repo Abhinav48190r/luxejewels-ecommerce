@@ -4088,6 +4088,140 @@
         }
       }
     },
+    "/api/admin/roles": {
+      "get": {
+        "tags": [
+          "admin/roles"
+        ],
+        "summary": "GET /api/admin/roles",
+        "description": "Admin or staff with access to this module.",
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Not signed in"
+          },
+          "403": {
+            "description": "No access to this module"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "admin/roles"
+        ],
+        "summary": "POST /api/admin/roles",
+        "description": "Admin or staff with access to this module.",
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Not signed in"
+          },
+          "403": {
+            "description": "No access to this module"
+          }
+        }
+      }
+    },
+    "/api/admin/roles/{id}": {
+      "delete": {
+        "tags": [
+          "admin/roles"
+        ],
+        "summary": "DELETE /api/admin/roles/:id",
+        "description": "Admin or staff with access to this module.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Not signed in"
+          },
+          "403": {
+            "description": "No access to this module"
+          },
+          "404": {
+            "description": "Not found"
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "admin/roles"
+        ],
+        "summary": "PUT /api/admin/roles/:id",
+        "description": "Admin or staff with access to this module.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Not signed in"
+          },
+          "403": {
+            "description": "No access to this module"
+          },
+          "404": {
+            "description": "Not found"
+          }
+        }
+      }
+    },
     "/api/admin/settings": {
       "get": {
         "tags": [

@@ -5,3 +5,4 @@ export * from "./address.ts";
 export * from "./features.ts";
 export * from "./money.ts";
 export * from "./tax.ts";
+export * from "./permissions.ts";

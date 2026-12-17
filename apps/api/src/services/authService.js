@@ -5,6 +5,13 @@ import crypto from "crypto";
 import { sendMail, layout, escapeHtml } from "../utils/mailer.js";
 import settingsService from "./settingsService.js";
 import env from "../config/env.ts";
+import { STAFF_ROLE_SELECT, toStaffAccess } from "./staffAccess.ts";
+
+// Staff responses carry the role permissions the admin UI uses to show or hide modules.
+function withAccess(user) {
+  const { staffRole, staffRoleId: _r, ...rest } = user;
+  return user.role === "ADMIN" ? { ...rest, access: toStaffAccess(staffRole) } : rest;
+}
 
 const MAX_FAILED_ATTEMPTS = 5;
 const LOCK_DURATION_MINUTES = 15;
@@ -70,6 +77,7 @@ class AuthService {
   async login(email, password, requiredRole = "CUSTOMER") {
     const user = await prisma.user.findUnique({
       where: { email: email.toLowerCase().trim() },
+      include: { staffRole: STAFF_ROLE_SELECT },
     });
 
     if (!user) throw new Error("Invalid email or password");
@@ -129,7 +137,7 @@ class AuthService {
       ...userWithoutSensitive
     } = user;
 
-    return { user: userWithoutSensitive, token, refreshToken };
+    return { user: withAccess(userWithoutSensitive), token, refreshToken };
   }
 
   // ============================================
@@ -147,6 +155,7 @@ class AuthService {
         isActive: true,
         createdAt: true,
         updatedAt: true,
+        staffRole: STAFF_ROLE_SELECT,
         _count: {
           select: {
             orders: true,
@@ -159,7 +168,7 @@ class AuthService {
     });
 
     if (!user) throw new Error("User not found");
-    return user;
+    return withAccess(user);
   }
 
   // ============================================

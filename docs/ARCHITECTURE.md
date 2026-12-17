@@ -69,6 +69,17 @@ Optional modules ship switched off and are turned on in **Admin → Settings →
 - **Guarding routes.** Wrap a module's routes with `requireFeature("<key>")`, which answers 404 while the module is off.
 - **Storefront.** It reads the flags from `GET /api/settings`.
 
+## Staff roles and permissions (RBAC)
+
+Every staff member (user with role `ADMIN`) has one **staff role**. A role grants `read` or `write` per module; write includes read.
+
+- **Modules and built-in roles.** Both are defined in `@luxe/shared/permissions`. Migration `0002_staff_roles` creates the six built-in roles from PRD section 4 and makes everyone who was an admin an Owner.
+- **The owner role.** It has every permission and cannot be edited. Only owners manage staff and roles, so nobody can grant themselves more access. At least one active owner must remain.
+- **Enforcement.** `requireAdmin` looks the request up in `src/config/adminAccess.ts`, which maps a path prefix to a module. GET needs read; other methods need write. A staff route with no rule is open to owners only.
+- **Checks.** `tests/adminAccess.test.js` fails if any staff route in `docs/openapi.json` has no rule, and `tests/api/api/rbac.mjs` checks the permission matrix end to end.
+- **Admin UI.** Login, `/auth/me` and session refresh return `user.access` (`isOwner`, `roleName`, `permissions`), which the UI uses to show only the allowed modules. The API still checks every request.
+- **Adding a route.** Add a rule to `adminAccess.ts` in the same change. Changes to a role apply on the staff member's next request.
+
 ## API documentation
 
 - **Source.** `src/docs/openapi.ts` builds an OpenAPI 3.1 document from the routes Express actually mounts, including each operation's access level.

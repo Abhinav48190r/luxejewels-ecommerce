@@ -9,6 +9,7 @@ import crypto from "crypto";
 import jwt from "jsonwebtoken";
 import prisma from "../config/database.js";
 import env from "../config/env.ts";
+import { STAFF_ROLE_SELECT, toStaffAccess } from "../services/staffAccess.ts";
 
 export const ACCESS_COOKIE = "lj_at";
 export const REFRESH_COOKIE = "lj_rt";
@@ -83,7 +84,7 @@ export async function rotateSession(req, res) {
     throw unauthorized("Your session was ended for safety. Please sign in again.");
   }
   if (s.expiresAt < new Date()) { clearCookies(res); throw unauthorized(); }
-  const user = await prisma.user.findUnique({ where: { id: s.userId }, select: { id: true, name: true, email: true, role: true, isActive: true, passwordChangedAt: true } });
+  const user = await prisma.user.findUnique({ where: { id: s.userId }, select: { id: true, name: true, email: true, role: true, isActive: true, passwordChangedAt: true, staffRole: STAFF_ROLE_SELECT } });
   if (!user || !user.isActive) { clearCookies(res); throw unauthorized(); }
   if (issuedBefore(payload, user.passwordChangedAt)) { clearCookies(res); throw unauthorized(); }
 
@@ -94,7 +95,8 @@ export async function rotateSession(req, res) {
   ]);
   const refresh = jwt.sign({ userId: user.id, sid: id, type: "refresh", iatMs: Date.now() }, env.jwt.secret, { expiresIn: REFRESH_TTL_S });
   setCookies(res, signAccess(user), refresh);
-  const { passwordChangedAt: _p, isActive: _a, ...safe } = user;
+  const { passwordChangedAt: _p, isActive: _a, staffRole, ...safe } = user;
+  if (user.role === "ADMIN") safe.access = toStaffAccess(staffRole);
   return safe;
 }
 
