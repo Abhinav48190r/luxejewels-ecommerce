@@ -1,7 +1,7 @@
 import prisma from "../config/database.js";
 import { sendSuccess, sendError } from "../utils/response.js";
 import { loadMaster, saveMaster, proposeRate, approvePending, rejectPending, rateHistory, getEngine } from "../pricing/masterStore.js";
-import { createEngine, publicQuote } from "../pricing/engine.js";
+import { createEngine, publicQuote } from "@luxe/shared/pricing/engine";
 
 const REQUIRED_KEYS = ["settings", "rates", "metals", "stones", "making", "sizes", "cats", "lists", "tax"];
 

@@ -7,7 +7,7 @@ import { generateUniqueSlug } from "../utils/slug.js";
 import { deleteFromCloudinary } from "../middleware/upload.js";
 import cache from "../utils/cache.js";
 import { getEngine } from "./masterStore.js";
-import { num } from "./engine.js";
+import { num } from "@luxe/shared/pricing/engine";
 
 export const KIT_TYPES = ["HATH_PHOOL", "COUPLE_BANDS", "RING_BRACELET_SET", "NECKLACE_EARRING_SET", "NECKLACE_SET", "BRIDAL_SET", "BANGLE_SET", "ANKLET_SET", "CUSTOM_BUNDLE"];
 

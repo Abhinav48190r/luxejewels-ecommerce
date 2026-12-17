@@ -16,6 +16,7 @@ import { buildXlsx, buildCsv } from "../utils/xlsx.js";
 import { lowStockIds, exportRows, importCsv, EXPORT_COLUMNS } from "../services/stockService.js";
 import { saveSpecProduct } from "../pricing/productSpecService.js";
 import { getEngine } from "../pricing/masterStore.js";
+import { splitGst } from "@luxe/shared/tax";
 
 import {
   invalidateProductsAfter,
@@ -1083,12 +1084,11 @@ router.get("/reports/sales", async (req, res, next) => {
       settingsService.get(),
     ]);
     const n = (v) => Math.round((Number(v) || 0) * 100) / 100;
-    const homeState = String(store.state || "").trim().toLowerCase();
     const rows = orders.map((o) => {
       let ship = {};
       try { ship = typeof o.shippingAddress === "string" ? JSON.parse(o.shippingAddress) : o.shippingAddress || {}; } catch { /* keep empty */ }
-      const intra = String(ship.state || "").trim().toLowerCase() === homeState;
       const tax = n(o.tax);
+      const gst = splitGst(tax, ship.state, store.state);
       return {
         order: o.orderNumber,
         date: localDay(o.createdAt),
@@ -1106,9 +1106,9 @@ router.get("/reports/sales", async (req, res, next) => {
         // older orders did not store it: total minus GST and shipping
         taxable: n(o.taxableValue) || n(n(o.total) - tax - n(o.shippingFee)),
         discount: n(o.discount),
-        cgst: intra ? n(tax / 2) : 0,
-        sgst: intra ? n(tax / 2) : 0,
-        igst: intra ? 0 : tax,
+        cgst: gst.cgst,
+        sgst: gst.sgst,
+        igst: gst.igst,
         shipping: n(o.shippingFee),
         total: n(o.total),
       };

@@ -3,8 +3,8 @@
 // Keeps an in-memory copy + a ready engine; reloads when the version changes.
 // ============================================================
 import prisma from "../config/database.js";
-import { defaultMaster } from "./defaults.js";
-import { createEngine, num } from "./engine.js";
+import { defaultMaster } from "@luxe/shared/pricing/defaults";
+import { createEngine, num } from "@luxe/shared/pricing/engine";
 import { invalidateProductCache } from "../utils/cache.js";
 import cache from "../utils/cache.js";
 

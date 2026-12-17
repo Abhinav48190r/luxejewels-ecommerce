@@ -10,7 +10,7 @@ import prisma from "../src/config/database.js";
 import { getEngine } from "../src/pricing/masterStore.js";
 import { saveSpecProduct } from "../src/pricing/productSpecService.js";
 import { saveSpecSet } from "../src/pricing/setSpecService.js";
-import { newComponent } from "../src/pricing/engine.js";
+import { newComponent } from "@luxe/shared/pricing/engine";
 
 const RESET = process.argv.includes("--reset");
 // --only "Name A,Name B" → create just these (e.g. to retry)

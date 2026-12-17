@@ -5,7 +5,7 @@
 import crypto from "crypto";
 import prisma from "../config/database.js";
 import { getEngine, loadMaster } from "../pricing/masterStore.js";
-import { publicQuote } from "../pricing/engine.js";
+import { publicQuote } from "@luxe/shared/pricing/engine";
 import { sendMail, layout, escapeHtml } from "../utils/mailer.js";
 import settingsService from "./settingsService.js";
 import env from "../config/env.ts";

@@ -9,7 +9,7 @@ import { generateUniqueSlug } from "../utils/slug.js";
 import { deleteFromCloudinary } from "../middleware/upload.js";
 import { invalidateProductCache } from "../utils/cache.js";
 import { getEngine } from "./masterStore.js";
-import { num } from "./engine.js";
+import { num } from "@luxe/shared/pricing/engine";
 
 const MTO_STOCK = 9999; // made-to-order: never blocks checkout
 

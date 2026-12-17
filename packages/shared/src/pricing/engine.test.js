@@ -1,8 +1,8 @@
-// Run: node --test tests/
+// Run: npm test -w @luxe/shared
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { defaultMaster } from "../src/pricing/defaults.js";
-import { createEngine, newProductSpec, newComponent, newSetSpec } from "../src/pricing/engine.js";
+import { defaultMaster } from "./defaults.js";
+import { createEngine, newProductSpec, newComponent, newSetSpec } from "./engine.js";
 
 const M = defaultMaster();
 M.metals[0].rate = 100000; // gold 24K ₹1,00,000 per 10 g → ₹10,000/g for 99.9%

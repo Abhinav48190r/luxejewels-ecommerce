@@ -3,7 +3,7 @@ import { getPagination, getPaginationMeta } from "../utils/pagination.js";
 import { cache, cacheKeys } from "../utils/cache.js";
 import { deleteFromCloudinary } from "../middleware/upload.js";
 import { getEngine } from "../pricing/masterStore.js";
-import { publicQuote } from "../pricing/engine.js";
+import { publicQuote } from "@luxe/shared/pricing/engine";
 
 const round2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
 const num = (v, fallback = 0) => {
