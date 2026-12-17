@@ -95,3 +95,7 @@ tests/api/results.json
 
 # Prisma migrations are source code, not dumps
 !apps/api/prisma/migrations/**/migration.sql
+
+# Commercial documents stay local (client proposals, pricing)
+docs/SOW.md
+docs/private/
