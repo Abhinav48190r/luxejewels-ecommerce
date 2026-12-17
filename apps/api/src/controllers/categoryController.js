@@ -1,4 +1,4 @@
-import categoryService from "../services/categoryService.js";
+import categoryService from "../services/categoryService.ts";
 import { sendSuccess } from "../utils/response.js";
 
 class CategoryController {

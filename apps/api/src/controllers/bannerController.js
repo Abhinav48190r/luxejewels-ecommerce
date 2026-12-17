@@ -1,5 +1,5 @@
-import bannerService from "../services/bannerService.js";
-import { sendSuccess, sendError } from "../utils/response.js";
+import bannerService from "../services/bannerService.ts";
+import { sendSuccess } from "../utils/response.js";
 
 class BannerController {
   // ============================================
@@ -44,35 +44,8 @@ class BannerController {
   // ============================================
   async createBanner(req, res, next) {
     try {
-      const {
-        title,
-        subtitle,
-        description,
-        image,
-        publicId,
-        link,
-        buttonText,
-        position,
-        sortOrder,
-        isActive,
-      } = req.body;
-
-      if (!image) {
-        return sendError(res, "Banner image is required", [], 400);
-      }
-
-      const banner = await bannerService.createBanner({
-        title: title || null,
-        subtitle: subtitle || null,
-        description: description || null,
-        image,
-        publicId: publicId || null,
-        link: link || null,
-        buttonText: buttonText || null,
-        position: position || "HERO",
-        sortOrder: parseInt(sortOrder) || 0,
-        isActive: isActive !== false,
-      });
+      // fields, defaults and the image check are in bannerBodySchema (@luxe/shared/catalogue)
+      const banner = await bannerService.createBanner(req.body);
 
       sendSuccess(res, "Banner created", banner, null, 201);
     } catch (error) {

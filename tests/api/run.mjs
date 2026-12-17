@@ -24,6 +24,7 @@ const has = {
 // order matters a little: sessions changes the demo password and restores it
 const SUITES = [
   { name: "catalogue", file: "catalogue.mjs" },
+  { name: "catalogue-admin", file: "catalogue-admin.mjs" },
   { name: "e2e", file: "e2e.mjs", needs: ["razorpay"] },
   { name: "cart-checkout", file: "cart-checkout.mjs", needs: ["razorpay"] },
   { name: "quick-checkout", file: "quick-checkout.mjs" },

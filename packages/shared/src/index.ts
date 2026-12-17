@@ -6,3 +6,4 @@ export * from "./features.ts";
 export * from "./money.ts";
 export * from "./tax.ts";
 export * from "./permissions.ts";
+export * from "./catalogue.ts";

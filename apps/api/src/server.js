@@ -5,8 +5,8 @@ import prisma from "./config/database.js";
 import { getEngine } from "./pricing/masterStore.js";
 import productService from "./services/productService.js";
 import kitService from "./services/kitService.js";
-import categoryService from "./services/categoryService.js";
-import collectionService from "./services/collectionService.js";
+import categoryService from "./services/categoryService.ts";
+import collectionService from "./services/collectionService.ts";
 
 const PORT = env.port;
 
