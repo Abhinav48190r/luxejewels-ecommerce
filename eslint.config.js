@@ -7,6 +7,44 @@ import reactRefresh from "eslint-plugin-react-refresh";
 import unusedImports from "eslint-plugin-unused-imports";
 import { defineConfig, globalIgnores } from "eslint/config";
 
+const PRISMA_RULE = {
+  paths: [{ name: "@prisma/client", message: "Use a repository in src/repositories instead of Prisma directly." }],
+  patterns: [{ group: ["**/config/database*", "**/config/prisma*"], message: "Use a repository in src/repositories instead of Prisma directly." }],
+};
+// Files that still import Prisma directly (shrinks as M1 moves queries into repositories).
+const LEGACY_PRISMA = [
+  "apps/api/src/controllers/masterController.js",
+  "apps/api/src/controllers/paymentController.js",
+  "apps/api/src/controllers/pricingEngineController.js",
+  "apps/api/src/controllers/productController.js",
+  "apps/api/src/controllers/tawkWebhookController.js",
+  "apps/api/src/middleware/authMiddleware.js",
+  "apps/api/src/pricing/masterStore.js",
+  "apps/api/src/pricing/productSpecService.js",
+  "apps/api/src/pricing/reprice.js",
+  "apps/api/src/pricing/setSpecService.js",
+  "apps/api/src/routes/adminChatRoutes.js",
+  "apps/api/src/routes/masterRoutes.js",
+  "apps/api/src/server.js",
+  "apps/api/src/services/activityService.js",
+  "apps/api/src/services/aiToolService.js",
+  "apps/api/src/services/authService.js",
+  "apps/api/src/services/bagReminderService.js",
+  "apps/api/src/services/cartService.js",
+  "apps/api/src/services/couponService.js",
+  "apps/api/src/services/kitService.js",
+  "apps/api/src/services/orderService.js",
+  "apps/api/src/services/paymentService.js",
+  "apps/api/src/services/priceAlertService.js",
+  "apps/api/src/services/productService.js",
+  "apps/api/src/services/reviewService.js",
+  "apps/api/src/services/settingsService.js",
+  "apps/api/src/services/stockService.js",
+  "apps/api/src/services/wishlistService.js",
+  "apps/api/src/utils/mailer.js",
+  "apps/api/src/utils/session.js",
+];
+
 export default defineConfig([
   globalIgnores(["**/dist/**", "**/node_modules/**", "**/coverage/**", "apps/web/public/sw.js"]),
 
@@ -54,16 +92,20 @@ export default defineConfig([
     languageOptions: { globals: globals.node },
   },
 
-  // Layering rule (FR-P03): only repositories talk to Prisma.
-  // Warning while the API is being split into layers; becomes an error at the end of M1.
+  // Layering rule (FR-P03): only repositories talk to Prisma. An error for new code.
+  // LEGACY_PRISMA lists files written before the split; remove a file from it when its
+  // queries move to src/repositories. The list must only shrink.
   {
     files: ["apps/api/src/**/*.{js,ts}"],
-    ignores: ["apps/api/src/repositories/**", "apps/api/src/config/**"],
+    ignores: ["apps/api/src/repositories/**", "apps/api/src/config/**", ...LEGACY_PRISMA],
     rules: {
-      "no-restricted-imports": ["warn", {
-        paths: [{ name: "@prisma/client", message: "Use a repository in src/repositories instead of Prisma directly." }],
-        patterns: [{ group: ["**/config/database*", "**/config/prisma*"], message: "Use a repository in src/repositories instead of Prisma directly." }],
-      }],
+      "no-restricted-imports": ["error", PRISMA_RULE],
+    },
+  },
+  {
+    files: LEGACY_PRISMA,
+    rules: {
+      "no-restricted-imports": ["warn", PRISMA_RULE],
     },
   },
 ]);
