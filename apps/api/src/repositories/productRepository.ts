@@ -292,7 +292,28 @@ async function listWhere(q: ProductListQuery): Promise<{ where: Prisma.ProductWh
 
 type VariantFacet = "metalType" | "metalPurity" | "metalColor";
 
+export type StockState = "ready" | "made-to-order" | "out";
+
 export const productRepository = {
+  /**
+   * For listing cards: "ready" when a live variant has real stock, "made-to-order" when one is
+   * made on demand (stock set to MADE_TO_ORDER_STOCK), otherwise "out".
+   */
+  stockStates: async (ids: string[]): Promise<Record<string, StockState>> => {
+    if (!ids.length) return {};
+    const rows = await prisma.productVariant.findMany({
+      where: { productId: { in: ids }, isActive: true },
+      select: { productId: true, inventory: { select: { stockQuantity: true } } },
+    });
+    const out: Record<string, StockState> = Object.fromEntries(ids.map((id) => [id, "out" as StockState]));
+    for (const r of rows) {
+      const n = r.inventory?.stockQuantity ?? 0;
+      if (n > 0 && n < MADE_TO_ORDER_STOCK) out[r.productId] = "ready";
+      else if (n >= MADE_TO_ORDER_STOCK && out[r.productId] !== "ready") out[r.productId] = "made-to-order";
+    }
+    return out;
+  },
+
   findSpec: (id: string) => prisma.product.findUnique({ where: { id }, select: { id: true, pricingSpec: true } }),
   updateFlags: (id: string, data: ProductFlags) => prisma.product.update({ where: { id }, data }),
 

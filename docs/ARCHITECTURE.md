@@ -50,6 +50,7 @@ ESLint fails the build when a file outside `src/repositories` (and `src/config`)
 - `GET /api/products` takes the filters (`category`, `metalType`, `stone`, `occasion`, `readyToShip`, `minPrice`, `maxPrice`…), a `sort`, and either `page` or `cursor`. `meta.nextCursor` is the id to pass for the next page; it is `null` on the last page. Every sort ends with the product id, so cursor pages never skip or repeat a product.
 - `GET /api/products/facets` returns each filter value with the number of live products that match it. The counts use the same conditions as the listing, so a facet count always equals the listing total for that filter.
 - Search (`productRepository.searchIds`) uses PostgreSQL full-text search plus trigram similarity (`pg_trgm`, migration `0005_search_trigram`). Every word of the query must match, either as a full-text word or as a close spelling of a word in the product name or category; a full SKU also matches. With no sort chosen, results are ranked by relevance. Known limit: two swapped letters ("neckalce") are not caught.
+- Every listing card carries `stock`: `ready` (some active variant has real stock), `made-to-order` (only the made-to-order marker, `MADE_TO_ORDER_STOCK`) or `out`. It uses the same rule as the `readyToShip` filter, so the "Ready to ship" badge, the filter and its facet count always agree.
 - A product's "from" price is cached in `Product.basePrice`. `pricing/reprice.js` recomputes it for every product after any rate or master-table change.
 
 ## Storefront shell
@@ -57,6 +58,8 @@ ESLint fails the build when a file outside `src/repositories` (and `src/config`)
 - The header's mega menu, mobile drawer and the gold-rate chip read `apps/web/src/lib/storefront.ts`. It asks `/products/facets`, `/collections` and `/pricing/today` once per page load and shares the answer, and it leaves out categories, occasions and collections with no live products.
 - Search keeps the last 6 searches in this browser only (`luxe-recent-searches`).
 - Newsletter sign-ups (`/api/newsletter`) are stored in `NewsletterSubscriber`. Signing up always gets the same answer, so the form can't reveal who subscribes. Unsubscribing keeps the row with `unsubscribedAt`, as a record of when consent was withdrawn. Staff with the Customers module see the list and export it as CSV (cells that a spreadsheet would run as a formula are prefixed with `'`).
+- `components/common/Modal.tsx` renders into `document.body` through a portal. A modal opened from inside a product card must not sit inside the card, or the card's full-size link catches the clicks meant for the dialog.
+- The certificate download link on a product page is shown only for `http`/`https` URLs.
 - The grievance officer is a settings section (`grievance`), shown in the footer and on `/grievance` as the Consumer Protection (E-Commerce) Rules 2020 require.
 
 ## Errors

@@ -1,7 +1,7 @@
 import { useState, useEffect, useMemo } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { productService } from '../../services/productService';
-import ProductCard from '../../components/product/ProductCard';
+import ProductCard, { type CardProduct } from '../../components/product/ProductCard';
 import EmptyState from '../../components/common/EmptyState';
 import Breadcrumb from '../../components/common/Breadcrumb';
 import { inr } from '../../utils/format';
@@ -11,7 +11,13 @@ import { useSeo } from '../../hooks/useSeo';
 const PAGE_SIZE = 24;
 
 // URL param → API param. Every list filter takes several values ("rings,earrings").
-const LIST_FILTERS = [
+type FilterKey = 'category' | 'metal' | 'purity' | 'colour' | 'stone' | 'occasion' | 'gender';
+interface FacetOption { value: string; label?: string; count: number }
+type Facets = Partial<Record<string, FacetOption[]>> & { price?: { min: number; max: number }; readyToShip?: number };
+interface ListMeta { total?: number; totalPages?: number }
+interface Chip { key: FilterKey | 'price' | 'ready'; value?: string; label: string }
+
+const LIST_FILTERS: { key: FilterKey; api: string; title: string; facet: string }[] = [
   { key: 'category', api: 'category', title: 'Category', facet: 'categories' },
   { key: 'metal', api: 'metalType', title: 'Metal', facet: 'metals' },
   { key: 'purity', api: 'metalPurity', title: 'Purity', facet: 'purities' },
@@ -20,10 +26,10 @@ const LIST_FILTERS = [
   { key: 'occasion', api: 'occasion', title: 'Occasion', facet: 'occasions' },
   { key: 'gender', api: 'gender', title: 'For', facet: 'genders' },
 ];
-const PRICE_RANGES = [[0, 10000, 'Under ₹10k'], [10000, 25000, '₹10k – 25k'], [25000, 75000, '₹25k – 75k'], [75000, '', '₹75k +']];
+const PRICE_RANGES: [number, number | '', string][] = [[0, 10000, 'Under ₹10k'], [10000, 25000, '₹10k – 25k'], [25000, 75000, '₹25k – 75k'], [75000, '', '₹75k +']];
 const SORTS = [['newest', 'Newest'], ['price-asc', 'Price: low to high'], ['price-desc', 'Price: high to low'], ['popularity', 'Popularity'], ['rating', 'Top rated']];
 
-const splitList = (v) => (v ? v.split(',').filter(Boolean) : []);
+const splitList = (v: string | null) => (v ? v.split(',').filter(Boolean) : []);
 
 const ProductsPage = () => {
   // The URL is the single source of truth, so links, search, sharing and the back button all work.
@@ -32,22 +38,23 @@ const ProductsPage = () => {
   const search = searchParams.get('search') || '';
   const minPrice = searchParams.get('minPrice') || '';
   const maxPrice = searchParams.get('maxPrice') || '';
-  const page = Math.max(1, parseInt(searchParams.get('page')) || 1);
+  const page = Math.max(1, parseInt(searchParams.get('page') || '') || 1);
+  const ready = searchParams.get('ready') === '1';
   const selected = useMemo(
-    () => Object.fromEntries(LIST_FILTERS.map((f) => [f.key, splitList(searchParams.get(f.key))])),
+    () => Object.fromEntries(LIST_FILTERS.map((f) => [f.key, splitList(searchParams.get(f.key))])) as Record<FilterKey, string[]>,
     [searchParams],
   );
 
-  const [products, setProducts] = useState([]);
-  const [facets, setFacets] = useState(null);
+  const [products, setProducts] = useState<CardProduct[]>([]);
+  const [facets, setFacets] = useState<Facets | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [showFilters, setShowFilters] = useState(false);
-  const [meta, setMeta] = useState({});
+  const [meta, setMeta] = useState<ListMeta>({});
   const [price, setPrice] = useState({ min: minPrice, max: maxPrice });
   const [reload, setReload] = useState(0);
 
-  const setParams = (patch) => {
+  const setParams = (patch: Record<string, string | number | string[] | null | undefined>) => {
     const next = new URLSearchParams(searchParams);
     for (const [k, v] of Object.entries(patch)) {
       const val = Array.isArray(v) ? v.join(',') : v;
@@ -56,13 +63,13 @@ const ProductsPage = () => {
     if (!('page' in patch)) next.delete('page'); // new filters start again from page 1
     setSearchParams(next);
   };
-  const toggle = (key, value) => {
+  const toggle = (key: FilterKey, value: string) => {
     const cur = selected[key];
     setParams({ [key]: cur.includes(value) ? cur.filter((v) => v !== value) : [...cur, value] });
   };
 
   useEffect(() => {
-    productService.getFacets().then((r) => r.success && setFacets(r.data)).catch(() => setFacets({}));
+    productService.getFacets().then((r: { success?: boolean; data?: Facets }) => { if (r.success && r.data) setFacets(r.data); }).catch(() => setFacets({}));
   }, []);
 
   // price boxes follow the URL (e.g. after "Clear all"), and typing is debounced into the URL
@@ -80,7 +87,7 @@ const ProductsPage = () => {
       try {
         setLoading(true);
         setError('');
-        const params = { sort, search: search || undefined, minPrice: minPrice || undefined, maxPrice: maxPrice || undefined, page, limit: PAGE_SIZE };
+        const params: Record<string, string | number | undefined> = { sort, search: search || undefined, minPrice: minPrice || undefined, maxPrice: maxPrice || undefined, readyToShip: ready ? 'true' : undefined, page, limit: PAGE_SIZE };
         for (const f of LIST_FILTERS) if (selected[f.key].length) params[f.api] = selected[f.key].join(',');
         const response = await productService.getProducts(params);
         if (!cancelled && response.success) { setProducts(response.data); setMeta(response.meta || {}); }
@@ -99,28 +106,35 @@ const ProductsPage = () => {
     if (!showFilters) return undefined;
     const prev = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
-    const onKey = (e) => { if (e.key === 'Escape') setShowFilters(false); };
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setShowFilters(false); };
     document.addEventListener('keydown', onKey);
     return () => { document.body.style.overflow = prev; document.removeEventListener('keydown', onKey); };
   }, [showFilters]);
 
-  const labelOf = (key, value) => {
+  const labelOf = (key: FilterKey, value: string) => {
     const f = LIST_FILTERS.find((x) => x.key === key);
-    return facets?.[f.facet]?.find((o) => o.value === value)?.label || value;
+    return (f && facets?.[f.facet]?.find((o) => o.value === value)?.label) || value;
   };
-  const chips = [
-    ...LIST_FILTERS.flatMap((f) => selected[f.key].map((v) => ({ key: f.key, value: v, label: labelOf(f.key, v) }))),
-    ...(minPrice || maxPrice ? [{ key: 'price', label: `${minPrice ? inr(minPrice) : '₹0'} – ${maxPrice ? inr(maxPrice) : 'any'}` }] : []),
+  const chips: Chip[] = [
+    ...(ready ? [{ key: 'ready' as const, label: 'Ready to ship' }] : []),
+    ...LIST_FILTERS.flatMap((f) => selected[f.key].map((v): Chip => ({ key: f.key, value: v, label: labelOf(f.key, v) }))),
+    ...(minPrice || maxPrice ? [{ key: 'price' as const, label: `${minPrice ? inr(minPrice) : '₹0'} – ${maxPrice ? inr(maxPrice) : 'any'}` }] : []),
   ];
   const clearAll = () => setSearchParams(search ? { search } : {});
   const totalPages = meta.totalPages || 1;
-  const oneCategory = selected.category.length === 1 ? labelOf('category', selected.category[0]) : null;
+  const oneCategory = selected.category.length === 1 ? labelOf('category', selected.category[0] ?? '') : null;
   const title = search ? `Results for “${search}”` : oneCategory || 'All jewellery';
   // search results aren't indexed; category and full listings are
   useSeo({ title, description: search ? undefined : `${title} — handcrafted, priced live at today's metal rate.`, noindex: !!search });
 
   const filtersPanel = (
     <div className="space-y-8">
+      {(facets?.readyToShip ?? 0) > 0 || ready ? (
+        <fieldset>
+          <legend className="text-xs font-semibold uppercase tracking-[0.18em] text-obsidian-300 mb-3">Availability</legend>
+          <FilterCheck label="Ready to ship" count={facets?.readyToShip} checked={ready} onChange={() => setParams({ ready: ready ? '' : '1' })} />
+        </fieldset>
+      ) : null}
       {LIST_FILTERS.map((f) => {
         const options = facets?.[f.facet] || [];
         if (facets && options.length === 0) return null;
@@ -178,7 +192,7 @@ const ProductsPage = () => {
           <Breadcrumb items={[{ label: 'Home', link: '/' }, { label: 'Shop', link: search || oneCategory ? '/products' : undefined }, ...(search || oneCategory ? [{ label: search ? `Search: ${search}` : oneCategory }] : [])]} />
           <h1 className="text-4xl md:text-6xl font-bold text-obsidian-50 mt-5 tracking-[-0.04em]">{title}</h1>
           <p className="text-obsidian-400 mt-3">
-            {meta.total > 0 ? `${meta.total} ${meta.total === 1 ? 'piece' : 'pieces'} · handcrafted, priced at today's metal rate` : 'Handcrafted, priced at today’s metal rate'}
+            {(meta.total ?? 0) > 0 ? `${meta.total} ${meta.total === 1 ? 'piece' : 'pieces'} · handcrafted, priced at today's metal rate` : 'Handcrafted, priced at today’s metal rate'}
           </p>
           {search && (
             <button type="button" onClick={() => setParams({ search: '' })} className="mt-4 inline-flex items-center gap-2 text-sm text-obsidian-300 hover:text-obsidian-50 underline underline-offset-4">
@@ -209,7 +223,7 @@ const ProductsPage = () => {
                 <SlidersHorizontal size={16} /> Filters{chips.length > 0 ? ` (${chips.length})` : ''}
               </button>
               <p className="hidden lg:block text-sm text-obsidian-400" aria-live="polite">
-                {loading ? 'Loading…' : meta.total > 0 ? <>Showing <b className="text-obsidian-100">{(page - 1) * PAGE_SIZE + 1}–{Math.min(page * PAGE_SIZE, meta.total)}</b> of {meta.total}</> : 'No pieces'}
+                {loading ? 'Loading…' : (meta.total ?? 0) > 0 ? <>Showing <b className="text-obsidian-100">{(page - 1) * PAGE_SIZE + 1}–{Math.min(page * PAGE_SIZE, meta.total ?? 0)}</b> of {meta.total}</> : 'No pieces'}
               </p>
               <div className="relative">
                 <label htmlFor="sort" className="sr-only">Sort by</label>
@@ -226,7 +240,7 @@ const ProductsPage = () => {
               <div className="flex flex-wrap items-center gap-2 mb-6">
                 {chips.map((c) => (
                   <button key={`${c.key}:${c.value || ''}`} type="button"
-                    onClick={() => (c.key === 'price' ? setParams({ minPrice: '', maxPrice: '' }) : toggle(c.key, c.value))}
+                    onClick={() => (c.key === 'price' ? setParams({ minPrice: '', maxPrice: '' }) : c.key === 'ready' ? setParams({ ready: '' }) : toggle(c.key, c.value || ''))}
                     className="inline-flex items-center gap-1.5 pl-3 pr-2 py-1.5 rounded-full border border-obsidian-600 text-xs text-obsidian-100 hover:border-obsidian-50"
                     aria-label={`Remove filter ${c.label}`}>
                     {c.label} <X size={12} />
@@ -264,7 +278,7 @@ const ProductsPage = () => {
                     <button type="button" disabled={page <= 1} onClick={() => setParams({ page: page - 1 })} className="btn-glass !px-3 !py-2" aria-label="Previous page"><ChevronLeft size={16} /></button>
                     {Array.from({ length: totalPages }, (_, i) => i + 1).filter((n) => n === 1 || n === totalPages || Math.abs(n - page) <= 1).map((n, i, arr) => (
                       <span key={n} className="flex items-center gap-2">
-                        {i > 0 && n - arr[i - 1] > 1 && <span className="text-obsidian-500">…</span>}
+                        {i > 0 && n - (arr[i - 1] ?? n) > 1 && <span className="text-obsidian-500">…</span>}
                         <button type="button" onClick={() => setParams({ page: n })} aria-current={n === page ? 'page' : undefined}
                           className={`min-w-[44px] h-11 rounded-full text-sm font-medium transition ${n === page ? 'bg-obsidian-50 text-obsidian-950' : 'border border-obsidian-700 text-obsidian-200 hover:border-obsidian-400'}`}>{n}</button>
                       </span>
@@ -304,7 +318,7 @@ const ProductsPage = () => {
 };
 
 // Real (visually hidden) checkbox so keyboard and screen readers work
-const FilterCheck = ({ label, count, checked, onChange }) => (
+const FilterCheck = ({ label, count, checked, onChange }: { label: string; count?: number; checked: boolean; onChange: () => void }) => (
   <label className="flex items-center gap-3 cursor-pointer group min-h-[36px] rounded-md px-1 -mx-1 hover:bg-obsidian-800 focus-within:ring-2 focus-within:ring-gold-400">
     <input type="checkbox" checked={checked} onChange={onChange} className="peer sr-only" />
     <span aria-hidden="true" className={`w-[18px] h-[18px] shrink-0 rounded-[3px] border flex items-center justify-center transition-colors ${checked ? 'bg-obsidian-50 border-obsidian-50 text-obsidian-950' : 'border-obsidian-500 group-hover:border-obsidian-200'}`}>

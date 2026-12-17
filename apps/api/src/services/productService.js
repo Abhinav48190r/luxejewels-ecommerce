@@ -62,6 +62,7 @@ class ProductService {
     // a cursor is the last product id of the previous page (cuid: letters and digits)
     const cursor = typeof query.cursor === "string" && /^[a-z0-9]{1,40}$/i.test(query.cursor) ? query.cursor : null;
     const { total, items: products, nextCursor } = await repo.listPage(query, skip, take, cursor);
+    const stock = await repo.stockStates(products.map((p) => p.id));
 
     const productsWithRating = products.map((p) => {
       const { reviews: _r, _count, pricingSpec: _spec, ...rest } = p;
@@ -74,6 +75,7 @@ class ProductService {
         displayPrice: round2(displayPrice),
         hasCalculatedPrice: true,
         livePricing: true,
+        stock: stock[p.id] ?? "out",
       };
     });
 

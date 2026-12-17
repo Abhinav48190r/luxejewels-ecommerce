@@ -1,5 +1,5 @@
 import { Link, useNavigate, useLocation } from 'react-router-dom';
-import { Heart, Star, Plus } from 'lucide-react';
+import { Heart, Star, Plus, Truck } from 'lucide-react';
 import { memo, useCallback, useState, Suspense } from 'react';
 import lazyWithReload from '../../utils/lazyWithReload';
 import { useWishlist } from '../../context/WishlistContext';
@@ -11,8 +11,28 @@ import toast from 'react-hot-toast';
 // loaded only when someone opens it
 const QuickAddModal = lazyWithReload(() => import('./QuickAddModal'));
 
+/** What a card needs from a listing row (other API fields are ignored). */
+export interface CardProduct {
+  id: string;
+  slug: string;
+  name: string;
+  discount?: number | string | null;
+  displayPrice?: number | string | null;
+  basePrice?: number | string | null;
+  compareAtPrice?: number | string | null;
+  images?: { url?: string; altText?: string | null }[];
+  image?: string | null;
+  category?: { name?: string } | null;
+  isNewArrival?: boolean;
+  isBestSeller?: boolean;
+  livePricing?: boolean;
+  rating?: number;
+  /** listing only: whether a piece is in stock now, made on order, or unavailable */
+  stock?: 'ready' | 'made-to-order' | 'out';
+}
+
 // Card → Quick Add (metal / colour / size / qty) or the product page for everything else.
-const ProductCard = memo(/** @param {{ product: any }} props */ ({ product }) => {
+const ProductCard = memo(({ product }: { product: CardProduct }) => {
   const { addToWishlist, removeFromWishlist, isInWishlist } = useWishlist();
   const { isAuthenticated } = useAuth();
   const navigate = useNavigate();
@@ -20,9 +40,10 @@ const ProductCard = memo(/** @param {{ product: any }} props */ ({ product }) =>
   const [quickOpen, setQuickOpen] = useState(false);
 
   const inWishlist = isInWishlist(product.id);
-  const discount = Math.round(product.discount || 0);
+  const discount = Math.round(Number(product.discount) || 0);
+  const out = product.stock === 'out';
   const finalPrice = Number(product.displayPrice) > 0 ? Number(product.displayPrice) : Number(product.basePrice) || 0;
-  const comparePrice = product.compareAtPrice ? parseFloat(product.compareAtPrice) : null;
+  const comparePrice = product.compareAtPrice ? parseFloat(String(product.compareAtPrice)) : null;
   const href = `/products/${product.slug}`;
   const image = product.images?.[0]?.url || product.image;
 
@@ -42,7 +63,7 @@ const ProductCard = memo(/** @param {{ product: any }} props */ ({ product }) =>
       {/* IMAGE */}
       <Link to={href} className="relative block aspect-[4/5] overflow-hidden bg-obsidian-800" aria-label={product.name} tabIndex={-1}>
         <OptimizedImage
-          src={image}
+          src={image || ''}
           alt={product.images?.[0]?.altText || product.name}
           width={500}
           className="w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.03]"
@@ -53,6 +74,16 @@ const ProductCard = memo(/** @param {{ product: any }} props */ ({ product }) =>
           {product.isNewArrival && <span className="badge-gold bg-obsidian-950">New</span>}
           {product.isBestSeller && <span className="badge-jade bg-obsidian-950">Bestseller</span>}
         </div>
+        {product.stock === 'ready' && (
+          <span className="absolute bottom-3 left-3 z-10 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/95 text-[#0C0A09] text-xs font-medium shadow-sm">
+            <Truck size={12} aria-hidden="true" /> Ready to ship
+          </span>
+        )}
+        {out && (
+          <span className="absolute inset-x-0 bottom-0 z-10 py-2 text-center text-xs font-semibold uppercase tracking-[0.12em] bg-obsidian-950/85 text-obsidian-50">
+            Out of stock
+          </span>
+        )}
       </Link>
 
       {/* wishlist — its own control, clearly visible on any photo */}
@@ -81,22 +112,28 @@ const ProductCard = memo(/** @param {{ product: any }} props */ ({ product }) =>
               <span className="ml-1.5 text-xs text-obsidian-400 line-through tabular-nums">{inr(Math.round(comparePrice))}</span>
             )}
           </div>
-          {product.rating > 0 && (
+          {(product.rating ?? 0) > 0 && (
             <span className="flex items-center gap-1 shrink-0 text-xs text-obsidian-300 tabular-nums">
               <Star size={12} className="fill-gold-400 text-gold-400" aria-hidden="true" />
-              {product.rating.toFixed(1)}
+              {(product.rating ?? 0).toFixed(1)}
             </span>
           )}
         </div>
         {/* sits above the stretched link so it opens the popup, not the page */}
-        <button
-          type="button"
-          onClick={() => setQuickOpen(true)}
-          className="btn-liquid-gold relative z-10 mt-4 w-full !px-3 !py-2.5 text-[13px] whitespace-nowrap"
-          aria-label={`Add ${product.name} to bag`}
-        >
-          <Plus size={15} /> Add to bag
-        </button>
+        {out ? (
+          <Link to={href} className="btn-glass relative z-10 mt-4 w-full !px-3 !py-2.5 text-[13px] whitespace-nowrap justify-center" aria-label={`${product.name} is out of stock, see details`}>
+            See details
+          </Link>
+        ) : (
+          <button
+            type="button"
+            onClick={() => setQuickOpen(true)}
+            className="btn-liquid-gold relative z-10 mt-4 w-full !px-3 !py-2.5 text-[13px] whitespace-nowrap"
+            aria-label={`Add ${product.name} to bag`}
+          >
+            <Plus size={15} /> Add to bag
+          </button>
+        )}
       </div>
 
       {quickOpen && (

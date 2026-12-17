@@ -102,13 +102,14 @@ export function LivePriceCard({ quote, loading, error, quantity = 1, from, note 
   if (!quote) return null;
   const unavailable = quote.missing || quote.error || quote.offered === false;
   return (
-    <div className={`glass-card p-6 transition-opacity ${loading ? 'opacity-60' : ''}`} aria-live="polite">
+    <div className="glass-card p-6" aria-live="polite" aria-busy={loading || undefined}>
       {unavailable ? (
         <p className="text-sm text-ruby-400">{quote.offered === false ? 'This combination is not available. Please choose another option.' : 'Price on request for this combination.'}</p>
       ) : (
         <>
           <div className="flex items-baseline gap-4 flex-wrap">
-            <span className="font-serif text-4xl md:text-5xl font-bold text-gradient-gold tabular-nums">{inr(quote.total)}</span>
+            {/* while a new option is priced, the old figure shimmers instead of jumping */}
+            <span className={`font-serif text-4xl md:text-5xl font-bold text-gradient-gold tabular-nums transition-opacity ${loading ? 'animate-pulse opacity-50' : ''}`} data-testid="live-price">{inr(quote.total)}</span>
             {from && from < quote.total && <span className="text-xs text-obsidian-500">from {inr(from)}</span>}
           </div>
           <p className="text-xs text-obsidian-500 mt-2">Inclusive of {quote.gstPct}% GST{note ? ` · ${note}` : ''}</p>

@@ -4,7 +4,7 @@ import { Link } from 'react-router-dom';
 import { productService } from '../../services/productService';
 import { bannerService } from '../../services/bannerService';
 import { kitService } from '../../services/kitService';
-import ProductCard from '../../components/product/ProductCard';
+import ProductCard, { type CardProduct } from '../../components/product/ProductCard';
 import OptimizedImage from '../../components/common/OptimizedImage';
 import HeroCarousel, { type HeroBanner } from '../../components/home/HeroCarousel';
 import KitCarousel from '../../components/home/KitCarousel';
@@ -38,9 +38,9 @@ const HomePage = () => {
     },
   });
   const { shipping } = useStoreSettings();
-  const [featuredProducts, setFeaturedProducts] = useState<Item[]>([]);
-  const [newArrivals, setNewArrivals] = useState<Item[]>([]);
-  const [bestSellers, setBestSellers] = useState<Item[]>([]);
+  const [featuredProducts, setFeaturedProducts] = useState<CardProduct[]>([]);
+  const [newArrivals, setNewArrivals] = useState<CardProduct[]>([]);
+  const [bestSellers, setBestSellers] = useState<CardProduct[]>([]);
   const [featuredKits, setFeaturedKits] = useState<Item[]>([]);
   const [newArrivalKits, setNewArrivalKits] = useState<Item[]>([]);
   const [allKits, setAllKits] = useState<Item[]>([]);
@@ -83,9 +83,9 @@ const HomePage = () => {
 
       if (isCancelled?.()) return;
 
-      if (ok<Item[]>(featuredRes)) setFeaturedProducts(featuredRes.data);
-      if (ok<Item[]>(newRes)) setNewArrivals(newRes.data);
-      if (ok<Item[]>(bestRes)) setBestSellers(bestRes.data);
+      if (ok<CardProduct[]>(featuredRes)) setFeaturedProducts(featuredRes.data);
+      if (ok<CardProduct[]>(newRes)) setNewArrivals(newRes.data);
+      if (ok<CardProduct[]>(bestRes)) setBestSellers(bestRes.data);
       // categories and collections with nothing in them are left out
       if (ok<Category[]>(catRes)) setCategories(catRes.data.filter(hasProducts));
       if (ok<Collection[]>(collectionsRes)) setCollections(collectionsRes.data.filter(hasProducts));

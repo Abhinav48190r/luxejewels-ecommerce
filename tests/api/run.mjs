@@ -26,6 +26,7 @@ const SUITES = [
   { name: "catalogue", file: "catalogue.mjs" },
   { name: "catalogue-admin", file: "catalogue-admin.mjs" },
   { name: "listing-search", file: "listing-search.mjs" },
+  { name: "product-page", file: "product-page.mjs" },
   { name: "e2e", file: "e2e.mjs", needs: ["razorpay"] },
   { name: "cart-checkout", file: "cart-checkout.mjs", needs: ["razorpay"] },
   { name: "quick-checkout", file: "quick-checkout.mjs" },
