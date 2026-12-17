@@ -1,10 +1,9 @@
 import { useState, useEffect, useMemo, useCallback } from 'react';
-import { useParams, Link, useNavigate, useLocation } from 'react-router-dom';
+import { useParams, Link, useNavigate } from 'react-router-dom';
 import { Heart } from 'lucide-react';
 import RecentlyViewed from '../../components/product/RecentlyViewed';
 import { addRecent } from '../../utils/recentlyViewed';
 import { useWishlist } from '../../context/WishlistContext';
-import { useAuth } from '../../context/AuthContext';
 import { kitService } from '../../services/kitService';
 import { useCart } from '../../context/CartContext';
 import Loader from '../../components/common/Loader';
@@ -35,8 +34,6 @@ const KitDetailPage = () => {
   const navigate = useNavigate();
   const { addToCart } = useCart();
   const { addToWishlist, removeFromWishlist, isInWishlist } = useWishlist();
-  const { isAuthenticated } = useAuth();
-  const location = useLocation();
 
   const [kit, setKit] = useState(null);
   useSeo(kit ? {
@@ -123,14 +120,9 @@ const KitDetailPage = () => {
 
   const handleBuyNow = async () => { if (await handleAddToCart(false)) navigate('/checkout'); };
 
-  // wishlist (sets can be saved too); guests are sent to sign in and brought back
+  // wishlist (sets can be saved too); a guest's list is kept in this browser until they sign in
   const inWishlist = kit ? isInWishlist(kit.id) : false;
   const handleWishlist = async () => {
-    if (!isAuthenticated) {
-      toast('Sign in to save sets to your wishlist', { icon: '♡' });
-      navigate('/login', { state: { from: location.pathname } });
-      return;
-    }
     const r = inWishlist ? await removeFromWishlist(kit.id) : await addToWishlist({ kitId: kit.id });
     if (r?.success === false) toast.error(r.message || 'Could not update your wishlist');
     else toast.success(inWishlist ? 'Removed from wishlist' : 'Saved to wishlist');

@@ -42,7 +42,7 @@ const refreshSession = (): Promise<boolean> => {
 };
 
 const NO_REFRESH = /\/auth\/(login|register|admin\/login|refresh|logout|forgot-password|reset-password)$/;
-const PRIVATE_PAGES = /^\/(account|admin|wishlist|checkout|invoice|report)/;
+const PRIVATE_PAGES = /^\/(account|admin|checkout|invoice|report)/;
 
 type RetryConfig = InternalAxiosRequestConfig & { _retried?: boolean };
 

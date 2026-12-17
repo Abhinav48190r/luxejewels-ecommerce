@@ -1,9 +1,8 @@
-import { Link, useNavigate, useLocation } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { Heart, Star, Plus, Truck } from 'lucide-react';
 import { memo, useCallback, useState, Suspense } from 'react';
 import lazyWithReload from '../../utils/lazyWithReload';
 import { useWishlist } from '../../context/WishlistContext';
-import { useAuth } from '../../context/AuthContext';
 import OptimizedImage from '../common/OptimizedImage';
 import { inr } from '../../utils/format';
 import toast from 'react-hot-toast';
@@ -34,9 +33,6 @@ export interface CardProduct {
 // Card → Quick Add (metal / colour / size / qty) or the product page for everything else.
 const ProductCard = memo(({ product }: { product: CardProduct }) => {
   const { addToWishlist, removeFromWishlist, isInWishlist } = useWishlist();
-  const { isAuthenticated } = useAuth();
-  const navigate = useNavigate();
-  const location = useLocation();
   const [quickOpen, setQuickOpen] = useState(false);
 
   const inWishlist = isInWishlist(product.id);
@@ -48,15 +44,11 @@ const ProductCard = memo(({ product }: { product: CardProduct }) => {
   const image = product.images?.[0]?.url || product.image;
 
   const handleWishlist = useCallback(async () => {
-    if (!isAuthenticated) {
-      toast('Sign in to save pieces to your wishlist', { icon: '♡' });
-      navigate('/login', { state: { from: location.pathname + location.search } });
-      return;
-    }
+    // guests can save too: the list is kept in this browser until they sign in
     const r = inWishlist ? await removeFromWishlist(product.id) : await addToWishlist(product.id);
     if (r?.success === false) toast.error(r.message || 'Could not update your wishlist');
     else toast.success(inWishlist ? 'Removed from wishlist' : 'Saved to wishlist');
-  }, [isAuthenticated, inWishlist, addToWishlist, removeFromWishlist, product.id, navigate, location]);
+  }, [inWishlist, addToWishlist, removeFromWishlist, product.id]);
 
   return (
     <article className="group glass-card overflow-hidden relative isolate flex flex-col has-[a:focus-visible]:ring-2 has-[a:focus-visible]:ring-gold-400">

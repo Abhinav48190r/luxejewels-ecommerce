@@ -120,7 +120,7 @@ const CollectionsPage = () => {
                   <div className="absolute top-4 right-4 flex items-center gap-1.5 px-3 py-1.5 glass-card !rounded-full !p-0 !py-1.5 !px-3">
                     <Package size={12} className="text-gold-400" />
                     <span className="text-xs font-semibold uppercase tracking-[0.15em] text-obsidian-100 tabular-nums">
-                      {collection._count?.products || 0} items
+                      {(collection._count?.products || 0) + (collection._count?.kits || 0)} items
                     </span>
                   </div>
 

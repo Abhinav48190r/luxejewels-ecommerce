@@ -1,6 +1,6 @@
 import { Router } from "express";
 import reviewController from "../controllers/reviewController.js";
-import { requireAuth } from "../middleware/authMiddleware.js";
+import { requireAuth, optionalAuth } from "../middleware/authMiddleware.js";
 import validate from "../middleware/validationMiddleware.js";
 import {
   createReviewSchema,
@@ -41,7 +41,8 @@ router.post("/photos", requireAuth, photoLimiter, upload.array("photos", 3), asy
 });
 
 // Public routes
-router.get("/product/:productId", reviewController.getProductReviews);
+// optionalAuth: a signed-in shopper also gets their own review back (meta.mine)
+router.get("/product/:productId", optionalAuth, reviewController.getProductReviews);
 
 // Protected routes
 router.post(

@@ -180,14 +180,8 @@ const AppRoutes = () => {
           <Route path="certifications" element={<InfoPage />} />
           <Route path="press" element={<InfoPage />} />
 
-          <Route
-            path="wishlist"
-            element={
-              <ProtectedRoute>
-                <WishlistPage />
-              </ProtectedRoute>
-            }
-          />
+          {/* open to guests: their list is kept in this browser until they sign in */}
+          <Route path="wishlist" element={<WishlistPage />} />
           <Route
             path="account"
             element={

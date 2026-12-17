@@ -3,7 +3,6 @@ import { useParams, Link, useNavigate } from 'react-router-dom';
 import { productService } from '../../services/productService';
 import { useCart } from '../../context/CartContext';
 import { useWishlist } from '../../context/WishlistContext';
-import { useAuth } from '../../context/AuthContext';
 import ProductCard from '../../components/product/ProductCard';
 import ReviewsSection from '../../components/reviews/ReviewsSection';
 import Loader from '../../components/common/Loader';
@@ -33,7 +32,6 @@ const ProductDetailPage = () => {
   const navigate = useNavigate();
   const { addToCart } = useCart();
   const { addToWishlist, removeFromWishlist, isInWishlist } = useWishlist();
-  const { isAuthenticated } = useAuth();
 
   const [product, setProduct] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -124,22 +122,11 @@ const ProductDetailPage = () => {
   };
 
   const handleWishlist = async () => {
-    if (!isAuthenticated) {
-      toast.error('Please sign in');
-      navigate('/login', { state: { from: window.location.pathname } });
-      return;
-    }
-    try {
-      if (isInWishlist(product.id)) {
-        await removeFromWishlist(product.id);
-        toast.success('Removed from wishlist');
-      } else {
-        await addToWishlist(product.id);
-        toast.success('Saved to wishlist');
-      }
-    } catch {
-      toast.error('Failed to update');
-    }
+    // guests can save too: the list is kept in this browser until they sign in
+    const saved = isInWishlist(product.id);
+    const r = saved ? await removeFromWishlist(product.id) : await addToWishlist(product.id);
+    if (r?.success === false) toast.error(r.message || 'Could not update your wishlist');
+    else toast.success(saved ? 'Removed from wishlist' : 'Saved to wishlist');
   };
 
   useEffect(() => {

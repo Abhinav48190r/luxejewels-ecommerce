@@ -20,6 +20,12 @@ export const categoryRepository = {
   archive: (id: string) => prisma.category.update({ where: { id }, data: { isActive: false } }),
 };
 
+// counts only what a shopper can open
+const LIVE_COUNTS = {
+  products: { where: { product: { isActive: true } } },
+  kits: { where: { kit: { isActive: true } } },
+} as const;
+
 export const collectionRepository = {
   /** Only collections with at least one live piece or set, so shoppers never open an empty one. */
   listWithLiveItems: () =>
@@ -28,13 +34,15 @@ export const collectionRepository = {
         isActive: true,
         OR: [{ products: { some: { product: { isActive: true } } } }, { kits: { some: { kit: { isActive: true } } } }],
       },
-      include: { _count: { select: { products: true } } },
+      include: { _count: { select: LIVE_COUNTS } },
     }),
-  findBySlug: (slug: string) =>
-    prisma.collection.findUnique({
-      where: { slug },
-      include: { products: { include: { product: { include: { images: primaryImage, category: true } } } } },
-    }),
+  /**
+   * A live collection with how many live pieces and sets it holds. The pieces and sets themselves
+   * come from the listings (`/products?collection=`, `/kits?collection=`), which already hide
+   * inactive items and page through them.
+   */
+  findLiveBySlug: (slug: string) =>
+    prisma.collection.findFirst({ where: { slug, isActive: true }, include: { _count: { select: LIVE_COUNTS } } }),
   findById: (id: string) => prisma.collection.findUnique({ where: { id } }),
   uniqueSlug: (name: string) => generateUniqueSlug(name, prisma.collection),
   create: (data: CollectionBody & { slug: string }) => prisma.collection.create({ data }),

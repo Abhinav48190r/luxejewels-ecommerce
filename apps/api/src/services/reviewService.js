@@ -40,12 +40,16 @@ class ReviewService {
     });
   }
 
-  async getProductReviews(productId, page = 1, limit = 10, { withPhotos = false } = {}) {
+  async getProductReviews(productId, page = 1, limit = 10, { withPhotos = false, viewerId = null } = {}) {
     page = Math.max(1, parseInt(page) || 1);
     limit = Math.min(50, Math.max(1, parseInt(limit) || 10));
     const skip = (page - 1) * limit;
 
-    const { reviews, total, verifiedCount, photoCount, ratingBreakdown, averageRating } = await repo.productPage(productId, skip, limit, withPhotos);
+    const [{ reviews, total, verifiedCount, photoCount, ratingBreakdown, averageRating }, mine] = await Promise.all([
+      repo.productPage(productId, skip, limit, withPhotos),
+      // a signed-in shopper's own review, so the page offers "Edit" instead of a second review
+      viewerId ? repo.findByAuthor(viewerId, productId) : null,
+    ]);
 
     return {
       reviews,
@@ -58,6 +62,7 @@ class ReviewService {
         ratingBreakdown,
         verifiedCount,
         photoCount,
+        mine: mine ? { id: mine.id, rating: mine.rating, title: mine.title, comment: mine.comment, photos: mine.photos, verifiedPurchase: mine.verifiedPurchase } : null,
       },
     };
   }
@@ -71,7 +76,17 @@ class ReviewService {
 
     const data = { ...updateData };
     if (data.photos !== undefined) data.photos = checkPhotos(data.photos);
-    return await repo.update(reviewId, data);
+    // the shopper may have bought the piece since writing the review
+    data.verifiedPurchase = await repo.hasBought(userId, review.productId);
+    const updated = await repo.update(reviewId, data);
+    // photos taken off the review are removed from Cloudinary (best effort)
+    if (data.photos) {
+      for (const url of (review.photos || []).filter((u) => !data.photos.includes(u))) {
+        const id = extractPublicIdFromUrl(url);
+        if (id) deleteFromCloudinary(id).catch(() => {});
+      }
+    }
+    return updated;
   }
 
   // customers delete their own review; admins (moderation) any review

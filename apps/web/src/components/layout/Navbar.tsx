@@ -260,7 +260,7 @@ const Navbar = () => {
             <Link
               to="/wishlist"
               className="relative min-w-[44px] min-h-[44px] hidden sm:inline-flex items-center justify-center text-obsidian-200 hover:text-gold-400 transition-colors"
-              aria-label="Wishlist"
+              aria-label={wishlist?.length ? `Wishlist, ${wishlist.length} saved` : 'Wishlist'}
             >
               <Heart size={18} strokeWidth={1.5} />
               {wishlist?.length > 0 && (

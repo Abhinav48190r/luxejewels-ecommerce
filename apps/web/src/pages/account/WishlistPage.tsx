@@ -1,24 +1,17 @@
-import { useEffect } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
+import { Heart, ArrowRight, Smartphone } from 'lucide-react';
 import { useWishlist } from '../../context/WishlistContext';
-import { useAuth } from '../../context/AuthContext';
 import ProductCard from '../../components/product/ProductCard';
 import KitCard from '../../components/kit/KitCard';
 import Loader from '../../components/common/Loader';
 import Breadcrumb from '../../components/common/Breadcrumb';
 import AccountNav from '../../components/account/AccountNav';
-import { Heart, ArrowRight } from 'lucide-react';
 import { useSeo } from '../../hooks/useSeo';
 
+// Open to guests too: their list is kept in this browser and joins the account on sign-in.
 const WishlistPage = () => {
   useSeo({ title: 'Wishlist', noindex: true });
-  const { wishlist, loading } = useWishlist();
-  const { isAuthenticated } = useAuth();
-  const navigate = useNavigate();
-
-  useEffect(() => {
-    if (!isAuthenticated) navigate('/login', { state: { from: '/account/wishlist' } });
-  }, [isAuthenticated, navigate]);
+  const { wishlist, loading, isGuest } = useWishlist();
 
   if (loading) {
     return (
@@ -28,12 +21,16 @@ const WishlistPage = () => {
     );
   }
 
+  const crumbs = isGuest
+    ? [{ label: 'Home', link: '/' }, { label: 'Wishlist' }]
+    : [{ label: 'Home', link: '/' }, { label: 'My Account', link: '/account' }, { label: 'Wishlist' }];
+
   return (
     <div className="min-h-screen relative">
       <div className="glow-orb w-[500px] h-[500px] bg-gold-500/8 -top-40 -right-40" aria-hidden="true" />
 
       <div className="container-lux py-8 lg:py-12 relative">
-        <Breadcrumb items={[{ label: 'Home', link: '/' }, { label: 'My Account', link: '/account' }, { label: 'Wishlist' }]} />
+        <Breadcrumb items={crumbs} />
 
         <div className="mt-6 mb-6 flex flex-col md:flex-row md:items-end md:justify-between gap-4">
           <div>
@@ -41,7 +38,7 @@ const WishlistPage = () => {
             <h1 className="font-serif text-4xl md:text-5xl font-bold text-obsidian-50">
               Your <span className="text-gradient-gold">Wishlist</span>
             </h1>
-            <p className="text-obsidian-400 mt-2 tabular-nums">
+            <p className="text-obsidian-400 mt-2 tabular-nums" data-testid="wishlist-count">
               {wishlist.length} {wishlist.length === 1 ? 'piece' : 'pieces'} saved
             </p>
           </div>
@@ -54,7 +51,19 @@ const WishlistPage = () => {
           </Link>
         </div>
 
-        <AccountNav className="mb-10" />
+        {isGuest ? (
+          wishlist.length > 0 && (
+            <div className="glass-panel p-4 md:p-5 mb-10 flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-5" data-testid="wishlist-guest-note">
+              <Smartphone size={20} className="text-gold-500 shrink-0" aria-hidden="true" />
+              <p className="text-sm text-obsidian-300 flex-1">
+                Your wishlist is saved on this device only. Sign in to keep it in your account and see it on every device.
+              </p>
+              <Link to="/login" state={{ from: '/wishlist' }} className="btn-glass !py-2.5 !px-5 !text-xs shrink-0">Sign in</Link>
+            </div>
+          )
+        ) : (
+          <AccountNav className="mb-10" />
+        )}
 
         {wishlist.length === 0 ? (
           <div className="glass-panel p-16 text-center">
@@ -68,7 +77,7 @@ const WishlistPage = () => {
               Your wishlist is empty
             </h2>
             <p className="text-obsidian-400 mb-8 max-w-md mx-auto">
-              Save your favorite pieces and they'll appear here for easy access later.
+              Tap the heart on any piece or set to save it here.
             </p>
             <Link to="/products" className="btn-liquid-gold inline-flex group">
               Explore Collection
@@ -78,7 +87,7 @@ const WishlistPage = () => {
         ) : (
           <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-6">
             {wishlist.map((item) => (
-              item.kit ? <KitCard key={item.id} kit={item.kit} /> : <ProductCard key={item.id} product={item.product} />
+              item.kit ? <KitCard key={item.id} kit={item.kit} /> : item.product && <ProductCard key={item.id} product={item.product} />
             ))}
           </div>
         )}
