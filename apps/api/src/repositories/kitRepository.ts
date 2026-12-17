@@ -2,7 +2,7 @@
 import type { Prisma } from "@prisma/client";
 import prisma from "../config/database.js";
 import { generateUniqueSlug } from "../utils/slug.js";
-import type { GalleryImage } from "./productRepository.ts";
+import type { GalleryImage } from "@luxe/shared/images";
 
 /** Query-string filters for the set listing (values arrive as strings). */
 export interface KitListQuery {
@@ -230,7 +230,7 @@ export const kitRepository = {
   uniqueSlug: (name: string, currentId: string | null) => generateUniqueSlug(name, prisma.productKit, currentId),
 
   /** Creates or updates the set with its gallery and collections, in one transaction. */
-  saveFromSpec: (input: { id: string | null; fields: Prisma.ProductKitUncheckedCreateInput; images: GalleryImage[]; collectionIds: string[]; altFallback: string }) =>
+  saveFromSpec: (input: { id: string | null; fields: Prisma.ProductKitUncheckedCreateInput; images: GalleryImage[]; collectionIds: string[] }) =>
     prisma.$transaction(async (tx) => {
       const { id, fields, images, collectionIds } = input;
       const k = id ? await tx.productKit.update({ where: { id }, data: fields }) : await tx.productKit.create({ data: fields });
@@ -241,7 +241,7 @@ export const kitRepository = {
             kitId: k.id,
             url: img.url,
             publicId: img.publicId || null,
-            altText: img.altText || input.altFallback,
+            altText: img.altText,
             sortOrder: i,
             isPrimary: img.isPrimary ?? i === 0,
           })),

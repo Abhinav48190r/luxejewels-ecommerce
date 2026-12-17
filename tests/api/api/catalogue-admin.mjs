@@ -44,7 +44,33 @@ const banner = r.j.data;
 r = await call("GET", "/banners?position=NOPE");
 ok("public banners with an unknown position return an empty list", r.s === 200 && Array.isArray(r.j.data) && r.j.data.length === 0, `${r.s}`);
 
+// gallery images need alt text (products and sets)
+const src = (await call("GET", "/products?limit=1")).j.data?.[0];
+const ed = src && (await call("GET", `/products/admin/${src.id}`, null, T)).j.data;
+const pbody = { name: `QA Alt ${stamp}`, categoryId: ed?.categoryId, description: "x", isActive: false, collectionIds: [], pricingSpec: { ...ed?.pricingSpec, code: `QA${stamp}`.toUpperCase() } };
+const photo = (altText) => ({ url: "https://example.com/qa.jpg", ...(altText === undefined ? {} : { altText }) });
+r = await call("POST", "/admin/products/spec", { ...pbody, images: [photo("Gold ring, front"), photo(undefined)] }, T);
+ok("product image without alt text is a 400 that names the image", r.s === 400 && /^Image 2 needs alt text/.test(r.j.message || ""), `${r.s} ${r.j.message}`);
+r = await call("POST", "/admin/products/spec", { ...pbody, images: [photo("  ")] }, T);
+ok("blank alt text is a 400", r.s === 400, `${r.s}`);
+r = await call("POST", "/admin/products/spec", { ...pbody, images: [photo("  Gold ring, front view "), photo("Gold ring, side view")] }, T);
+ok("product with alt text saves", r.s === 201 || r.s === 200, `${r.s} ${r.j.message}`);
+const altProduct = r.j.data;
+const saved = altProduct && (await call("GET", `/products/admin/${altProduct.id}`, null, T)).j.data;
+ok("alt text is stored trimmed, per image", saved?.images?.map((i) => i.altText).join("|") === "Gold ring, front view|Gold ring, side view", saved?.images?.map((i) => i.altText).join("|"));
+
+const ksrc = (await call("GET", "/kits?limit=1")).j.data?.[0];
+const ked = ksrc && (await call("GET", `/kits/admin/${ksrc.id}`, null, T)).j.data;
+const kbody = { name: `QA Alt Set ${stamp}`, kitType: ked?.kitType, categoryId: ked?.categoryId, setSpec: ked?.setSpec, isActive: false, collectionIds: [] };
+r = await call("POST", "/kits/spec", { ...kbody, images: [photo(undefined)] }, T);
+ok("set image without alt text is a 400", r.s === 400 && /^Image 1 needs alt text/.test(r.j.message || ""), `${r.s} ${r.j.message}`);
+r = await call("POST", "/kits/spec", { ...kbody, images: [photo("Bridal set on a velvet stand")] }, T);
+ok("set with alt text saves", r.s === 201 || r.s === 200, `${r.s} ${r.j.message}`);
+const altSet = r.j.data;
+
 // cleanup
+if (altProduct?.id) await call("DELETE", `/admin/products/${altProduct.id}`, null, T);
+if (altSet?.id) await call("DELETE", `/kits/${altSet.id}/permanent`, null, T);
 if (banner?.id) ok("cleanup: banner deleted", (await call("DELETE", `/banners/${banner.id}`, null, T)).s === 200);
 if (col?.id) await call("DELETE", `/admin/collections/${col.id}`, null, T);
 if (cat?.id) await call("DELETE", `/admin/categories/${cat.id}`, null, T);

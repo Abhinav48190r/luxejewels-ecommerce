@@ -414,7 +414,7 @@ model ProductImage {
   productId String
   url       String
   publicId  String?
-  altText   String?
+  altText   String
   sortOrder Int      @default(0)
   isPrimary Boolean  @default(false)
   createdAt DateTime @default(now())
@@ -625,7 +625,7 @@ model KitImage {
   kitId     String
   url       String
   publicId  String?
-  altText   String?
+  altText   String
   sortOrder Int      @default(0)
   isPrimary Boolean  @default(false)
   createdAt DateTime @default(now())

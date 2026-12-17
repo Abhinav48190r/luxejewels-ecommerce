@@ -2,6 +2,7 @@
 import type { Prisma } from "@prisma/client";
 import prisma from "../config/database.js";
 import { generateUniqueSlug } from "../utils/slug.js";
+import type { GalleryImage } from "@luxe/shared/images";
 
 /** One engine-priced variant row, as the 6-step product form saves it. */
 export interface SpecVariantRow {
@@ -15,13 +16,6 @@ export interface SpecVariantRow {
   weight: number | null;
   isActive: boolean;
   stock: number;
-}
-
-export interface GalleryImage {
-  url: string;
-  publicId?: string | null;
-  altText?: string | null;
-  isPrimary?: boolean;
 }
 
 export type ProductFlags = Partial<Record<"isActive" | "isFeatured" | "isBestSeller" | "isNewArrival", boolean>>;
@@ -396,7 +390,6 @@ export const productRepository = {
     rows: SpecVariantRow[];
     images: GalleryImage[];
     collectionIds: string[];
-    altFallback: string;
   }) =>
     prisma.$transaction(
       async (tx) => {
@@ -442,7 +435,7 @@ export const productRepository = {
               productId: p.id,
               url: img.url,
               publicId: img.publicId || null,
-              altText: img.altText || input.altFallback,
+              altText: img.altText,
               sortOrder: i,
               isPrimary: img.isPrimary ?? i === 0,
             })),

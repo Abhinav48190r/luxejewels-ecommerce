@@ -9,6 +9,7 @@ import { deleteFromCloudinary } from "../middleware/upload.js";
 import { invalidateProductCache } from "../utils/cache.js";
 import { getEngine } from "./masterStore.js";
 import { num } from "@luxe/shared/pricing/engine";
+import { galleryProblem, cleanGallery } from "@luxe/shared/images";
 
 const MTO_STOCK = 9999; // made-to-order: never blocks checkout
 
@@ -31,6 +32,8 @@ export async function saveSpecProduct(id, body) {
   if (!name) throw httpError("Product name is required", 400);
   if (!body.categoryId) throw httpError("Category is required", 400);
   if (!(await repo.categoryExists(body.categoryId))) throw httpError("Category not found", 400);
+  const imageProblem = galleryProblem(body.images);
+  if (imageProblem) throw httpError(imageProblem, 400);
 
   const existing = id ? await repo.findWithImageIds(id) : null;
   if (id && !existing) throw httpError("Product not found", 404);
@@ -91,10 +94,10 @@ export async function saveSpecProduct(id, body) {
     pricingSpec: spec, ...legacy,
   };
   const slug = await repo.uniqueSlug(name, id || null);
-  const images = Array.isArray(body.images) ? body.images : [];
+  const images = cleanGallery(body.images);
   const collectionIds = Array.isArray(body.collectionIds) ? body.collectionIds : [];
 
-  const product = await repo.saveFromSpec({ id: id || null, fields: { ...fields, slug }, rows, images, collectionIds, altFallback: name });
+  const product = await repo.saveFromSpec({ id: id || null, fields: { ...fields, slug }, rows, images, collectionIds });
 
   // clean up Cloudinary images that were removed
   if (existing) {

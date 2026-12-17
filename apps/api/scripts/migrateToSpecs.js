@@ -160,7 +160,7 @@ for (const p of products) {
       try {
         spec.code = i ? `${code}${i + 1}` : code;
         const out = await saveSpecProduct(p.id, { name: p.name, categoryId: p.categoryId, description: p.description, shortDescription: p.shortDescription, isActive: p.isActive, isFeatured: p.isFeatured,
-          images: p.images.map((x) => ({ url: x.url, publicId: x.publicId, isPrimary: x.isPrimary })), collectionIds: p.collections.map((x) => x.collectionId), pricingSpec: spec });
+          images: p.images.map((x) => ({ url: x.url, publicId: x.publicId, altText: x.altText || p.name, isPrimary: x.isPrimary })), collectionIds: p.collections.map((x) => x.collectionId), pricingSpec: spec });
         status = out.product.isActive ? `live · from ₹${Number(out.product.basePrice).toLocaleString("en-IN")}` : `draft (${out.errors[0] || "inactive"})`;
         break;
       } catch (e) { if (e.statusCode === 409 && i < 4) continue; status = "FAILED: " + e.message; break; }
@@ -182,7 +182,7 @@ for (const k of kits) {
   if (spec && APPLY) {
     try {
       const out = await saveSpecSet(k.id, { name: k.name, kitType: k.kitType, categoryId: k.categoryId, description: k.description, shortDescription: k.shortDescription, isActive: k.isActive, isFeatured: k.isFeatured,
-        images: k.images.map((x) => ({ url: x.url, publicId: x.publicId, isPrimary: x.isPrimary })), collectionIds: k.collections.map((x) => x.collectionId), setSpec: spec });
+        images: k.images.map((x) => ({ url: x.url, publicId: x.publicId, altText: x.altText || k.name, isPrimary: x.isPrimary })), collectionIds: k.collections.map((x) => x.collectionId), setSpec: spec });
       status = out.kit.isActive ? `live · from ₹${Number(out.kit.basePrice).toLocaleString("en-IN")}` : `draft (${out.errors[0] || "inactive"})`;
     } catch (e) { status = "FAILED: " + e.message; }
   } else if (spec) {

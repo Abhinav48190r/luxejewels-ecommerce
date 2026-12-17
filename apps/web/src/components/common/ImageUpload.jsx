@@ -2,6 +2,7 @@ import { useRef, useState } from 'react';
 import { uploadService } from '../../services/uploadService';
 import { Upload, X, Star, Loader2, Image as ImageIcon } from 'lucide-react';
 import toast from 'react-hot-toast';
+import { ALT_TEXT_MAX, altTextProblem } from '@luxe/shared/images';
 
 const ImageUpload = ({
   folder = 'products',
@@ -13,6 +14,8 @@ const ImageUpload = ({
   onUploadMultiple,   // multiple upload callback
   onRemove,           // remove by index
   onSetPrimary,       // set primary by index
+  onAltChange,        // (index, text): shows an alt text field under each image
+  showAltErrors = false, // mark empty alt text fields (after a save attempt)
 }) => {
   const inputRef = useRef(null);
   const [uploading, setUploading] = useState(false);
@@ -138,10 +141,8 @@ const ImageUpload = ({
       {currentImages.length > 0 && (
         <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
           {currentImages.map((img, idx) => (
-            <div
-              key={img.id || img.url || idx}
-              className="relative group rounded-xl overflow-hidden border border-white/10 bg-white/[0.02] aspect-square"
-            >
+            <div key={img.id || img.url || idx} className="space-y-1.5">
+            <div className="relative group rounded-xl overflow-hidden border border-white/10 bg-white/[0.02] aspect-square">
               <img
                 src={uploadService.getOptimizedUrl(img.url, 400)}
                 alt={img.altText || `Image ${idx + 1}`}
@@ -194,6 +195,28 @@ const ImageUpload = ({
                   </button>
                 )}
               </div>
+            </div>
+            {onAltChange && (() => {
+              const altId = `img-alt-${idx}`;
+              const problem = showAltErrors ? altTextProblem(img.altText, idx + 1) : null;
+              return (
+                <div>
+                  <label htmlFor={altId} className="block text-xs text-obsidian-400 mb-1">Alt text (what the photo shows)</label>
+                  <input
+                    id={altId}
+                    type="text"
+                    value={img.altText || ''}
+                    maxLength={ALT_TEXT_MAX}
+                    placeholder="e.g. Rose gold ring, side view"
+                    onChange={(e) => onAltChange(idx, e.target.value)}
+                    aria-invalid={problem ? true : undefined}
+                    aria-describedby={problem ? `${altId}-err` : undefined}
+                    className="input-glass !py-2 !text-xs w-full"
+                  />
+                  {problem && <p id={`${altId}-err`} className="mt-1 text-xs text-ruby-300">Describe this photo (at least 3 characters)</p>}
+                </div>
+              );
+            })()}
             </div>
           ))}
         </div>

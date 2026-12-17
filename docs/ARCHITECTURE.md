@@ -110,7 +110,7 @@ Every staff member (user with role `ADMIN`) has one **staff role**. A role grant
    - keep its exports the same;
    - run `npm run typecheck`, `npm run lint`, `npm test` and the API suites;
    - commit.
-4. **Shared rules go in `packages/shared`.** Anything both apps need (validation, constants, pure calculations) lives there instead of being copied. For example, address rules are in `@luxe/shared/address`, the pricing engine in `@luxe/shared/pricing/engine`, paise-safe money helpers in `@luxe/shared/money` and the CGST/SGST/IGST split in `@luxe/shared/tax`.
+4. **Shared rules go in `packages/shared`.** Anything both apps need (validation, constants, pure calculations) lives there instead of being copied. For example, address rules are in `@luxe/shared/address`, the pricing engine in `@luxe/shared/pricing/engine`, paise-safe money helpers in `@luxe/shared/money`, the CGST/SGST/IGST split in `@luxe/shared/tax` and the gallery alt text rule in `@luxe/shared/images`.
 
 ## Security conventions (already in place; keep them)
 

@@ -11,6 +11,7 @@ import pricingEngineService, { inr } from '../../../services/pricingEngineServic
 import { setIn, Note, Tag } from '../../../components/admin/pricing/ui';
 import { StepMetals } from '../../../components/admin/pricing/product/ProductSteps';
 import { SetBasics, SetComponents, SetStones, SetTry, SetMedia, template } from '../../../components/admin/pricing/set/SetSteps';
+import { galleryProblem } from '@luxe/shared/images';
 
 const STEPS = ['Basics', 'Metal & colour', 'Components', 'Stone choice', 'Try it & price', 'Media & publish'];
 const stepOfError = (e) => (/metal and purity/i.test(e) ? 2 : 3);
@@ -51,7 +52,7 @@ export default function SetEditorPage() {
           setForm({
             name: k.name || '', kitType: k.kitType || 'CUSTOM_BUNDLE', categoryId: k.categoryId || '', description: k.description || '',
             collectionIds: (k.collections || []).map((x) => x.collectionId || x.collection?.id).filter(Boolean),
-            images: (k.images || []).map((x) => ({ url: x.url, publicId: x.publicId, isPrimary: x.isPrimary })),
+            images: (k.images || []).map((x) => ({ url: x.url, publicId: x.publicId, altText: x.altText || '', isPrimary: x.isPrimary })),
             isActive: !!k.isActive, isFeatured: !!k.isFeatured, slug: k.slug,
           });
           if (k.setSpec) setSpecState(k.setSpec); else { setLegacy(true); setSpecState(emptySpec()); }
@@ -82,6 +83,8 @@ export default function SetEditorPage() {
   const save = async () => {
     setTried(true);
     if (!form.name.trim()) { setStep(1); return toast.error('Add a set name'); }
+    const imageProblem = galleryProblem(form.images);
+    if (imageProblem) { setStep(6); return toast.error(imageProblem); }
     setSaving(true);
     try {
       const body = { ...form, setSpec: spec };

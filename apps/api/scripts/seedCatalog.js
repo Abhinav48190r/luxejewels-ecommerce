@@ -26,6 +26,8 @@ const IMG = { ring: U("1605100804763-247f67b3557e"), necklace: U("1599643478518-
 const cats = await prisma.category.findMany();
 const catImg = (slug) => cats.find((c) => c.slug === slug)?.image || null;
 const gallery = (main, slug) => [main, catImg(slug)].filter(Boolean).map((url, i) => ({ url, isPrimary: i === 0 }));
+// Alt text for the demo photos: the piece name, then a numbered extra view.
+const withAlt = (x) => x.img.map((im, i) => ({ ...im, altText: i === 0 ? x.name : `${x.name}, view ${i + 1}` }));
 
 // ---------- stone offers ----------
 const LGD = { lgd: { on: true, clarity: ["VVS1", "VS1"], colour: ["F", "G"], parcel: ["VVS-EF", "VS-GH"], grades: [] } };
@@ -202,7 +204,7 @@ if (RESET) {
 let ok = 0;
 for (const x of PRODUCTS.filter((x) => !ONLY || ONLY.includes(x.name))) {
   try {
-    const out = await saveSpecProduct(null, { name: x.name, categoryId: x.category, description: x.description, shortDescription: x.short, isActive: true, isFeatured: !!x.featured, images: x.img, collectionIds: x.collections, pricingSpec: x.spec });
+    const out = await saveSpecProduct(null, { name: x.name, categoryId: x.category, description: x.description, shortDescription: x.short, isActive: true, isFeatured: !!x.featured, images: withAlt(x), collectionIds: x.collections, pricingSpec: x.spec });
     const opts = E.productOptions(out.product.pricingSpec);
     console.log(`${out.product.isActive ? "✔" : "✖ draft"}  ${x.name.padEnd(32)} from ₹${Number(out.product.basePrice).toLocaleString("en-IN").padStart(9)} · ${opts.metals.length} metal · ${opts.sizes.length || "–"} sizes · ${opts.stones.length || "–"} stones${out.errors.length ? "  ⚠ " + out.errors[0] : ""}`);
     if (out.product.isActive) ok++;
@@ -210,7 +212,7 @@ for (const x of PRODUCTS.filter((x) => !ONLY || ONLY.includes(x.name))) {
 }
 for (const x of SETS.filter((x) => !ONLY || ONLY.includes(x.name))) {
   try {
-    const out = await saveSpecSet(null, { name: x.name, kitType: x.kitType, categoryId: x.category, description: x.description, shortDescription: x.short, isActive: true, isFeatured: !!x.featured, images: x.img, collectionIds: x.collections, setSpec: x.spec });
+    const out = await saveSpecSet(null, { name: x.name, kitType: x.kitType, categoryId: x.category, description: x.description, shortDescription: x.short, isActive: true, isFeatured: !!x.featured, images: withAlt(x), collectionIds: x.collections, setSpec: x.spec });
     console.log(`${out.kit.isActive ? "✔" : "✖ draft"}  SET ${x.name.padEnd(28)} from ₹${Number(out.kit.basePrice).toLocaleString("en-IN").padStart(9)} · ${x.spec.components.length} parts${out.errors.length ? "  ⚠ " + out.errors[0] : ""}`);
     if (out.kit.isActive) ok++;
   } catch (e) { console.log(`✖ SET ${x.name}: ${e.message}`); }
