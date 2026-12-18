@@ -1,4 +1,4 @@
-import api from "./api";
+import api from "../lib/api";
 
 export const paymentService = {
   // Create payment order (calls backend → Razorpay)

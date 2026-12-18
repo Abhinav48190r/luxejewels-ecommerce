@@ -18,6 +18,8 @@ import reportRoutes from "./admin/reportRoutes.js";
 import inventoryRoutes from "./admin/inventoryRoutes.js";
 import productRoutes from "./admin/productRoutes.js";
 import customerRoutes from "./admin/customerRoutes.js";
+import newsletterRoutes from "./admin/newsletterRoutes.ts";
+import contentRoutes from "./admin/contentRoutes.ts";
 import staffRoutes from "./staffRoutes.ts";
 
 const router = Router();
@@ -30,6 +32,8 @@ router.use(reportRoutes); // dashboard, analytics, sales report
 router.use(inventoryRoutes);
 router.use(productRoutes); // products and sets
 router.use(customerRoutes); // customers, abandoned bags, email log
+router.use(newsletterRoutes); // newsletter sign-ups
+router.use(contentRoutes); // info pages and contact messages
 router.use(staffRoutes); // staff and roles (owner only)
 
 // ---- categories and collections

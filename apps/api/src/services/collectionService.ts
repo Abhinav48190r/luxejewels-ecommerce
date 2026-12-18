@@ -16,8 +16,9 @@ const collectionService = {
   },
 
   async getCollectionBySlug(slug: string) {
-    const collection = await repo.findBySlug(slug);
-    if (!collection) throw notFound("Collection not found");
+    const collection = await repo.findLiveBySlug(slug);
+    // an archived or empty collection is hidden, even from a saved link
+    if (!collection || collection._count.products + collection._count.kits === 0) throw notFound("Collection not found");
     return collection;
   },
 

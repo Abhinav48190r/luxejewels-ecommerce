@@ -21,8 +21,10 @@ class ReviewController {
         req.params.productId,
         req.query.page,
         req.query.limit,
-        { withPhotos: req.query.photos === "1" },
+        { withPhotos: req.query.photos === "1", viewerId: req.user?.id || null },
       );
+      // the answer carries the viewer's own review, so no shared cache may keep it
+      if (req.user) res.set("Cache-Control", "private, no-store");
       sendSuccess(
         res,
         "Reviews retrieved successfully",

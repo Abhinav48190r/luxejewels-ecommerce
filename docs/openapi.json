@@ -3624,6 +3624,131 @@
         }
       }
     },
+    "/api/admin/messages": {
+      "get": {
+        "tags": [
+          "admin/messages"
+        ],
+        "summary": "GET /api/admin/messages",
+        "description": "Admin or staff with access to this module.",
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Not signed in"
+          },
+          "403": {
+            "description": "No access to this module"
+          }
+        }
+      }
+    },
+    "/api/admin/messages/{id}": {
+      "patch": {
+        "tags": [
+          "admin/messages"
+        ],
+        "summary": "PATCH /api/admin/messages/:id",
+        "description": "Admin or staff with access to this module.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Not signed in"
+          },
+          "403": {
+            "description": "No access to this module"
+          },
+          "404": {
+            "description": "Not found"
+          }
+        }
+      }
+    },
+    "/api/admin/newsletter": {
+      "get": {
+        "tags": [
+          "admin/newsletter"
+        ],
+        "summary": "GET /api/admin/newsletter",
+        "description": "Admin or staff with access to this module.",
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Not signed in"
+          },
+          "403": {
+            "description": "No access to this module"
+          }
+        }
+      }
+    },
+    "/api/admin/newsletter/export": {
+      "get": {
+        "tags": [
+          "admin/newsletter"
+        ],
+        "summary": "GET /api/admin/newsletter/export",
+        "description": "Admin or staff with access to this module.",
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Not signed in"
+          },
+          "403": {
+            "description": "No access to this module"
+          }
+        }
+      }
+    },
     "/api/admin/orders": {
       "get": {
         "tags": [
@@ -3744,6 +3869,114 @@
         "parameters": [
           {
             "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Not signed in"
+          },
+          "403": {
+            "description": "No access to this module"
+          },
+          "404": {
+            "description": "Not found"
+          }
+        }
+      }
+    },
+    "/api/admin/pages": {
+      "get": {
+        "tags": [
+          "admin/pages"
+        ],
+        "summary": "GET /api/admin/pages",
+        "description": "Admin or staff with access to this module.",
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Not signed in"
+          },
+          "403": {
+            "description": "No access to this module"
+          }
+        }
+      }
+    },
+    "/api/admin/pages/{slug}": {
+      "delete": {
+        "tags": [
+          "admin/pages"
+        ],
+        "summary": "DELETE /api/admin/pages/:slug",
+        "description": "Admin or staff with access to this module.",
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Not signed in"
+          },
+          "403": {
+            "description": "No access to this module"
+          },
+          "404": {
+            "description": "Not found"
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "admin/pages"
+        ],
+        "summary": "PUT /api/admin/pages/:slug",
+        "description": "Admin or staff with access to this module.",
+        "parameters": [
+          {
+            "name": "slug",
             "in": "path",
             "required": true,
             "schema": {
@@ -5510,6 +5743,29 @@
         }
       }
     },
+    "/api/contact/": {
+      "post": {
+        "tags": [
+          "contact"
+        ],
+        "summary": "POST /api/contact/",
+        "description": "Works signed out; signed-in customers get personalised data.",
+        "security": [
+          {},
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          }
+        }
+      }
+    },
     "/api/coupons/available": {
       "get": {
         "tags": [
@@ -5879,6 +6135,43 @@
         }
       }
     },
+    "/api/newsletter/": {
+      "post": {
+        "tags": [
+          "newsletter"
+        ],
+        "summary": "POST /api/newsletter/",
+        "description": "Works signed out; signed-in customers get personalised data.",
+        "security": [
+          {},
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          }
+        }
+      }
+    },
+    "/api/newsletter/unsubscribe": {
+      "post": {
+        "tags": [
+          "newsletter"
+        ],
+        "summary": "POST /api/newsletter/unsubscribe",
+        "description": "Public.",
+        "responses": {
+          "200": {
+            "description": "Success"
+          }
+        }
+      }
+    },
     "/api/orders/": {
       "post": {
         "tags": [
@@ -6001,6 +6294,33 @@
           },
           "401": {
             "description": "Not signed in"
+          }
+        }
+      }
+    },
+    "/api/pages/{slug}": {
+      "get": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "GET /api/pages/:slug",
+        "description": "Public.",
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "404": {
+            "description": "Not found"
           }
         }
       }
@@ -6892,7 +7212,7 @@
           "reviews"
         ],
         "summary": "GET /api/reviews/product/:productId",
-        "description": "Public.",
+        "description": "Works signed out; signed-in customers get personalised data.",
         "parameters": [
           {
             "name": "productId",
@@ -6901,6 +7221,15 @@
             "schema": {
               "type": "string"
             }
+          }
+        ],
+        "security": [
+          {},
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
           }
         ],
         "responses": {
@@ -7208,6 +7537,45 @@
           "wishlist"
         ],
         "summary": "POST /api/wishlist/add",
+        "description": "Signed-in customer.",
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Not signed in"
+          }
+        }
+      }
+    },
+    "/api/wishlist/guest": {
+      "post": {
+        "tags": [
+          "wishlist"
+        ],
+        "summary": "POST /api/wishlist/guest",
+        "description": "Public.",
+        "responses": {
+          "200": {
+            "description": "Success"
+          }
+        }
+      }
+    },
+    "/api/wishlist/merge": {
+      "post": {
+        "tags": [
+          "wishlist"
+        ],
+        "summary": "POST /api/wishlist/merge",
         "description": "Signed-in customer.",
         "security": [
           {

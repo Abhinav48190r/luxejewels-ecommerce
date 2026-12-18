@@ -5,6 +5,9 @@ import { ShieldOff } from 'lucide-react';
 import { MODULES } from '@luxe/shared/permissions';
 import { useAccess } from '../../hooks/useAccess';
 
+/**
+ * @param {{ module?: import('@luxe/shared/permissions').ModuleKey, level?: 'read' | 'write', ownerOnly?: boolean, children: import('react').ReactNode }} props
+ */
 export default function RequireAccess({ module, level = 'read', ownerOnly = false, children }) {
   const { can, isOwner, roleName } = useAccess();
   const allowed = ownerOnly ? isOwner : can(module, level);

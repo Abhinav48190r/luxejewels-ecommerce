@@ -2,7 +2,7 @@
 // "module" items need read access to that module; "ownerOnly" items are for the store owner.
 // The Configuration section also shows the Master Panel and store lists to pricing staff.
 import {
-  LayoutDashboard, BarChart3, Package, Layers, Boxes, Tag, FolderOpen, Image as ImageIcon, ShoppingCart, Truck, Ticket, Users, ShoppingBag, Star, MessageSquare, Shield, KeyRound, Activity, Mail, Settings,
+  LayoutDashboard, BarChart3, Package, Layers, Boxes, Tag, FolderOpen, Image as ImageIcon, ShoppingCart, Truck, Ticket, Users, ShoppingBag, Star, MessageSquare, Shield, KeyRound, Activity, Mail, Settings, Newspaper, FileText, Inbox,
 } from 'lucide-react';
 
 export const NAV_SECTIONS = [
@@ -18,6 +18,7 @@ export const NAV_SECTIONS = [
     { icon: Tag, label: 'Categories', path: '/admin/categories', module: 'catalogue' },
     { icon: FolderOpen, label: 'Collections', path: '/admin/collections', module: 'catalogue' },
     { icon: ImageIcon, label: 'Banners', path: '/admin/banners', module: 'content' },
+    { icon: FileText, label: 'Pages', path: '/admin/pages', module: 'content' },
   ] },
   { title: 'Sales', items: [
     { icon: ShoppingCart, label: 'Orders', path: '/admin/orders', module: 'orders' },
@@ -27,6 +28,8 @@ export const NAV_SECTIONS = [
   { title: 'Customers', items: [
     { icon: Users, label: 'Customers', path: '/admin/customers', module: 'customers' },
     { icon: ShoppingBag, label: 'Abandoned bags', path: '/admin/abandoned', module: 'customers' },
+    { icon: Inbox, label: 'Messages', path: '/admin/messages', module: 'customers' },
+    { icon: Newspaper, label: 'Newsletter', path: '/admin/newsletter', module: 'customers' },
     { icon: Star, label: 'Reviews', path: '/admin/reviews', module: 'reviews' },
     { icon: MessageSquare, label: 'Chat History', path: '/admin/chat-history', module: 'chat' },
   ] },

@@ -1,4 +1,4 @@
-import api from "./api";
+import api from "../lib/api";
 
 // "Tell me when this drops to ₹X" — prices are always worked out on the server
 export const priceAlertService = {

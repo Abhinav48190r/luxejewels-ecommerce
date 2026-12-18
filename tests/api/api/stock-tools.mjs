@@ -61,7 +61,14 @@ ok("order placed", !!order?.id && !!variant, `variant ${variant ? "yes" : "none"
 await sleep(5000);
 const low = (await call("GET", "/admin/inventory?filter=low&limit=50", null, TA)).j;
 ok("item now in the low-stock list", low.data.some((r) => r.variant.sku === SKU) && low.meta.stats.low >= 1, `low ${low.meta.stats.low}`);
-const mails = ((await call("GET", "/admin/emails?kind=low-stock&limit=5", null, TA)).j.data || []).filter((m) => new Date(m.createdAt).getTime() >= before - 2000);
+// the mail goes out after the order responds and the SMTP hop can be slow, so poll for it
+let mails = [];
+for (let i = 0; i < 20 && !mails.length; i++) {
+  mails = ((await call("GET", "/admin/emails?kind=low-stock&limit=5", null, TA)).j.data || []).filter((m) => new Date(m.createdAt).getTime() >= before - 2000);
+  if (!mails.length) await sleep(500);
+}
+await sleep(1500); // a second mail, if one were wrongly sent, would show up by now
+mails = ((await call("GET", "/admin/emails?kind=low-stock&limit=5", null, TA)).j.data || []).filter((m) => new Date(m.createdAt).getTime() >= before - 2000);
 ok("low-stock email sent once", mails.length === 1, mails[0]?.subject);
 
 // cleanup: cancel + restore original stock

@@ -1,9 +1,10 @@
 import { useState, useEffect, useMemo, useRef } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
+import { MADE_TO_ORDER_STOCK } from '@luxe/shared/catalogue';
+import { imageUrl, imageSrcSet } from '../../lib/images';
 import { productService } from '../../services/productService';
 import { useCart } from '../../context/CartContext';
 import { useWishlist } from '../../context/WishlistContext';
-import { useAuth } from '../../context/AuthContext';
 import ProductCard from '../../components/product/ProductCard';
 import ReviewsSection from '../../components/reviews/ReviewsSection';
 import Loader from '../../components/common/Loader';
@@ -12,7 +13,7 @@ import Breadcrumb from '../../components/common/Breadcrumb';
 import {
   ShoppingBag, Heart, Star, Truck, Shield, Award, RefreshCcw,
   Minus, Plus, ChevronLeft, ChevronRight, ZoomIn, X, Check,
-  Diamond, Gem, FileCheck, Sparkles,
+  Diamond, Gem, Sparkles,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useLiveQuote, ProductOptionPicker, LivePriceCard } from '../../components/product/LivePricing';
@@ -22,6 +23,7 @@ import RateWatch from '../../components/product/RateWatch';
 import Modal from '../../components/common/Modal';
 import RingSizer from '../../components/product/RingSizer';
 import TryOn from '../../components/product/TryOn';
+import CertificatePanel from '../../components/product/CertificatePanel';
 import { Ruler, Camera } from 'lucide-react';
 import { inr } from '../../utils/format';
 import { addRecent } from '../../utils/recentlyViewed';
@@ -32,7 +34,6 @@ const ProductDetailPage = () => {
   const navigate = useNavigate();
   const { addToCart } = useCart();
   const { addToWishlist, removeFromWishlist, isInWishlist } = useWishlist();
-  const { isAuthenticated } = useAuth();
 
   const [product, setProduct] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -49,6 +50,10 @@ const ProductDetailPage = () => {
   const touchX = useRef(null);
   // products made with the new pricing engine: customer picks metal/colour/size/stone, server prices it
   // Product structured data from what the page actually shows (live price, stock, reviews)
+  const stockLevels = (product?.variants || []).filter((v) => v.isActive !== false).map((v) => Number(v.stockQuantity) || 0);
+  const availability = product?.isActive === false ? 'Discontinued'
+    : stockLevels.some((n) => n > 0 && n < MADE_TO_ORDER_STOCK) ? 'InStock'
+      : stockLevels.some((n) => n >= MADE_TO_ORDER_STOCK) ? 'MadeToOrder' : 'OutOfStock';
   const seoPrice = product ? Math.round(Number(product.pricing?.quote?.total || product.pricing?.from || product.displayPrice || product.basePrice) || 0) : 0;
   useSeo(product ? {
     title: product.name,
@@ -64,9 +69,13 @@ const ProductDetailPage = () => {
       sku: product.variants?.[0]?.sku || product.slug,
       brand: { '@type': 'Brand', name: 'LuxeJewels' },
       category: product.category?.name,
-      offers: { '@type': 'Offer', priceCurrency: 'INR', price: seoPrice || undefined, availability: product.isActive === false ? 'https://schema.org/Discontinued' : 'https://schema.org/InStock', url: window.location.href },
+      offers: { '@type': 'Offer', priceCurrency: 'INR', price: seoPrice || undefined, availability: `https://schema.org/${availability}`, url: `${window.location.origin}/products/${product.slug}` },
       ...(product.reviewCount > 0 ? { aggregateRating: { '@type': 'AggregateRating', ratingValue: product.rating, reviewCount: product.reviewCount } } : {}),
     },
+    breadcrumbs: [
+      ...(product.category?.slug ? [{ name: product.category.name, path: `/products?category=${encodeURIComponent(product.category.slug)}` }] : []),
+      { name: product.name },
+    ],
   } : { title: 'Jewellery' });
   const live = useLiveQuote({ productId: product?.pricing ? product.id : null, initialQuote: product?.pricing?.quote || null });
 
@@ -123,22 +132,11 @@ const ProductDetailPage = () => {
   };
 
   const handleWishlist = async () => {
-    if (!isAuthenticated) {
-      toast.error('Please sign in');
-      navigate('/login', { state: { from: window.location.pathname } });
-      return;
-    }
-    try {
-      if (isInWishlist(product.id)) {
-        await removeFromWishlist(product.id);
-        toast.success('Removed from wishlist');
-      } else {
-        await addToWishlist(product.id);
-        toast.success('Saved to wishlist');
-      }
-    } catch {
-      toast.error('Failed to update');
-    }
+    // guests can save too: the list is kept in this browser until they sign in
+    const saved = isInWishlist(product.id);
+    const r = saved ? await removeFromWishlist(product.id) : await addToWishlist(product.id);
+    if (r?.success === false) toast.error(r.message || 'Could not update your wishlist');
+    else toast.success(saved ? 'Removed from wishlist' : 'Saved to wishlist');
   };
 
   useEffect(() => {
@@ -256,10 +254,13 @@ const ProductDetailPage = () => {
             >
               <img
                 src={
-                  product.images?.[selectedImage]?.url ||
+                  imageUrl(product.images?.[selectedImage]?.url, 1080) ||
                   'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1 1"><rect width="1" height="1" fill="%231a1a1a"/></svg>'
                 }
+                srcSet={imageSrcSet(product.images?.[selectedImage]?.url)}
+                sizes="(max-width: 1024px) 100vw, 50vw"
                 alt={product.images?.[selectedImage]?.altText || product.name}
+                fetchPriority="high"
                 className="w-full h-full object-cover"
               />
 
@@ -324,8 +325,10 @@ const ProductDetailPage = () => {
                     }`}
                   >
                     <img
-                      src={img.url}
+                      src={imageUrl(img.url, 200)}
                       alt=""
+                      loading="lazy"
+                      decoding="async"
                       className="w-full h-full object-cover"
                     />
                   </button>
@@ -926,74 +929,7 @@ const ProductDetailPage = () => {
               </div>
             )}
 
-            {activeTab === 'certification' && (
-              <div>
-                {product.certification ? (
-                  <div className="glass-card p-10">
-                    <div className="flex items-start gap-6">
-                      <div className="w-16 h-16 rounded-2xl bg-obsidian-50 flex items-center justify-center flex-shrink-0 shadow-gold-glow-strong">
-                        <FileCheck
-                          size={28}
-                          className="text-obsidian-950"
-                          strokeWidth={1.5}
-                        />
-                      </div>
-                      <div className="flex-1">
-                        <p className="text-xs uppercase tracking-[0.28em] text-gold-500 font-semibold mb-2">
-                          Certified Authentic
-                        </p>
-                        <h3 className="font-serif text-3xl text-obsidian-50 mb-4">
-                          {product.certification} Certified
-                        </h3>
-                        <p className="text-obsidian-300 leading-relaxed mb-8">
-                          Each piece has been independently verified and
-                          certified by {product.certification}, one of the
-                          world's most trusted gemological institutes.
-                        </p>
-
-                        <div className="grid sm:grid-cols-2 gap-6 pt-6 border-t border-obsidian-700/30">
-                          <div>
-                            <p className="text-xs uppercase tracking-[0.24em] text-obsidian-500 mb-1">
-                              Certificate No.
-                            </p>
-                            <p className="font-mono text-obsidian-100">
-                              {product.certificationNo || '—'}
-                            </p>
-                          </div>
-                          {product.certificationDate && (
-                            <div>
-                              <p className="text-xs uppercase tracking-[0.24em] text-obsidian-500 mb-1">
-                                Issued
-                              </p>
-                              <p className="text-obsidian-100">
-                                {new Date(
-                                  product.certificationDate,
-                                ).toLocaleDateString('en-IN', {
-                                  day: 'numeric',
-                                  month: 'long',
-                                  year: 'numeric',
-                                })}
-                              </p>
-                            </div>
-                          )}
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                ) : (
-                  <div className="text-center py-16">
-                    <FileCheck
-                      size={40}
-                      className="text-obsidian-600 mx-auto mb-4"
-                      strokeWidth={1.5}
-                    />
-                    <p className="text-obsidian-400">
-                      This piece includes LuxeJewels' authenticity guarantee.
-                    </p>
-                  </div>
-                )}
-              </div>
-            )}
+            {activeTab === 'certification' && <CertificatePanel product={product} />}
 
             {activeTab === 'reviews' && (
               <ReviewsSection productId={product.id} />
@@ -1024,7 +960,7 @@ const ProductDetailPage = () => {
               {product.partOfSets.map((k) => (
                 <Link key={k.id} to={`/kits/${k.slug}`} className="group flex items-center gap-4 p-3 border border-[var(--color-border)] hover:border-gold-400/60 transition-colors" style={{ borderRadius: 'var(--radius-lg)' }}>
                   <div className="w-20 h-20 shrink-0 overflow-hidden bg-obsidian-800" style={{ borderRadius: 'var(--radius-control)' }}>
-                    {k.image && <img src={k.image} alt="" loading="lazy" className="w-full h-full object-cover" />}
+                    {k.image && <img src={imageUrl(k.image, 320)} alt="" loading="lazy" decoding="async" className="w-full h-full object-cover" />}
                   </div>
                   <div className="min-w-0">
                     <p className="text-xs uppercase tracking-[0.08em] text-obsidian-400">Set</p>
@@ -1135,7 +1071,7 @@ const ProductDetailPage = () => {
             <X size={22} className="text-white" />
           </button>
           <img
-            src={product.images?.[selectedImage]?.url}
+            src={imageUrl(product.images?.[selectedImage]?.url, 1600)}
             alt={product.name}
             className="max-w-full max-h-full object-contain"
             onClick={(e) => e.stopPropagation()}

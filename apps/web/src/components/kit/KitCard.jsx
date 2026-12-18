@@ -1,21 +1,17 @@
-import { Link, useNavigate, useLocation } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { Layers, ArrowRight, Heart } from 'lucide-react';
 import { memo, useCallback } from 'react';
 import toast from 'react-hot-toast';
 import OptimizedImage from '../common/OptimizedImage';
 import { useWishlist } from '../../context/WishlistContext';
-import { useAuth } from '../../context/AuthContext';
 import { inr } from '../../utils/format';
 import { KIT_TYPES } from '../admin/pricing/set/SetSteps';
 
 const KIT_TYPE_LABELS = Object.fromEntries(KIT_TYPES);
 
 // Sets are built part by part, so the card goes to the set builder (no quick add).
-const KitCard = memo(({ kit }) => {
+const KitCard = memo(/** @param {{ kit: any }} props */ ({ kit }) => {
   const { addToWishlist, removeFromWishlist, isInWishlist } = useWishlist();
-  const { isAuthenticated } = useAuth();
-  const navigate = useNavigate();
-  const location = useLocation();
 
   const discount = Math.round(kit.discount || 0);
   const finalPrice = Number(kit.displayPrice) > 0 ? Number(kit.displayPrice) : Number(kit.basePrice) || 0;
@@ -26,15 +22,11 @@ const KitCard = memo(({ kit }) => {
   const inWishlist = isInWishlist(kit.id);
 
   const handleWishlist = useCallback(async () => {
-    if (!isAuthenticated) {
-      toast('Sign in to save sets to your wishlist', { icon: '♡' });
-      navigate('/login', { state: { from: location.pathname + location.search } });
-      return;
-    }
+    // guests can save too: the list is kept in this browser until they sign in
     const r = inWishlist ? await removeFromWishlist(kit.id) : await addToWishlist({ kitId: kit.id });
     if (r?.success === false) toast.error(r.message || 'Could not update your wishlist');
     else toast.success(inWishlist ? 'Removed from wishlist' : 'Saved to wishlist');
-  }, [isAuthenticated, inWishlist, addToWishlist, removeFromWishlist, kit.id, navigate, location]);
+  }, [inWishlist, addToWishlist, removeFromWishlist, kit.id]);
 
   return (
     <article className="group glass-card overflow-hidden relative isolate flex flex-col has-[a:focus-visible]:ring-2 has-[a:focus-visible]:ring-gold-400">

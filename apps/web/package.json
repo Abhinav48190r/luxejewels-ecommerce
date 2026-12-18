@@ -8,6 +8,7 @@
     "build": "vite build",
     "preview": "vite preview",
     "typecheck": "tsc -p tsconfig.json",
+    "test": "node --test \"edge/**/*.test.ts\"",
     "lint": "eslint ."
   },
   "dependencies": {

@@ -1,8 +1,9 @@
 // Products: storefront listing, filters, detail page, homepage rails and admin status changes.
-import type { Prisma } from "@prisma/client";
+import { Prisma } from "@prisma/client";
 import prisma from "../config/database.js";
 import { generateUniqueSlug } from "../utils/slug.js";
 import type { GalleryImage } from "@luxe/shared/images";
+import { MADE_TO_ORDER_STOCK } from "@luxe/shared/catalogue";
 
 /** One engine-priced variant row, as the 6-step product form saves it. */
 export interface SpecVariantRow {
@@ -39,12 +40,25 @@ export interface ProductListQuery {
   isNewArrival?: string;
   isActive?: string;
   sort?: string;
+  /** Stone type ids from the Master Panel (lgd, nd, emer…): offered as a choice or set as a fixed stone. */
+  stone?: string;
+  occasion?: string;
+  /** "true": at least one variant is in stock now (not made to order). */
+  readyToShip?: string;
+}
+
+/** One page of the listing: `nextCursor` is the id to pass as `cursor` for the next page (null on the last). */
+export interface ListPage<T> {
+  total: number;
+  items: T[];
+  nextCursor: string | null;
 }
 
 const LIVE = { isActive: true };
 const PRIMARY_IMAGE_CARD = { where: { isPrimary: true }, take: 1, select: { url: true, altText: true } };
 const PRIMARY_IMAGE_URL = { where: { isPrimary: true }, take: 1, select: { url: true } };
-const CHEAPEST_VARIANT = { where: { isActive: true }, take: 1, orderBy: { price: "asc" as const } };
+// the SKU breaks price ties, so the same variant shows every time
+const CHEAPEST_VARIANT = { where: { isActive: true }, take: 1, orderBy: [{ price: "asc" as const }, { sku: "asc" as const }] };
 const RATINGS = { select: { rating: true } };
 
 const LIST_SELECT = {
@@ -175,22 +189,55 @@ const SORTS: Record<string, Prisma.ProductOrderByWithRelationInput> = {
 // one value or a comma list ("rings,earrings"): any of them matches
 const list = (v?: string) => (v ? String(v).split(",").map((x) => x.trim()).filter(Boolean) : []);
 
-async function listWhere(q: ProductListQuery): Promise<Prisma.ProductWhereInput> {
+// LIKE pattern for a literal substring
+const likeText = (s: string) => `%${s.replace(/[\\%_]/g, "\\$&")}%`;
+
+/**
+ * Product ids matching a search, best match first (at most 200).
+ * Every word must match: full-text over name, category, metal, stone, occasion, brand and
+ * short description, or (for typos) trigram similarity to the name and category.
+ * A name or SKU substring of the whole query always matches.
+ */
+async function searchIds(term: string): Promise<string[]> {
+  const q = term.trim().slice(0, 100);
+  if (!q) return [];
+  const words = q.split(/\s+/).filter(Boolean).slice(0, 6);
+  const like = likeText(q);
+  const rows = await prisma.$queryRaw<{ id: string }[]>`
+    WITH doc AS (
+      SELECT p.id, p.name, concat_ws(' ', p.name, c.name) AS label,
+        to_tsvector('english', concat_ws(' ', p.name, c.name, p."metalType", p."stoneType", p.occasion, p.brand, p."shortDescription")) AS v
+      FROM "Product" p LEFT JOIN "Category" c ON c.id = p."categoryId"
+    )
+    SELECT d.id
+    FROM doc d, websearch_to_tsquery('english', ${q}) tq
+    WHERE (
+        -- at least one word that full-text can use ("the", "for" alone match nothing)
+        EXISTS (SELECT 1 FROM unnest(${words}::text[]) AS w WHERE numnode(plainto_tsquery('english', w)) > 0)
+        AND NOT EXISTS (
+        SELECT 1 FROM unnest(${words}::text[]) AS w
+        WHERE numnode(plainto_tsquery('english', w)) > 0
+          AND NOT (d.v @@ plainto_tsquery('english', w) OR strict_word_similarity(w, d.label) >= 0.45)
+        )
+      )
+       OR d.name ILIKE ${like}
+       OR EXISTS (SELECT 1 FROM "ProductVariant" pv WHERE pv."productId" = d.id AND pv.sku ILIKE ${like})
+    ORDER BY ts_rank(d.v, tq) + strict_word_similarity(${q}, d.name) DESC, d.name ASC
+    LIMIT 200`;
+  return rows.map((r) => r.id);
+}
+
+async function listWhere(q: ProductListQuery): Promise<{ where: Prisma.ProductWhereInput; ranked: string[] | null }> {
   const where: Prisma.ProductWhereInput = {};
+  const and: Prisma.ProductWhereInput[] = [];
+  let ranked: string[] | null = null;
   const isActive = q.isActive ?? "true";
   if (isActive === "true") where.isActive = true;
   if (isActive === "false") where.isActive = false;
 
-  if (q.search) {
-    const term = { contains: q.search.trim(), mode: "insensitive" as const };
-    where.OR = [
-      { name: term },
-      { brand: term },
-      { metalType: term },
-      { stoneType: term },
-      { shortDescription: term },
-      { variants: { some: { sku: term } } },
-    ];
+  if (q.search?.trim()) {
+    ranked = await searchIds(q.search);
+    where.id = { in: ranked };
   }
 
   const cats = list(q.category);
@@ -222,12 +269,51 @@ async function listWhere(q: ProductListQuery): Promise<Prisma.ProductWhereInput>
   if (q.isFeatured === "true") where.isFeatured = true;
   if (q.isBestSeller === "true") where.isBestSeller = true;
   if (q.isNewArrival === "true") where.isNewArrival = true;
-  return where;
+
+  const stones = list(q.stone);
+  if (stones.length) {
+    and.push({
+      OR: stones.flatMap((st): Prisma.ProductWhereInput[] => [
+        { AND: [{ pricingSpec: { path: ["stones", "has"], equals: true } }, { pricingSpec: { path: ["stones", "offer", st, "on"], equals: true } }] },
+        { AND: [{ pricingSpec: { path: ["stones", "has"], equals: true } }, { pricingSpec: { path: ["stones", "groups"], array_contains: [{ st, price: "fixed" }] } }] },
+      ]),
+    });
+  }
+  const occasions = list(q.occasion);
+  if (occasions.length) {
+    and.push({ OR: [...occasions.map((o) => ({ pricingSpec: { path: ["occasions"], array_contains: [o] } })), { occasion: { in: occasions } }] });
+  }
+  if (q.readyToShip === "true") {
+    and.push({ variants: { some: { isActive: true, inventory: { stockQuantity: { gt: 0, lt: MADE_TO_ORDER_STOCK } } } } });
+  }
+  if (and.length) where.AND = and;
+  return { where, ranked };
 }
 
 type VariantFacet = "metalType" | "metalPurity" | "metalColor";
 
+export type StockState = "ready" | "made-to-order" | "out";
+
 export const productRepository = {
+  /**
+   * For listing cards: "ready" when a live variant has real stock, "made-to-order" when one is
+   * made on demand (stock set to MADE_TO_ORDER_STOCK), otherwise "out".
+   */
+  stockStates: async (ids: string[]): Promise<Record<string, StockState>> => {
+    if (!ids.length) return {};
+    const rows = await prisma.productVariant.findMany({
+      where: { productId: { in: ids }, isActive: true },
+      select: { productId: true, inventory: { select: { stockQuantity: true } } },
+    });
+    const out: Record<string, StockState> = Object.fromEntries(ids.map((id) => [id, "out" as StockState]));
+    for (const r of rows) {
+      const n = r.inventory?.stockQuantity ?? 0;
+      if (n > 0 && n < MADE_TO_ORDER_STOCK) out[r.productId] = "ready";
+      else if (n >= MADE_TO_ORDER_STOCK && out[r.productId] !== "ready") out[r.productId] = "made-to-order";
+    }
+    return out;
+  },
+
   findSpec: (id: string) => prisma.product.findUnique({ where: { id }, select: { id: true, pricingSpec: true } }),
   updateFlags: (id: string, data: ProductFlags) => prisma.product.update({ where: { id }, data }),
 
@@ -256,15 +342,51 @@ export const productRepository = {
     return { categories, metals, purities, colours, genders, price };
   },
 
+  /** How many live products the listing would show for these filters (facet counts use the same rules as the filter). */
+  countMatching: async (q: ProductListQuery) => prisma.product.count({ where: (await listWhere({ ...q, isActive: "true" })).where }),
+
+  /** Live products per occasion, from the form's occasion list and the older single occasion column. */
+  occasionCounts: () =>
+    prisma.$queryRaw<{ occasion: string; count: bigint }[]>`
+      SELECT o AS occasion, count(DISTINCT p.id) AS count
+      FROM "Product" p,
+        LATERAL (
+          SELECT jsonb_array_elements_text(CASE WHEN jsonb_typeof(p."pricingSpec"->'occasions') = 'array' THEN p."pricingSpec"->'occasions' ELSE '[]'::jsonb END)
+          UNION SELECT p.occasion WHERE p.occasion IS NOT NULL
+        ) AS t(o)
+      WHERE p."isActive" = true
+      GROUP BY o`,
+
   /** How many live products have an active variant with this value. */
   countWithVariant: (field: VariantFacet, value: string) =>
     prisma.product.count({ where: { ...LIVE, variants: { some: { isActive: true, [field]: value } } } }),
 
-  /** One page of the product listing and the total that matches the filters. */
-  listPage: async (q: ProductListQuery, skip: number, take: number) => {
-    const where = await listWhere(q);
-    const orderBy = SORTS[q.sort ?? ""] ?? { createdAt: "desc" };
-    return Promise.all([prisma.product.count({ where }), prisma.product.findMany({ where, orderBy, skip, take, select: LIST_SELECT })]);
+  /**
+   * One page of the product listing. Pass `cursor` (the previous page's last id) for the
+   * next page, or `skip` for numbered pages. A search without a sort is ordered by best match.
+   */
+  listPage: async (q: ProductListQuery, skip: number, take: number, cursor?: string | null) => {
+    const { where, ranked } = await listWhere(q);
+
+    if (ranked && !SORTS[q.sort ?? ""]) {
+      const matching = new Set((await prisma.product.findMany({ where, select: { id: true } })).map((r) => r.id));
+      const ids = ranked.filter((id) => matching.has(id));
+      const start = cursor ? ids.indexOf(cursor) + 1 : skip;
+      const pageIds = start > 0 || !cursor ? ids.slice(start, start + take) : [];
+      const rows = await prisma.product.findMany({ where: { id: { in: pageIds } }, select: LIST_SELECT });
+      const byId = new Map(rows.map((r) => [r.id, r]));
+      const items = pageIds.flatMap((id) => byId.get(id) ?? []);
+      return { total: ids.length, items, nextCursor: start + take < ids.length ? (pageIds.at(-1) ?? null) : null };
+    }
+
+    // the id breaks ties, so pages never repeat or skip a product
+    const orderBy = [SORTS[q.sort ?? ""] ?? { createdAt: "desc" as const }, { id: "asc" as const }];
+    const [total, rows] = await Promise.all([
+      prisma.product.count({ where }),
+      prisma.product.findMany({ where, orderBy, take: take + 1, ...(cursor ? { cursor: { id: cursor }, skip: 1 } : { skip }), select: LIST_SELECT }),
+    ]);
+    const items = rows.slice(0, take);
+    return { total, items, nextCursor: rows.length > take ? (items.at(-1)?.id ?? null) : null };
   },
 
   /** Storefront detail page. */

@@ -25,6 +25,10 @@ const has = {
 const SUITES = [
   { name: "catalogue", file: "catalogue.mjs" },
   { name: "catalogue-admin", file: "catalogue-admin.mjs" },
+  { name: "listing-search", file: "listing-search.mjs" },
+  { name: "product-page", file: "product-page.mjs" },
+  { name: "wishlist-reviews", file: "wishlist-reviews.mjs" },
+  { name: "content-contact", file: "content-contact.mjs" },
   { name: "e2e", file: "e2e.mjs", needs: ["razorpay"] },
   { name: "cart-checkout", file: "cart-checkout.mjs", needs: ["razorpay"] },
   { name: "quick-checkout", file: "quick-checkout.mjs" },
@@ -36,6 +40,7 @@ const SUITES = [
   { name: "gift-mode", file: "gift-mode.mjs" },
   { name: "price-alerts", file: "price-alerts.mjs" },
   { name: "stock-tools", file: "stock-tools.mjs" },
+  { name: "newsletter", file: "newsletter.mjs" },
   { name: "review-moderation", file: "review-moderation.mjs", needs: ["cloudinary"] },
   { name: "photo-reviews", file: "photo-reviews.mjs", needs: ["cloudinary"] },
   { name: "password-reset", file: "password-reset.mjs", needs: ["mail"] },

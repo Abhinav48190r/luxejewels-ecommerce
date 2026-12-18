@@ -2,7 +2,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import Loader from '../../components/common/Loader';
-import api from '../../services/api';
+import api from '../../lib/api';
 
 export default function StopBagRemindersPage() {
   const [params] = useSearchParams();

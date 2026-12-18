@@ -26,6 +26,21 @@ export const DEFAULT_SETTINGS = {
     codEnabled: true,
     codMaxOrder: 50000, // cash on delivery only up to this order total (0 = no limit)
   },
+  // Grievance officer, shown in the footer and on /grievance
+  // (Consumer Protection (E-Commerce) Rules 2020; demo values, replace with the real officer)
+  grievance: {
+    name: "Priya Sharma",
+    designation: "Grievance Officer",
+    email: "grievance@luxejewels.in",
+    phone: "+91 98765 43211",
+    address: "Zaveri Bazaar, Mumbai 400002",
+    hours: "Mon – Fri, 10 am – 6 pm IST",
+  },
+  // Google Tag Manager container. Empty = no analytics or marketing tags at all; when set, the
+  // storefront loads it only after the shopper agrees in the cookie banner (Consent Mode v2).
+  analytics: {
+    gtmId: "",
+  },
   // modules that ship switched off (Admin → Settings → Modules)
   features: { ...DEFAULT_FEATURES },
 };
@@ -47,6 +62,8 @@ const merge = (saved) => ({
   store: { ...DEFAULT_SETTINGS.store, ...(saved?.store || {}) },
   shipping: { ...DEFAULT_SETTINGS.shipping, ...(saved?.shipping || {}) },
   payment: { ...DEFAULT_SETTINGS.payment, ...(saved?.payment || {}) },
+  grievance: { ...DEFAULT_SETTINGS.grievance, ...(saved?.grievance || {}) },
+  analytics: { ...DEFAULT_SETTINGS.analytics, ...(saved?.analytics || {}) },
   features: parseFeatureFlags(saved?.features).flags,
 });
 
@@ -65,10 +82,10 @@ class SettingsService {
   // What the storefront may see (no internal limits beyond what checkout needs)
   async getPublic() {
     const s = await this.get();
-    return { store: s.store, shipping: s.shipping, payment: s.payment, features: s.features };
+    return { store: s.store, shipping: s.shipping, payment: s.payment, grievance: s.grievance, analytics: s.analytics, features: s.features };
   }
 
-  // section: "store" | "shipping" | "payment" | "features"
+  // section: "store" | "shipping" | "payment" | "grievance" | "analytics" | "features"
   async update(section, input = {}) {
     const current = await this.get();
     const next = { ...current };
@@ -95,6 +112,25 @@ class SettingsService {
       const codEnabled = !!input.codEnabled;
       if (!razorpayEnabled && !codEnabled) throw bad("Keep at least one way to pay switched on");
       next.payment = { razorpayEnabled, codEnabled, codMaxOrder: money(input.codMaxOrder ?? 0, "Cash-on-delivery limit") };
+    } else if (section === "grievance") {
+      // the rules require a named officer and a way to reach them
+      const name = clean(input.name, 80);
+      const email = clean(input.email, 120);
+      if (!name) throw bad("Grievance officer name is required");
+      if (!email || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) throw bad("Enter a valid email for the grievance officer");
+      next.grievance = {
+        name,
+        designation: clean(input.designation, 80) || "Grievance Officer",
+        email,
+        phone: clean(input.phone, 40),
+        address: clean(input.address, 200),
+        hours: clean(input.hours, 80),
+      };
+    } else if (section === "analytics") {
+      // the ID goes into a script URL on every page, so only the exact GTM format is accepted
+      const gtmId = clean(input.gtmId, 20).toUpperCase();
+      if (gtmId && !/^GTM-[A-Z0-9]{4,12}$/.test(gtmId)) throw bad("The Tag Manager ID looks like GTM-XXXXXXX");
+      next.analytics = { gtmId };
     } else if (section === "features") {
       const { flags, unknown } = parseFeatureFlags(input, current.features);
       if (unknown.length) throw bad(`Unknown module: ${unknown.join(", ")}`);

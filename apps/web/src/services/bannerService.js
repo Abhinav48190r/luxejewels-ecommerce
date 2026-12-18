@@ -1,4 +1,4 @@
-import api from "./api";
+import api from "../lib/api";
 
 // Response shape assumed:
 // { success: true, data: [{ id, title, subtitle, description, image, link, buttonText, position, sortOrder, isActive }, ...] }

@@ -45,6 +45,31 @@ ESLint fails the build when a file outside `src/repositories` (and `src/config`)
 - Money is stored as `Decimal`, never float. Orders keep a full price snapshot, so invoices never change after the fact.
 - Rates, percentages and factors are `Decimal` too (`0003_money_decimal`). The ones the pricing code reads as numbers are converted back to plain numbers on read in `src/config/numberFields.ts`, so API responses keep their shape. A column that moves from `Float` to `Decimal` is added there.
 
+## Product listing and search
+
+- `GET /api/products` takes the filters (`category`, `metalType`, `stone`, `occasion`, `readyToShip`, `minPrice`, `maxPrice`…), a `sort`, and either `page` or `cursor`. `meta.nextCursor` is the id to pass for the next page; it is `null` on the last page. Every sort ends with the product id, so cursor pages never skip or repeat a product.
+- `GET /api/products/facets` returns each filter value with the number of live products that match it. The counts use the same conditions as the listing, so a facet count always equals the listing total for that filter.
+- Search (`productRepository.searchIds`) uses PostgreSQL full-text search plus trigram similarity (`pg_trgm`, migration `0005_search_trigram`). Every word of the query must match, either as a full-text word or as a close spelling of a word in the product name or category; a full SKU also matches. With no sort chosen, results are ranked by relevance. Known limit: two swapped letters ("neckalce") are not caught.
+- Every listing card carries `stock`: `ready` (some active variant has real stock), `made-to-order` (only the made-to-order marker, `MADE_TO_ORDER_STOCK`) or `out`. It uses the same rule as the `readyToShip` filter, so the "Ready to ship" badge, the filter and its facet count always agree.
+- A product's "from" price is cached in `Product.basePrice`. `pricing/reprice.js` recomputes it for every product after any rate or master-table change.
+
+## Storefront shell
+
+- The header's mega menu, mobile drawer and the gold-rate chip read `apps/web/src/lib/storefront.ts`. It asks `/products/facets`, `/collections` and `/pricing/today` once per page load and shares the answer, and it leaves out categories, occasions and collections with no live products.
+- Search keeps the last 6 searches in this browser only (`luxe-recent-searches`).
+- Newsletter sign-ups (`/api/newsletter`) are stored in `NewsletterSubscriber`. Signing up always gets the same answer, so the form can't reveal who subscribes. Unsubscribing keeps the row with `unsubscribedAt`, as a record of when consent was withdrawn. Staff with the Customers module see the list and export it as CSV (cells that a spreadsheet would run as a formula are prefixed with `'`).
+- `components/common/Modal.tsx` renders into `document.body` through a portal. A modal opened from inside a product card must not sit inside the card, or the card's full-size link catches the clicks meant for the dialog.
+- The certificate download link on a product page is shown only for `http`/`https` URLs.
+- Guests can save to the wishlist. Their product and set ids live in this browser (`luxe-guest-wishlist`, up to 50) and `POST /api/wishlist/guest` turns them into cards with today's prices, leaving out hidden pieces. On sign-in `POST /api/wishlist/merge` adds them to the account (already-saved and hidden ones are skipped) and the browser copy is cleared. This mirrors the guest bag in `CartContext`.
+- Reviews: whole stars only; the comment is trimmed before the 10-character minimum is checked. "Verified buyer" means an order with the piece that is paid, or delivered (cash on delivery), and not cancelled or refunded. `GET /api/reviews/product/:id` also returns the signed-in shopper's own review as `meta.mine` (sent with `Cache-Control: private, no-store`), so the page offers Edit and Delete instead of a second review.
+- `GET /api/collections/:slug` returns the collection and its live counts only; its pieces and sets come from `/products?collection=` and `/kits?collection=`. An archived or empty collection, and an archived category, answer 404 even from a saved link.
+- Info pages (About, FAQ, Contact, Size guide, Care, Sustainability, Certifications, Press) are edited in Admin → Pages (Content module). `@luxe/shared/content` holds the slugs, the built-in text (shown until a page is edited, and what Reset goes back to) and a small markup: `##`/`###` headings, `- ` lists, `**bold**`, `[text](url)`. `ContentBlocks` renders the parsed blocks as React elements and never as HTML; links may only go to `/…`, `http(s)`, `mailto:` or `tel:`. The FAQ page's `###` questions become `FAQPage` structured data.
+- The contact form (`POST /api/contact`, 5 per 15 minutes per IP in production) stores a `ContactMessage` and mails the store address from Settings. Nothing is mailed to the address typed into the form, so the form can't be used to send mail to someone else; a hidden `website` field catches bots. Staff work through Admin → Messages (Customers module).
+- Cookie consent: Admin → Settings → Analytics takes a Google Tag Manager ID. With no ID there is no banner and no tag. With one, `lib/consent.ts` sets Google Consent Mode v2 to "denied", and loads Tag Manager only after the shopper allows analytics or marketing in the banner; taking consent back reloads the page. The choice lives in this browser (`luxe-consent`) and can be changed from "Cookie settings" in the footer.
+- `/middleware.ts` (Vercel Routing Middleware, logic in `apps/web/edge/preview.ts`) writes each product's and set's title, description, image and price into the first HTML, so link previews and crawlers that don't run JavaScript see the right page. It also serves `/robots.txt` with the sitemap's full address and passes `/sitemap.xml` through from the API. It reads `API_URL` (or `VITE_API_URL`) at runtime; if the API is slow or down, the plain page is served.
+- Images: `lib/images.ts` asks Cloudinary (`w_…,c_limit,q_auto,f_auto`) and Unsplash for the width a slot needs and builds a `srcset` from 320 to 1600 px. `OptimizedImage` uses it, lazy-loads unless `priority`, and decodes off the main thread.
+- The grievance officer is a settings section (`grievance`), shown in the footer and on `/grievance` as the Consumer Protection (E-Commerce) Rules 2020 require.
+
 ## Errors
 
 - **Throw `AppError` for expected failures.** It lives in `src/lib/errors.ts`; use the helpers such as `badRequest`, `notFound` and `conflict`.
@@ -111,6 +136,8 @@ Every staff member (user with role `ADMIN`) has one **staff role**. A role grant
    - run `npm run typecheck`, `npm run lint`, `npm test` and the API suites;
    - commit.
 4. **Shared rules go in `packages/shared`.** Anything both apps need (validation, constants, pure calculations) lives there instead of being copied. For example, address rules are in `@luxe/shared/address`, the pricing engine in `@luxe/shared/pricing/engine`, paise-safe money helpers in `@luxe/shared/money`, the CGST/SGST/IGST split in `@luxe/shared/tax` and the gallery alt text rule in `@luxe/shared/images`.
+5. **Web requests go through `apps/web/src/lib/api.ts`.** It sends the CSRF header and refreshes the session once on a 401. In TypeScript code, use the typed helpers (`apiGet<T>`, `apiPost<T>`…) with the response envelope from `@luxe/shared/api`, and `errorMessage(e)` for the text to show when a request fails.
+6. **Pages render inside an error boundary** (`components/common/ErrorBoundary.tsx`) in both layouts, so a crash in one page keeps the header and a way back. Unknown addresses show `pages/NotFoundPage.tsx` (marked `noindex`).
 
 ## Security conventions (already in place; keep them)
 

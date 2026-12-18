@@ -32,7 +32,13 @@ export const reviewRepository = {
   /** True when the shopper has a confirmed, shipped or delivered order containing the product. */
   hasBought: async (userId: string, productId: string) =>
     !!(await prisma.order.findFirst({
-      where: { userId, status: { in: ["DELIVERED", "SHIPPED", "CONFIRMED"] }, orderItems: { some: { productId } } },
+      // paid online, or cash on delivery that has been delivered; cancelled and refunded orders don't count
+      where: {
+        userId,
+        status: { notIn: ["CANCELLED", "REFUNDED"] },
+        OR: [{ paymentStatus: "PAID" }, { status: "DELIVERED" }],
+        orderItems: { some: { productId } },
+      },
       select: { id: true },
     })),
 

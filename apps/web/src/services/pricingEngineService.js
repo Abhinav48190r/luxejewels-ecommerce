@@ -1,4 +1,4 @@
-import api from "./api";
+import api from "../lib/api";
 
 // Single pricing engine (server). The client never computes prices itself.
 export const pricingEngineService = {

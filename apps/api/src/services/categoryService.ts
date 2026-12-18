@@ -23,7 +23,8 @@ const categoryService = {
 
   async getCategoryBySlug(slug: string) {
     const category = await repo.findBySlug(slug);
-    if (!category) throw notFound("Category not found");
+    // an archived category is hidden, even from a saved link
+    if (!category || !category.isActive) throw notFound("Category not found");
     return category;
   },
 

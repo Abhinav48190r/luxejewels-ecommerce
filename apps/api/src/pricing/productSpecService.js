@@ -10,8 +10,9 @@ import { invalidateProductCache } from "../utils/cache.js";
 import { getEngine } from "./masterStore.js";
 import { num } from "@luxe/shared/pricing/engine";
 import { galleryProblem, cleanGallery } from "@luxe/shared/images";
+import { MADE_TO_ORDER_STOCK } from "@luxe/shared/catalogue";
 
-const MTO_STOCK = 9999; // made-to-order: never blocks checkout
+const MTO_STOCK = MADE_TO_ORDER_STOCK; // made-to-order: never blocks checkout
 
 const clean = (s) => String(s || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
 export function productCode(E, spec, name) {

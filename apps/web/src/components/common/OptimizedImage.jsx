@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect } from 'react';
-import { uploadService } from '../../services/uploadService';
+import { imageUrl, imageSrcSet } from '../../lib/images';
 
 // Motion/fit classes belong on the <img> only. Sizing/position classes go on the wrapper too,
 // so the placeholder takes the same space (and a hover zoom isn't applied twice).
@@ -9,6 +9,9 @@ const splitClasses = (className) => {
   return { wrapper: all.filter((c) => !IMG_ONLY.test(c)).join(' '), img: all.join(' ') };
 };
 
+/**
+ * @param {{ src: string, alt?: string, width?: number, className?: string, sizes?: string, priority?: boolean, style?: object, [key: string]: any }} props
+ */
 const OptimizedImage = ({
   src,
   alt = '',
@@ -42,13 +45,9 @@ const OptimizedImage = ({
     );
   }
 
-  // Cloudinary images get resized versions; other URLs are used as they are
-  const optimizedSrc = uploadService.getOptimizedUrl(src, width);
-  const srcSet = src.includes('cloudinary.com')
-    ? [width, Math.round(width * 1.5), width * 2]
-        .map((w) => `${uploadService.getOptimizedUrl(src, Math.round(w))} ${Math.round(w)}w`)
-        .join(', ')
-    : undefined;
+  // Cloudinary and Unsplash images come in sizes from 320 px up to twice the slot width
+  const optimizedSrc = imageUrl(src, width);
+  const srcSet = imageSrcSet(src, width * 2);
 
   return (
     <div className={`relative overflow-hidden ${cls.wrapper}`}>
@@ -65,7 +64,7 @@ const OptimizedImage = ({
         alt={alt}
         loading={priority ? 'eager' : 'lazy'}
         decoding="async"
-        fetchpriority={priority ? 'high' : 'auto'}
+        fetchPriority={priority ? 'high' : 'auto'}
         onLoad={() => setLoaded(true)}
         onError={() => setError(true)}
         className={cls.img}

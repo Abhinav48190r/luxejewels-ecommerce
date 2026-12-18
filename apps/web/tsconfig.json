@@ -10,5 +10,5 @@
       "@shared/*": ["../../packages/shared/src/*"]
     }
   },
-  "include": ["src", "vite.config.js"]
+  "include": ["src", "edge", "vite.config.js"]
 }
