@@ -202,7 +202,7 @@ const list = (d) => (Array.isArray(d) ? d : d?.items || d?.orders || d?.products
   await exp("Admin order detail", call("GET", `/admin/orders/${order.id}`, { token: TA }), 200);
   await exp("Admin product detail", call("GET", `/admin/products/${prodWithVariant.id}`, { token: TA }), 200);
   await exp("Admin reads any payment status", call("GET", `/payments/status/${order.id}`, { token: TA }), 200);
-  await exp("Customer reads admin's payment -> 403/404", call("GET", `/payments/status/${order.id}`, { token: (await call("POST", "/auth/register", { body: { name: "Other QA", email: `other_qa@example.com`, password: "Probe12345!" } })).d?.token || (await call("POST", "/auth/login", { body: { email: "other_qa@example.com", password: "Probe12345!" } })).d?.token }), [403]);
+  await exp("Customer reads another customer's payment -> 404", call("GET", `/payments/status/${order.id}`, { token: (await call("POST", "/auth/register", { body: { name: "Other QA", email: `other_qa@example.com`, password: "Probe12345!" } })).d?.token || (await call("POST", "/auth/login", { body: { email: "other_qa@example.com", password: "Probe12345!" } })).d?.token }), [404]);
 
   // ---------------- AI TOOLS (chatbot) ----------------
   sec("Chatbot AI tools");

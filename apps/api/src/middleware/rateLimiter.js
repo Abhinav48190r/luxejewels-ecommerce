@@ -87,3 +87,26 @@ export const forgotLimiter = rateLimit({
   standardHeaders: true,
   legacyHeaders: false,
 });
+
+// ============================================
+// CARD-TESTING GUARD: placing orders
+// Fraudsters use checkout to try stolen cards, one small order after another.
+// Per customer per 10 minutes, and per IP per hour (env ORDER_LIMIT_PER_USER / ORDER_LIMIT_PER_IP).
+// ============================================
+export const orderPerUserLimiter = rateLimit({
+  windowMs: 10 * 60 * 1000,
+  max: env.orderLimits.perUser10Min,
+  // runs after requireAuth, so every request has a customer
+  keyGenerator: (req) => `user:${req.user?.id ?? "anon"}`,
+  message: { success: false, code: "RATE_LIMITED", message: "You have placed several orders in a few minutes. Please wait a little before placing another." },
+  standardHeaders: true,
+  legacyHeaders: false,
+});
+
+export const orderPerIpLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000,
+  max: env.orderLimits.perIpHour,
+  message: { success: false, code: "RATE_LIMITED", message: "Too many orders from this network. Please try again later." },
+  standardHeaders: true,
+  legacyHeaders: false,
+});

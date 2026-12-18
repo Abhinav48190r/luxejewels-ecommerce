@@ -217,6 +217,9 @@ export const orderRepository = {
     prisma.$transaction(async (tx) => {
       const changed = await tx.order.updateMany({ where: { id: orderId, status: { in: input.from } }, data: { status: "CANCELLED" } });
       if (changed.count === 0) throw conflict("This order has just changed. Refresh the page and try again.");
+      // money already received now waits for an admin to approve the refund
+      const owed = await tx.order.updateMany({ where: { id: orderId, paymentStatus: "PAID" }, data: { paymentStatus: "REFUND_PENDING" } });
+      if (owed.count) await tx.payment.updateMany({ where: { orderId, status: "PAID" }, data: { status: "REFUND_PENDING" } });
       await giveBackStock(tx, orderId, input.stock);
       if (input.couponCode) {
         await tx.$executeRaw`UPDATE "Coupon" SET "usedCount" = "usedCount" - 1 WHERE "code" = ${input.couponCode} AND "usedCount" > 0`;

@@ -5,6 +5,7 @@ import cartService from "./cartService.js";
 import { invalidateProductCache } from "../utils/cache.js";
 import { nextStatuses, canFulfil, CLOSED, ADMIN_CANCELLABLE, CUSTOMER_CANCELLABLE } from "./orderRules.js";
 import settingsService from "./settingsService.js";
+import { codLimit, beforeCodOrder } from "./codRules.js";
 
 const httpErr = (m, status) => { const e = new Error(m); e.statusCode = status; return e; };
 
@@ -35,9 +36,12 @@ class OrderService {
     const method = paymentMethod || "RAZORPAY";
     if (method === "COD") {
       if (!payment.codEnabled) throw httpErr("Cash on delivery isn't available right now — please pay online", 400);
-      if (payment.codMaxOrder > 0 && Number(cart.totals?.finalTotal || 0) > payment.codMaxOrder) {
-        throw httpErr(`Cash on delivery is available for orders up to ₹${payment.codMaxOrder.toLocaleString("en-IN")} — please pay online`, 400);
+      const limit = codLimit(payment.codMaxOrder);
+      if (Number(cart.totals?.finalTotal || 0) > limit) {
+        throw httpErr(`Cash on delivery is available for orders up to ₹${limit.toLocaleString("en-IN")} — please pay online`, 400);
       }
+      const check = await beforeCodOrder({ userId, total: Number(cart.totals?.finalTotal || 0) });
+      if (!check.ok) throw httpErr(check.message, 400);
     } else if (!payment.razorpayEnabled) {
       throw httpErr("Online payment isn't available right now — please choose cash on delivery", 400);
     }

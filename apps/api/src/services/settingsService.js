@@ -24,7 +24,7 @@ export const DEFAULT_SETTINGS = {
   payment: {
     razorpayEnabled: true,
     codEnabled: true,
-    codMaxOrder: 50000, // cash on delivery only up to this order total (0 = no limit)
+    codMaxOrder: 50000, // cash on delivery only up to this order total (1 – 1,99,999; cash of ₹2 lakh or more isn't allowed)
   },
   // Grievance officer, shown in the footer and on /grievance
   // (Consumer Protection (E-Commerce) Rules 2020; demo values, replace with the real officer)
@@ -111,7 +111,10 @@ class SettingsService {
       const razorpayEnabled = !!input.razorpayEnabled;
       const codEnabled = !!input.codEnabled;
       if (!razorpayEnabled && !codEnabled) throw bad("Keep at least one way to pay switched on");
-      next.payment = { razorpayEnabled, codEnabled, codMaxOrder: money(input.codMaxOrder ?? 0, "Cash-on-delivery limit") };
+      const codMaxOrder = money(input.codMaxOrder ?? current.payment.codMaxOrder, "Cash-on-delivery limit");
+      // Income Tax Act s.269ST: no cash of ₹2,00,000 or more for one transaction
+      if (codMaxOrder < 1 || codMaxOrder > 199999) throw bad("The cash-on-delivery limit must be from ₹1 to ₹1,99,999 — cash of ₹2 lakh or more isn't allowed");
+      next.payment = { razorpayEnabled, codEnabled, codMaxOrder };
     } else if (section === "grievance") {
       // the rules require a named officer and a way to reach them
       const name = clean(input.name, 80);

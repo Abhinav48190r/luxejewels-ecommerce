@@ -5,7 +5,7 @@ import { uploadService } from '../../services/uploadService';
 import Breadcrumb from '../../components/common/Breadcrumb';
 import ErrorState from '../../components/common/ErrorState';
 import AccountNav from '../../components/account/AccountNav';
-import { inr, ORDER_STATUS, statusBadgeClass } from '../../utils/format';
+import { inr, ORDER_STATUS, statusBadgeClass, refundOwed } from '../../utils/format';
 import { Package, ArrowRight, Layers, CreditCard } from 'lucide-react';
 
 const FILTERS = [
@@ -101,7 +101,7 @@ const OrdersPage = () => {
                   const st = ORDER_STATUS[order.status] || { label: order.status, tone: 'muted' };
                   const items = order.orderItems || [];
                   const awaitingPayment = order.status === 'PENDING' && order.paymentStatus !== 'PAID' && order.paymentMethod !== 'COD';
-                  const refundPending = order.status === 'CANCELLED' && order.paymentStatus === 'PAID';
+                  const refundPending = refundOwed(order);
                   return (
                     <div key={order.id} className="glass-card overflow-hidden relative">
                       <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 px-5 sm:px-6 py-4 border-b border-obsidian-700/30 text-sm">

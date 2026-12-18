@@ -50,6 +50,11 @@ const schema = z
     RAZORPAY_SECRET: opt,
     PAYMENT_SECRET: opt,
     PAYMENT_CURRENCY: opt,
+    // Razorpay Dashboard → Webhooks → secret; without it the webhook endpoint answers 503
+    RAZORPAY_WEBHOOK_SECRET: opt,
+    // orders a customer may start per 10 minutes, and per IP per hour (card-testing guard)
+    ORDER_LIMIT_PER_USER: opt,
+    ORDER_LIMIT_PER_IP: opt,
 
     SMTP_HOST: opt,
     SMTP_PORT: int(587),
@@ -67,6 +72,11 @@ const schema = z
     // A short or example JWT secret lets anyone forge logins.
     if (e.NODE_ENV === "production" && (e.JWT_SECRET.length < 48 || /change-this|your-super-secret/i.test(e.JWT_SECRET))) {
       ctx.addIssue({ code: "custom", path: ["JWT_SECRET"], message: "must be at least 48 random characters in production" });
+    }
+    for (const k of ["ORDER_LIMIT_PER_USER", "ORDER_LIMIT_PER_IP"] as const) {
+      if (e[k] !== undefined && !(Number.isInteger(Number(e[k])) && Number(e[k]) > 0)) {
+        ctx.addIssue({ code: "custom", path: [k], message: "must be a whole number above 0" });
+      }
     }
     if (e.RATE_LIMIT_MAX !== undefined && !(Number(e.RATE_LIMIT_MAX) > 0)) {
       ctx.addIssue({ code: "custom", path: ["RATE_LIMIT_MAX"], message: "must be a positive number" });
@@ -128,6 +138,12 @@ const env = {
     secret: razorpaySecret,
     currency: e.PAYMENT_CURRENCY || "INR",
     isSimulated: !razorpayKey || !razorpaySecret,
+    webhookSecret: e.RAZORPAY_WEBHOOK_SECRET || "",
+  },
+
+  orderLimits: {
+    perUser10Min: e.ORDER_LIMIT_PER_USER ? Number(e.ORDER_LIMIT_PER_USER) : isProduction ? 5 : 100,
+    perIpHour: e.ORDER_LIMIT_PER_IP ? Number(e.ORDER_LIMIT_PER_IP) : isProduction ? 20 : 1000,
   },
 
   smtp: {

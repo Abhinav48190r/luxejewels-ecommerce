@@ -13,7 +13,7 @@ const TABS = [
   { key: 'todo', label: 'To fulfil', q: { status: 'CONFIRMED,PROCESSING,PACKED' } },
   { key: 'shipped', label: 'Shipped', q: { status: 'SHIPPED' } },
   { key: 'delivered', label: 'Delivered', q: { status: 'DELIVERED' } },
-  { key: 'refund', label: 'Refund pending', q: { status: 'CANCELLED', paymentStatus: 'PAID' } },
+  { key: 'refund', label: 'Refund pending', q: { paymentStatus: 'REFUND_PENDING,PARTIALLY_REFUNDED' } },
   { key: 'cancelled', label: 'Cancelled', q: { status: 'CANCELLED,REFUNDED' } },
 ];
 const LIMIT = 15;

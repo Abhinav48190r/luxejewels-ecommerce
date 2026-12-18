@@ -223,7 +223,9 @@ const CheckoutPage = () => {
   // All totals come from the server (same engine that prices the order);
   // with a coupon, the server's coupon totals are shown.
   const cartTotals = cart.totals || {};
-  const codTooBig = payment.codMaxOrder > 0 && Number(cartTotals.finalTotal || 0) > payment.codMaxOrder;
+  // same rule as the API: never ₹2 lakh or more in cash
+  const codMax = Math.min(Number(payment.codMaxOrder) || 199999, 199999);
+  const codTooBig = Number(cartTotals.finalTotal || 0) > codMax;
   const T = couponTotals || cartTotals;
   const baseSubtotal = T.subtotal ?? cart.subtotal ?? 0;
   const couponDisc = couponTotals ? couponDiscount || 0 : 0;
@@ -388,7 +390,7 @@ const CheckoutPage = () => {
                   selected={paymentMethod}
                   onSelect={setPaymentMethod}
                   title="Cash on Delivery"
-                  subtitle={codTooBig ? `Available for orders up to ${inr(payment.codMaxOrder)}` : 'Pay when you receive your order'}
+                  subtitle={codTooBig ? `Available for orders up to ${inr(codMax)}` : 'Pay when you receive your order'}
                   disabled={isPlacingOrder || codTooBig}
                 />}
               </div>

@@ -44,7 +44,7 @@ const v = await call("POST", "/payments/verify", { orderId: order.id, razorpay_o
 ok("Order paid (test mode)", v.s === 200, order.orderNumber);
 const c = await call("POST", `/orders/${order.id}/cancel`, { reason: "batch A test" }, TC);
 const after = (await call("GET", `/orders/${order.id}`, null, TC)).j.data;
-ok("Customer cancel keeps payment PAID (refund pending)", c.s === 200 && after.status === "CANCELLED" && after.paymentStatus === "PAID", `${after.status}/${after.paymentStatus}`);
+ok("Customer cancel makes the payment wait for its refund", c.s === 200 && after.status === "CANCELLED" && after.paymentStatus === "REFUND_PENDING", `${after.status}/${after.paymentStatus}`);
 ok("History says refund pending", (after.statusHistory || []).some((h) => /refund pending/i.test(h.note || "")));
 const rf = await call("POST", `/payments/refund/${order.id}`, {}, TA);
 // the order was marked paid with a made-up Razorpay id, so Razorpay (test mode) can't find it:

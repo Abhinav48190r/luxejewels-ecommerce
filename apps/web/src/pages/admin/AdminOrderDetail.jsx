@@ -2,7 +2,6 @@ import { useState, useEffect } from 'react';
 import GiftNote from '../../components/checkout/GiftNote';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { adminService } from '../../services/adminService';
-import { paymentService } from '../../services/paymentService';
 import Loader from '../../components/common/Loader';
 import ErrorState from '../../components/common/ErrorState';
 import Breadcrumb from '../../components/common/Breadcrumb';
@@ -13,7 +12,8 @@ import {
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import Modal from '../../components/common/Modal';
-import { inr, formatDateTime, ADMIN_ORDER_STATUS, PAYMENT_STATUS, PAYMENT_METHOD, adminOrderBadge, statusBadgeClass } from '../../utils/format';
+import { inr, formatDateTime, ADMIN_ORDER_STATUS, PAYMENT_STATUS, PAYMENT_METHOD, adminOrderBadge, statusBadgeClass, refundOwed } from '../../utils/format';
+import PaymentPanel from '../../components/admin/PaymentPanel';
 import { nextStatuses, canFulfil, adminCanCancel } from '../../utils/orderRules';
 import { useAccess } from '../../hooks/useAccess';
 
@@ -111,22 +111,6 @@ const AdminOrderDetail = () => {
     }
   };
 
-  // Paid orders that were cancelled wait here until an admin approves the real refund
-  const handleRefund = async () => {
-    if (!window.confirm(`Send a refund of ${inr(order.total)} to the customer's original payment method? This can't be undone.`)) return;
-    setUpdating(true);
-    try {
-      const response = await paymentService.refundPayment(id);
-      if (response.success) {
-        toast.success('Refund sent');
-        loadOrder();
-      }
-    } catch (e) {
-      toast.error(e.response?.data?.message || 'Refund failed');
-    } finally {
-      setUpdating(false);
-    }
-  };
 
   const toggleItem = (itemId) =>
     setExpandedItems((prev) => ({ ...prev, [itemId]: !prev[itemId] }));
@@ -215,23 +199,16 @@ const AdminOrderDetail = () => {
               Cancel Order
             </button>
           )}
-          {canRefund && order.status === 'CANCELLED' && order.paymentStatus === 'PAID' && (
-            <button
-              onClick={handleRefund}
-              disabled={updating}
-              className="btn-liquid-gold !py-3 !px-5 !text-xs disabled:opacity-50"
-            >
-              Approve refund
-            </button>
-          )}
         </div>
       </div>
 
-      {order.status === 'CANCELLED' && order.paymentStatus === 'PAID' && (
+      {refundOwed(order) && order.paymentMethod !== 'COD' && (
         <div className="glass-panel p-4 mb-6 border border-amber-500/40 text-sm text-amber-500" role="status">
-          This order was cancelled after payment. The customer is waiting for a refund — press <b>Approve refund</b> to send it through Razorpay.
+          This order was cancelled after payment. The customer is waiting for a refund — use <b>Approve refund</b> in Online payment below to send it through Razorpay.
         </div>
       )}
+
+      <PaymentPanel order={order} canRefund={canRefund} onChanged={loadOrder} />
 
       {/* Status bar */}
       <div className="glass-panel p-6 mb-8 relative overflow-hidden">

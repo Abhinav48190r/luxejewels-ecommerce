@@ -3859,6 +3859,47 @@
         }
       }
     },
+    "/api/admin/orders/{id}/payment": {
+      "get": {
+        "tags": [
+          "admin/orders"
+        ],
+        "summary": "GET /api/admin/orders/:id/payment",
+        "description": "Admin or staff with access to this module.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Not signed in"
+          },
+          "403": {
+            "description": "No access to this module"
+          },
+          "404": {
+            "description": "Not found"
+          }
+        }
+      }
+    },
     "/api/admin/orders/{id}/status": {
       "put": {
         "tags": [
@@ -7412,6 +7453,20 @@
           },
           "404": {
             "description": "Not found"
+          }
+        }
+      }
+    },
+    "/api/webhooks/razorpay/": {
+      "post": {
+        "tags": [
+          "webhooks"
+        ],
+        "summary": "POST /api/webhooks/razorpay/",
+        "description": "Called by a third party; verified by its signature.",
+        "responses": {
+          "200": {
+            "description": "Success"
           }
         }
       }

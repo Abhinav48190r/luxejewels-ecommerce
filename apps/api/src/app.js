@@ -22,6 +22,7 @@ import wishlistRoutes from "./routes/wishlistRoutes.js";
 import priceAlertRoutes from "./routes/priceAlertRoutes.js";
 import newsletterRoutes from "./routes/newsletterRoutes.ts";
 import { pagesRouter, contactRouter } from "./routes/contentRoutes.ts";
+import razorpayWebhookRoutes from "./routes/razorpayWebhookRoutes.ts";
 import orderRoutes from "./routes/orderRoutes.js";
 import reviewRoutes from "./routes/reviewRoutes.js";
 import couponRoutes from "./routes/couponRoutes.js";
@@ -72,7 +73,8 @@ app.use(
   express.json({
     limit: "10mb",
     verify: (req, res, buf) => {
-      if (req.originalUrl.startsWith("/api/webhooks/tawk")) {
+      // webhooks are signed over the exact bytes received
+      if (req.originalUrl.startsWith("/api/webhooks/tawk") || req.originalUrl.startsWith("/api/webhooks/razorpay")) {
         req.rawBody = buf;
       }
     },
@@ -96,7 +98,8 @@ const limiter = rateLimit({
   legacyHeaders: false,
   skip: (req) =>
     req.path === "/health" ||
-    req.path.startsWith("/api/webhooks/tawk"),
+    req.path.startsWith("/api/webhooks/tawk") ||
+    req.path.startsWith("/api/webhooks/razorpay"),
 });
 
 app.use("/api", limiter);
@@ -131,6 +134,7 @@ app.use("/api/wishlist", wishlistRoutes);
 app.use("/api/price-alerts", priceAlertRoutes);
 app.use("/api/newsletter", newsletterRoutes);
 app.use("/api/pages", pagesRouter);
+app.use("/api/webhooks/razorpay", razorpayWebhookRoutes);
 app.use("/api/contact", contactRouter);
 // sitemap for search engines (the storefront serves it at /sitemap.xml)
 app.get("/api/seo/sitemap.xml", async (req, res, next) => {

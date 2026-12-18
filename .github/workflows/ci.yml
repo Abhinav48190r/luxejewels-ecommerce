@@ -62,6 +62,8 @@ jobs:
       PORT: 5000
       CLIENT_URL: http://localhost:5173
       RATE_LIMIT_MAX: 100000
+      # the payments suite signs webhook bodies with the same value
+      RAZORPAY_WEBHOOK_SECRET: qa-webhook-secret
       # optional: add these in Settings → Secrets → Actions to run the payment / upload suites
       PAYMENT_KEY: ${{ secrets.RAZORPAY_KEY_ID }}
       PAYMENT_SECRET: ${{ secrets.RAZORPAY_KEY_SECRET }}

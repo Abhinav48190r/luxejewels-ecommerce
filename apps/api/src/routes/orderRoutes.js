@@ -3,6 +3,7 @@ import orderController from "../controllers/orderController.js";
 import { requireAuth } from "../middleware/authMiddleware.js";
 import validate from "../middleware/validationMiddleware.js";
 import { createOrderSchema } from "../validators/orderValidator.js";
+import { orderPerUserLimiter, orderPerIpLimiter } from "../middleware/rateLimiter.js";
 
 const router = Router();
 
@@ -14,7 +15,7 @@ router.use(requireAuth);
 // ============================================
 
 // Create a new order
-router.post("/", validate(createOrderSchema), orderController.createOrder);
+router.post("/", orderPerIpLimiter, orderPerUserLimiter, validate(createOrderSchema), orderController.createOrder);
 
 // Get logged-in user's orders
 router.get("/my-orders", orderController.getMyOrders);

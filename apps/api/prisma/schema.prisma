@@ -722,6 +722,9 @@ enum PaymentStatus {
   PAID
   FAILED
   REFUNDED
+  // paid, then cancelled: the money is waiting to go back
+  REFUND_PENDING
+  PARTIALLY_REFUNDED
 }
 
 enum PaymentMethod {
@@ -877,11 +880,15 @@ model Payment {
   refundId     String?
   refundReason String?
   refundedAt   DateTime?
+  // sum of processed refunds
+  amountRefunded Decimal @default(0) @db.Decimal(10, 2)
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  order Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  order    Order            @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  attempts PaymentAttempt[]
+  refunds  Refund[]
 
   @@index([orderId])
   @@index([status])
@@ -1385,4 +1392,61 @@ model StockMove {
 
   @@index([variantId, createdAt])
   @@index([orderId])
+}
+
+enum PaymentAttemptStatus {
+  CREATED
+  PAID
+  FAILED
+}
+
+// Every Razorpay order made for one of our orders (each "Pay" or retry makes one). Kept so a
+// payment captured on an older attempt is still matched to its order.
+model PaymentAttempt {
+  id                String               @id @default(cuid())
+  paymentId         String
+  razorpayOrderId   String               @unique
+  amount            Decimal              @db.Decimal(10, 2)
+  status            PaymentAttemptStatus @default(CREATED)
+  razorpayPaymentId String?
+  failureReason     String?
+  createdAt         DateTime             @default(now())
+  updatedAt         DateTime             @updatedAt
+
+  payment Payment @relation(fields: [paymentId], references: [id], onDelete: Cascade)
+
+  @@index([paymentId])
+}
+
+enum RefundStatus {
+  PENDING
+  PROCESSED
+  FAILED
+}
+
+// One row per refund sent to the gateway (an order can have several partial refunds).
+model Refund {
+  id                String       @id @default(cuid())
+  paymentId         String
+  amount            Decimal      @db.Decimal(10, 2)
+  status            RefundStatus @default(PENDING)
+  reason            String
+  razorpayPaymentId String?
+  razorpayRefundId  String?      @unique
+  failureReason     String?
+  createdById       String?
+  createdAt         DateTime     @default(now())
+  processedAt       DateTime?
+
+  payment Payment @relation(fields: [paymentId], references: [id], onDelete: Cascade)
+
+  @@index([paymentId])
+}
+
+// Gateway webhook events already handled, so a resent event is ignored.
+model WebhookEvent {
+  id         String   @id
+  provider   String
+  event      String
+  receivedAt DateTime @default(now())
 }

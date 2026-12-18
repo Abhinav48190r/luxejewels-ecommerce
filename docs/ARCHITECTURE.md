@@ -81,6 +81,17 @@ ESLint fails the build when a file outside `src/repositories` (and `src/config`)
 - Order numbers are `ORD-YYYYMMDD-XXXXXX` (6 random characters); a clash is retried.
 - A refund is sent only for a cancelled order, and only in full for now.
 
+## Payments and refunds
+
+- Every "Pay" (and every retry) creates a Razorpay order, kept as a `PaymentAttempt`. A payment captured on any attempt of the order is matched to it, by the checkout page's verify or by the webhook, whichever comes first; the other is a no-op.
+- `POST /api/webhooks/razorpay` is trusted only when `X-Razorpay-Signature` (HMAC-SHA256 of the raw body with `RAZORPAY_WEBHOOK_SECRET`) matches; each event id is handled once (`WebhookEvent`). Handled: `payment.captured`, `payment.failed`, `refund.processed`, `refund.failed`. Without the secret the endpoint answers 503.
+- Money that arrives for an order cancelled meanwhile is kept and the order waits for a refund (`paymentStatus = REFUND_PENDING`). A second payment for an order already paid is refunded automatically.
+- Cancelling a paid order sets `REFUND_PENDING`. An admin approves the refund (all that is left, or part of it) in the order's Online payment panel. Each refund is a `Refund` row, reserved under a row lock on the payment so two clicks can't send the same money twice. Razorpay usually answers "processed" at once; otherwise `refund.processed` finishes it. Partly refunded → `PARTIALLY_REFUNDED`; fully → `REFUNDED` (payment and order).
+- A refund made in the Razorpay dashboard arrives by webhook and is recorded too.
+- Card-testing guard: placing an order is limited per customer (5 per 10 minutes) and per IP (20 per hour) in production (`ORDER_LIMIT_PER_USER`, `ORDER_LIMIT_PER_IP`); starting and verifying a payment are limited per IP. No CAPTCHA yet.
+- Cash on delivery is never allowed for ₹2,00,000 or more (Income Tax Act s.269ST); the limit in Settings is 1–1,99,999. `services/codRules.js` has the hook where M6's COD OTP will go.
+- A customer asking about another customer's order or payment gets 404, the same as for an order that doesn't exist.
+
 ## Errors
 
 - **Throw `AppError` for expected failures.** It lives in `src/lib/errors.ts`; use the helpers such as `badRequest`, `notFound` and `conflict`.
