@@ -1450,3 +1450,14 @@ model WebhookEvent {
   event      String
   receivedAt DateTime @default(now())
 }
+
+// PAN (or a Form 60 declaration) for an order above ₹2,00,000 (Income Tax Rule 114B). Kept apart from
+// Order so it never travels with order data; the PAN itself is AES-256-GCM encrypted (PAN_ENCRYPTION_KEY).
+model OrderPan {
+  orderId   String   @id
+  encrypted String?
+  last4     String?
+  name      String?
+  form60    Boolean  @default(false)
+  createdAt DateTime @default(now())
+}

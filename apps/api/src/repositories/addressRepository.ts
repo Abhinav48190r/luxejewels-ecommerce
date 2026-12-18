@@ -13,5 +13,17 @@ export const addressRepository = {
 
   create: (data: Prisma.AddressUncheckedCreateInput) => prisma.address.create({ data }),
   update: (id: string, data: Prisma.AddressUpdateInput) => prisma.address.update({ where: { id }, data }),
-  remove: (id: string) => prisma.address.delete({ where: { id } }),
+  /**
+   * Deletes an address; if it was the default, the most recently added remaining address becomes
+   * the default, so checkout always has one to start from.
+   */
+  remove: (id: string) =>
+    prisma.$transaction(async (tx) => {
+      const gone = await tx.address.delete({ where: { id } });
+      if (gone.isDefault) {
+        const next = await tx.address.findFirst({ where: { userId: gone.userId }, orderBy: { createdAt: "desc" } });
+        if (next) await tx.address.update({ where: { id: next.id }, data: { isDefault: true } });
+      }
+      return gone;
+    }),
 };

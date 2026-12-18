@@ -5490,6 +5490,31 @@
         }
       }
     },
+    "/api/cart/merge": {
+      "post": {
+        "tags": [
+          "cart"
+        ],
+        "summary": "POST /api/cart/merge",
+        "description": "Signed-in customer.",
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Not signed in"
+          }
+        }
+      }
+    },
     "/api/categories/": {
       "get": {
         "tags": [

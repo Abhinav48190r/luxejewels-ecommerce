@@ -55,6 +55,8 @@ const schema = z
     // orders a customer may start per 10 minutes, and per IP per hour (card-testing guard)
     ORDER_LIMIT_PER_USER: opt,
     ORDER_LIMIT_PER_IP: opt,
+    // 32 random bytes as base64 (or 64 hex characters): encrypts PANs taken at checkout
+    PAN_ENCRYPTION_KEY: opt,
 
     SMTP_HOST: opt,
     SMTP_PORT: int(587),
@@ -72,6 +74,11 @@ const schema = z
     // A short or example JWT secret lets anyone forge logins.
     if (e.NODE_ENV === "production" && (e.JWT_SECRET.length < 48 || /change-this|your-super-secret/i.test(e.JWT_SECRET))) {
       ctx.addIssue({ code: "custom", path: ["JWT_SECRET"], message: "must be at least 48 random characters in production" });
+    }
+    if (e.PAN_ENCRYPTION_KEY !== undefined && e.PAN_ENCRYPTION_KEY !== "") {
+      const k = e.PAN_ENCRYPTION_KEY.trim();
+      const bytes = /^[0-9a-f]{64}$/i.test(k) ? Buffer.from(k, "hex") : Buffer.from(k, "base64");
+      if (bytes.length !== 32) ctx.addIssue({ code: "custom", path: ["PAN_ENCRYPTION_KEY"], message: "must be 32 bytes: base64 (44 characters) or 64 hex characters" });
     }
     for (const k of ["ORDER_LIMIT_PER_USER", "ORDER_LIMIT_PER_IP"] as const) {
       if (e[k] !== undefined && !(Number.isInteger(Number(e[k])) && Number(e[k]) > 0)) {
@@ -140,6 +147,8 @@ const env = {
     isSimulated: !razorpayKey || !razorpaySecret,
     webhookSecret: e.RAZORPAY_WEBHOOK_SECRET || "",
   },
+
+  panKey: e.PAN_ENCRYPTION_KEY ? e.PAN_ENCRYPTION_KEY.trim() : "",
 
   orderLimits: {
     perUser10Min: e.ORDER_LIMIT_PER_USER ? Number(e.ORDER_LIMIT_PER_USER) : isProduction ? 5 : 100,

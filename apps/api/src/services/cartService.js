@@ -3,6 +3,7 @@ import { getEngine } from "../pricing/masterStore.js";
 import { productCode, variantSku } from "../pricing/productSpecService.js";
 import settingsService from "./settingsService.js";
 import { couponProblem, couponError } from "./couponRules.ts";
+import { CART_MAX_QTY } from "@luxe/shared/catalogue";
 
 const round2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
 const GST_RATE = 0.03;
@@ -264,9 +265,10 @@ class CartService {
       }
     }
 
+    // the same piece with the same choices is one line, never more than CART_MAX_QTY
     const existing = await repo.findByConfig(userId, configKey);
-    if (existing) return repo.setQuantity(existing.id, Math.min(100, existing.quantity + quantity));
-    return repo.createLine(userId, quantity, configKey, data);
+    if (existing) return repo.setQuantity(existing.id, Math.min(CART_MAX_QTY, existing.quantity + quantity));
+    return repo.createLine(userId, Math.min(CART_MAX_QTY, quantity), configKey, data);
   }
 
   async updateCartItem(userId, itemId, quantity) {
@@ -276,7 +278,33 @@ class CartService {
       await repo.removeLine(item.id);
       return { message: "Item removed from cart" };
     }
-    return repo.setQuantity(item.id, quantity);
+    return repo.setQuantity(item.id, Math.min(CART_MAX_QTY, quantity));
+  }
+
+  /**
+   * On sign-in the browser's bag joins the account's in one call. Each line goes through the same
+   * checks as adding it by hand; lines that can't be added come back with the reason.
+   * items: [{ key, productId | kitId, quantity, selection }]
+   */
+  async mergeGuestBag(userId, rawItems = []) {
+    if (!Array.isArray(rawItems)) throw httpErr("items must be a list", 400);
+    const failed = [];
+    let added = 0;
+    for (const [i, it] of rawItems.slice(0, 30).entries()) {
+      const key = String(it?.key ?? i).slice(0, 200);
+      const productId = it?.productId ? String(it.productId) : null;
+      const kitId = it?.kitId ? String(it.kitId) : null;
+      const quantity = Math.min(CART_MAX_QTY, Math.max(1, parseInt(it?.quantity) || 1));
+      const selection = it?.selection && typeof it.selection === "object" ? it.selection : null;
+      if (!productId && !kitId) { failed.push({ key, reason: "Nothing to add" }); continue; }
+      try {
+        await this.addToCart(userId, productId, null, quantity, kitId, selection);
+        added++;
+      } catch (e) {
+        failed.push({ key, reason: e.message || "This piece is no longer available" });
+      }
+    }
+    return { added, failed };
   }
 
   async removeCartItem(userId, itemId) {

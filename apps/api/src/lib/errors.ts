@@ -21,7 +21,8 @@ export type ErrorCode =
   | "COUPON_EXPIRED"
   | "COUPON_USED_UP"
   | "COUPON_PER_USER"
-  | "COUPON_MIN_ORDER";
+  | "COUPON_MIN_ORDER"
+  | "PAN_REQUIRED";
 
 const DEFAULT_CODE: Record<number, ErrorCode> = {
   400: "BAD_REQUEST",

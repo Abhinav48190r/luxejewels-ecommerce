@@ -6,6 +6,9 @@ import { invalidateProductCache } from "../utils/cache.js";
 import { nextStatuses, canFulfil, CLOSED, ADMIN_CANCELLABLE, CUSTOMER_CANCELLABLE } from "./orderRules.js";
 import settingsService from "./settingsService.js";
 import { codLimit, beforeCodOrder } from "./codRules.js";
+import { panRequired, panInputSchema, maskPan } from "@luxe/shared/pan";
+import { encryptPan } from "../lib/panCrypto.ts";
+import { AppError } from "../lib/errors.ts";
 
 const httpErr = (m, status) => { const e = new Error(m); e.statusCode = status; return e; };
 
@@ -23,6 +26,7 @@ class OrderService {
       paymentMethod,
       notes,
       gift,
+      pan,
     } = orderData;
 
     // 1. Get the fully-computed cart (live prices from the engine; coupon on making only)
@@ -81,6 +85,22 @@ class OrderService {
     const total = round2(cartTotals.finalTotal ?? cartTotals.grandTotal + shippingFee);
     const appliedCoupon = cart.coupon ? cart.coupon.code : null;
 
+    // PAN (or Form 60) only above ₹2,00,000 (Income Tax Rule 114B); smaller orders don't keep it
+    let panRecord = null;
+    if (panRequired(total)) {
+      const check = panInputSchema.safeParse(pan || {});
+      if (!pan || !check.success) {
+        throw new AppError(400, "Orders above ₹2,00,000 need your PAN (or a Form 60 declaration if you don't have one)", {
+          code: "PAN_REQUIRED",
+          details: check.success ? undefined : check.error.issues.map((i) => ({ field: `pan.${String(i.path[0] ?? "number")}`, message: i.message })),
+        });
+      }
+      const p = check.data;
+      panRecord = p.form60
+        ? { form60: true, name: p.name || null }
+        : { form60: false, encrypted: encryptPan(p.number), last4: p.number.slice(-4), name: p.name };
+    }
+
     // 5. Prepare order items with priceBreakdown + kitSnapshot
     const orderItemsData = cart.items.map((item) => {
       const bd = item.priceBreakdown || {};
@@ -124,6 +144,7 @@ class OrderService {
       stock: stockLines,
       couponCode: appliedCoupon,
       couponPerUserLimit: cart.coupon?.perUserLimit ?? null,
+      pan: panRecord,
       data: {
         orderNumber,
         status: "PENDING",
@@ -242,7 +263,9 @@ class OrderService {
   async getOrderByIdAdmin(orderId) {
     const order = await repo.findForAdmin(orderId);
     if (!order) throw new Error("Order not found");
-    return order;
+    // staff see that a PAN was given and its last 4 characters, never the full number
+    const pan = await repo.panOf(orderId);
+    return { ...order, pan: pan ? { masked: pan.last4 ? maskPan(pan.last4) : null, name: pan.name, form60: pan.form60 } : null };
   }
 
   // ============================================

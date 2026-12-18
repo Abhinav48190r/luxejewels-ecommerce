@@ -101,6 +101,8 @@ async function giveBackStock(tx: Tx, orderId: string, itemsForOldOrders: StockLi
 
 export const orderRepository = {
   addressOf: (userId: string, id: string) => prisma.address.findFirst({ where: { id, userId } }),
+  /** What staff may see of an order's PAN (never the encrypted value). */
+  panOf: (orderId: string) => prisma.orderPan.findUnique({ where: { orderId }, select: { last4: true, name: true, form60: true } }),
 
   /**
    * Creates the order with its first history entry, takes the stock, counts the coupon use and empties
@@ -112,11 +114,14 @@ export const orderRepository = {
     stock: StockLine[];
     couponCode: string | null;
     couponPerUserLimit?: number | null;
+    /** PAN / Form 60 for orders above ₹2,00,000 (already encrypted) */
+    pan?: { encrypted?: string; last4?: string; name: string | null; form60: boolean } | null;
   }) =>
     prisma.$transaction(async (tx) => {
       const order = await tx.order.create({ data: { ...input.data, userId: input.userId }, include: { orderItems: true } });
       await tx.orderStatusHistory.create({ data: { orderId: order.id, status: "PENDING", note: "Order placed successfully" } });
       await takeStock(tx, order.id, input.stock);
+      if (input.pan) await tx.orderPan.create({ data: { orderId: order.id, ...input.pan } });
       if (input.couponCode) {
         // counted only while uses are left, in the same statement as the check
         const counted = await tx.$executeRaw`UPDATE "Coupon" SET "usedCount" = "usedCount" + 1 WHERE "code" = ${input.couponCode} AND "isActive" = true AND "usedCount" < "usageLimit"`;

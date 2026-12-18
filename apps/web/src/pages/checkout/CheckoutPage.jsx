@@ -9,6 +9,8 @@ import { payForOrder } from '../../utils/razorpay';
 import { inr } from '../../utils/format';
 import { useStoreSettings } from '../../hooks/useStoreSettings';
 import CouponInput from '../../components/checkout/CouponInput';
+import PanSection, { EMPTY_PAN } from '../../components/checkout/PanSection';
+import { panInputSchema, panRequired } from '@luxe/shared/pan';
 import { couponService } from '../../services/couponService';
 import Loader from '../../components/common/Loader';
 import Breadcrumb from '../../components/common/Breadcrumb';
@@ -29,6 +31,11 @@ const GIFT_DEFAULT = { on: false, wrap: true, message: '', hidePrices: true };
 const readGift = () => { try { return { ...GIFT_DEFAULT, ...JSON.parse(sessionStorage.getItem(GIFT_KEY) || '{}') }; } catch { return GIFT_DEFAULT; } };
 const writeGift = (v) => { try { sessionStorage.setItem(GIFT_KEY, JSON.stringify(v)); } catch { /* storage blocked */ } };
 const clearDraft = () => { try { sessionStorage.removeItem(DRAFT_KEY); } catch { /* storage blocked */ } };
+// a signed-in shopper's choices survive a reload (this tab only): { addressId, couponCode, paymentMethod }
+const CHOICE_KEY = 'luxe-checkout-choice';
+const readChoice = () => { try { return JSON.parse(sessionStorage.getItem(CHOICE_KEY) || 'null') || {}; } catch { return {}; } };
+const writeChoice = (v) => { try { sessionStorage.setItem(CHOICE_KEY, JSON.stringify(v)); } catch { /* storage blocked */ } };
+const clearChoice = () => { try { sessionStorage.removeItem(CHOICE_KEY); sessionStorage.removeItem(GIFT_KEY); } catch { /* storage blocked */ } };
 
 const CheckoutPage = () => {
   useSeo({ title: 'Checkout', noindex: true });
@@ -38,8 +45,10 @@ const CheckoutPage = () => {
 
   const [addresses, setAddresses] = useState([]);
   const [selectedAddress, setSelectedAddress] = useState(null);
-  const [paymentMethod, setPaymentMethod] = useState('RAZORPAY');
-  const [couponCode, setCouponCode] = useState('');
+  const [paymentMethod, setPaymentMethod] = useState(() => (isAuthenticated && readChoice().paymentMethod) || 'RAZORPAY');
+  const [couponCode, setCouponCode] = useState(() => (isAuthenticated && readChoice().couponCode) || '');
+  const [pan, setPan] = useState(EMPTY_PAN);
+  const [panErrors, setPanErrors] = useState({});
   const [gift, setGiftState] = useState(readGift);
   const draftTaken = useRef(false);
   const setGift = (patch) => setGiftState((g) => { const n = { ...g, ...patch }; writeGift(n); return n; });
@@ -58,6 +67,12 @@ const CheckoutPage = () => {
   useEffect(() => { if (!isAuthenticated) writeDraft({ ...readDraft(), details, paymentMethod }); }, [details, paymentMethod, isAuthenticated]);
   useEffect(() => { if (!isAuthenticated) setLoadingAddresses(false); }, [isAuthenticated]);
 
+  // remember the signed-in shopper's choices, so a reload doesn't lose them
+  useEffect(() => {
+    // before the addresses load there is no selection yet: keep the remembered one
+    if (isAuthenticated && !placedRef.current) writeChoice({ ...readChoice(), couponCode, paymentMethod, ...(selectedAddress ? { addressId: selectedAddress.id } : {}) });
+  }, [isAuthenticated, selectedAddress?.id, couponCode, paymentMethod]);
+
   // cart changed after a coupon was applied: re-check it on the server so totals stay exact
   const cartFinal = cart?.totals?.finalTotal;
   useEffect(() => {
@@ -73,11 +88,14 @@ const CheckoutPage = () => {
     }
   }, [loading, loadingAddresses, cart.items.length, navigate]);
 
-  // keep the chosen method valid for the store's payment settings
+  // keep the chosen method valid for the store's payment settings and this bag's total
+  // (a remembered COD choice must not survive a bag that is now over the cash limit)
+  const bagTotal = Number(cart?.totals?.finalTotal || 0);
   useEffect(() => {
+    const codMaxNow = Math.min(Number(payment.codMaxOrder) || 199999, 199999);
     if (paymentMethod === 'RAZORPAY' && !payment.razorpayEnabled && payment.codEnabled) setPaymentMethod('COD');
-    if (paymentMethod === 'COD' && !payment.codEnabled && payment.razorpayEnabled) setPaymentMethod('RAZORPAY');
-  }, [payment, paymentMethod]);
+    if (paymentMethod === 'COD' && payment.razorpayEnabled && (!payment.codEnabled || bagTotal > codMaxNow)) setPaymentMethod('RAZORPAY');
+  }, [payment, paymentMethod, bagTotal]);
 
   useEffect(() => {
     if (isAuthenticated) loadAddresses();
@@ -101,7 +119,8 @@ const CheckoutPage = () => {
       const data = await authService.getAddresses();
       if (data.success) {
         let list = data.data;
-        let chosen = list.find((a) => a.isDefault) || list[0] || null;
+        const remembered = readChoice().addressId;
+        let chosen = list.find((a) => a.id === remembered) || list.find((a) => a.isDefault) || list[0] || null;
         // just signed in from checkout: save the details typed as a guest and use them
         if (draft?.details && Object.keys(validateDetails(draft.details, { needEmail: false })).length === 0) {
           const d = draft.details;
@@ -128,6 +147,7 @@ const CheckoutPage = () => {
     const payload = { shippingAddressId: selectedAddress.id, paymentMethod };
     if (couponCode) payload.couponCode = couponCode;
     if (gift.on) payload.gift = { wrap: gift.wrap, message: gift.message.trim() || null, hidePrices: gift.hidePrices };
+    if (needsPan) payload.pan = pan.form60 ? { form60: true } : { number: pan.number.trim(), name: pan.name.trim() };
     try {
       const data = await orderService.createOrder(payload);
       if (!data.success) throw new Error(data.message || 'Failed to create order');
@@ -166,6 +186,18 @@ const CheckoutPage = () => {
       toast.error('Your bag is empty');
       return;
     }
+    if (needsPan) {
+      const check = panInputSchema.safeParse(pan.form60 ? { form60: true } : { number: pan.number, name: pan.name });
+      if (!check.success) {
+        const errs = {};
+        for (const i of check.error.issues) errs[i.path[0]] ??= i.message;
+        setPanErrors(errs);
+        document.getElementById('pan-number')?.focus();
+        toast.error('Please add your PAN details');
+        return;
+      }
+      setPanErrors({});
+    }
 
     setIsPlacingOrder(true);
     let order;
@@ -179,6 +211,7 @@ const CheckoutPage = () => {
     // The order now exists and the server has emptied the bag. From here on we never
     // create another order — an unfinished payment is completed from the order page.
     placedRef.current = true;
+    clearChoice();
 
     if (paymentMethod === 'COD') {
       try { sessionStorage.removeItem(GIFT_KEY); } catch { /* storage blocked */ }
@@ -233,6 +266,7 @@ const CheckoutPage = () => {
   const tax = T.gst ?? 0;
   const shipping = T.shippingFee ?? 0;
   const total = T.finalTotal ?? 0;
+  const needsPan = panRequired(Number(total) || 0);
 
 
   return (
@@ -371,6 +405,10 @@ const CheckoutPage = () => {
                 <GuestDetailsForm details={details} errors={detailErrors} disabled={isPlacingOrder}
                   onChange={(k, v) => { setDetails((d) => ({ ...d, [k]: v })); if (detailErrors[k]) setDetailErrors((x) => ({ ...x, [k]: undefined })); }} />
               </StepSection>
+            )}
+
+            {needsPan && isAuthenticated && (
+              <PanSection value={pan} onChange={(v) => { setPan(v); setPanErrors({}); }} errors={panErrors} disabled={isPlacingOrder} />
             )}
 
             {/* STEP 2: Payment */}

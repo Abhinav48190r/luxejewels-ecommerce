@@ -76,7 +76,8 @@ export default function InvoicePage() {
   });
   const roundOff = n2(n2(order.total) - n2(order.taxableValue) - tax - n2(order.shippingFee));
   const cancelled = order.status === 'CANCELLED';
-  const hidePrices = slip; // the slip never shows prices
+  // the slip hides prices, unless the customer sending a gift chose to show them
+  const hidePrices = slip && !(order.isGift && order.giftHidePrices === false);
   const invNo = `INV-${order.orderNumber.replace(/^ORD-/, '')}`;
   const date = new Date(order.createdAt).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
 
@@ -96,7 +97,7 @@ export default function InvoicePage() {
       <div className="no-print max-w-[820px] mx-auto mb-4 flex flex-wrap items-center justify-between gap-3">
         <Link to={back} className="inline-flex items-center gap-2 min-h-[44px] text-sm text-obsidian-300 hover:text-gold-500"><ArrowLeft size={16} /> Back to the order</Link>
         <div className="flex gap-2">
-          <Link to={slip ? `?` : `?slip=1`} className="btn-glass !py-2.5">{slip ? 'Show tax invoice' : 'Gift slip (no prices)'}</Link>
+          <Link to={slip ? `?` : `?slip=1`} className="btn-glass !py-2.5">{slip ? 'Show tax invoice' : order.isGift && order.giftHidePrices === false ? 'Gift slip (with prices)' : 'Gift slip (no prices)'}</Link>
           <button type="button" onClick={() => window.print()} className="btn-liquid-gold !py-2.5"><Printer size={16} /> Print / Save PDF</button>
         </div>
       </div>

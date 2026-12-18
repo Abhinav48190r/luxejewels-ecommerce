@@ -496,6 +496,14 @@ const AdminOrderDetail = () => {
                 </p>
               )}
             </div>
+            {order.pan && (
+              <div className="mt-3 pt-3 border-t border-white/5 text-xs" data-testid="order-pan">
+                <p className="uppercase tracking-[0.2em] text-obsidian-400 font-semibold mb-1">PAN (order above ₹2 lakh)</p>
+                {order.pan.form60
+                  ? <p className="text-amber-500">No PAN — collect a signed Form 60 before dispatch</p>
+                  : <p className="text-obsidian-100"><span className="font-mono">{order.pan.masked}</span>{order.pan.name ? ` · ${order.pan.name}` : ''}</p>}
+              </div>
+            )}
           </div>
 
           <GiftNote order={order} admin />

@@ -81,6 +81,15 @@ ESLint fails the build when a file outside `src/repositories` (and `src/config`)
 - Order numbers are `ORD-YYYYMMDD-XXXXXX` (6 random characters); a clash is retried.
 - A refund is sent only for a cancelled order, and only in full for now.
 
+## Bag and checkout
+
+- A bag line holds 1–10 of one piece (`CART_MAX_QTY`); adding the same piece and choices again adds to that line, capped at 10. Every bag change (`add`, `PUT`, `DELETE`) answers with the whole bag, priced again.
+- A guest's bag lives in the browser (`luxe-guest-bag`). On sign-in `POST /api/cart/merge` adds it to the account in one call, running each line through the same checks as adding it by hand; `meta.failed` lists the lines left out and why.
+- The address book holds up to 10 addresses (`MAX_ADDRESSES`). An edit is checked as the whole address it produces, so leaving out `country` can't skip the PIN and mobile checks. Deleting the default makes the newest remaining address the default.
+- A signed-in shopper's chosen address, coupon and payment method survive a reload (this tab, `luxe-checkout-choice`). A remembered cash-on-delivery choice switches to online payment if the bag is now over the cash limit.
+- PAN: an order above ₹2,00,000 needs the buyer's PAN or a Form 60 declaration (Income Tax Rule 114B; `@luxe/shared/pan`). It is checked in the order service, encrypted with AES-256-GCM (`lib/panCrypto.ts`, key `PAN_ENCRYPTION_KEY`) and kept in `OrderPan`, apart from `Order`, so it never travels with order data. Staff see the last 4 characters and the name; `decryptPan` is for tax filings with the key. Smaller orders don't keep a PAN even if one is sent. Production refuses PAN orders without the key; development derives one from `JWT_SECRET`.
+- The gift slip hides prices unless the shopper sending a gift chose to show them.
+
 ## Payments and refunds
 
 - Every "Pay" (and every retry) creates a Razorpay order, kept as a `PaymentAttempt`. A payment captured on any attempt of the order is matched to it, by the checkout page's verify or by the webhook, whichever comes first; the other is a no-op.
