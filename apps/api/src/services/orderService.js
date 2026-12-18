@@ -3,7 +3,7 @@ import { notifyLowStock } from "./stockService.js";
 import { generateOrderNumber } from "../utils/orderNumber.js";
 import cartService from "./cartService.js";
 import { invalidateProductCache } from "../utils/cache.js";
-import { nextStatuses, canFulfil, CLOSED, adminCanCancel, customerCanCancel } from "./orderRules.js";
+import { nextStatuses, canFulfil, CLOSED, ADMIN_CANCELLABLE, CUSTOMER_CANCELLABLE } from "./orderRules.js";
 import settingsService from "./settingsService.js";
 
 const httpErr = (m, status) => { const e = new Error(m); e.statusCode = status; return e; };
@@ -58,20 +58,11 @@ class OrderService {
       ? await repo.addressOf(userId, billingAddressId)
       : shippingAddress;
 
-    // 3. Validate inventory for product items with variants
+    // 3. Quantities; stock itself is taken inside the order transaction (repo.place), where
+    //    the check and the write are one step, so two orders can't both take the last piece
     for (const item of cart.items) {
       if (!Number.isInteger(item.quantity) || item.quantity < 1) {
-        throw new Error(
-          `Invalid quantity for ${item.product?.name || "item"}. Please update your cart.`,
-        );
-      }
-      if (item.type === "PRODUCT" && item.variantId) {
-        const inventory = await repo.stockOf(item.variantId);
-        if (!inventory || inventory.stockQuantity < item.quantity) {
-          throw new Error(
-            `Insufficient stock for ${item.product?.name || "item"}`,
-          );
-        }
+        throw httpErr(`Invalid quantity for ${item.product?.name || "item"}. Please update your cart.`, 400);
       }
     }
 
@@ -85,8 +76,6 @@ class OrderService {
     const shippingFee = cartTotals.shippingFee || 0;
     const total = round2(cartTotals.finalTotal ?? cartTotals.grandTotal + shippingFee);
     const appliedCoupon = cart.coupon ? cart.coupon.code : null;
-
-    const orderNumber = await generateOrderNumber();
 
     // 5. Prepare order items with priceBreakdown + kitSnapshot
     const orderItemsData = cart.items.map((item) => {
@@ -125,11 +114,12 @@ class OrderService {
     // 6. Create order + history + stock + coupon use + empty bag, in one transaction
     const stockLines = cart.items
       .filter((i) => i.type === "PRODUCT" && i.variantId)
-      .map((i) => ({ variantId: i.variantId, quantity: i.quantity }));
-    const order = await repo.place({
+      .map((i) => ({ variantId: i.variantId, quantity: i.quantity, name: i.product?.name }));
+    const placeWith = async (orderNumber) => repo.place({
       userId,
       stock: stockLines,
       couponCode: appliedCoupon,
+      couponPerUserLimit: cart.coupon?.perUserLimit ?? null,
       data: {
         orderNumber,
         status: "PENDING",
@@ -165,6 +155,17 @@ class OrderService {
         },
       },
     });
+    // order numbers are random; on the rare clash, try a new one
+    let order;
+    for (let attempt = 1; ; attempt++) {
+      try {
+        order = await placeWith(generateOrderNumber());
+        break;
+      } catch (e) {
+        const clash = e?.code === "P2002" && String(e?.meta?.target || "").includes("orderNumber");
+        if (!clash || attempt >= 3) throw e;
+      }
+    }
 
     invalidateProductCache(); // stock changed
     // tell the store if this order pushed anything under its low-stock level (in the background)
@@ -177,6 +178,8 @@ class OrderService {
   // GET ORDERS BY USER
   // ============================================
   async getOrdersByUser(userId, page = 1, limit = 10) {
+    page = Math.max(1, parseInt(page) || 1);
+    limit = Math.min(50, Math.max(1, parseInt(limit) || 10));
     const skip = (page - 1) * limit;
     const [orders, total] = await repo.pageForUser(userId, skip, limit);
 
@@ -256,6 +259,7 @@ class OrderService {
       }
     }
     if (paymentStatus && paymentStatus !== order.paymentStatus) {
+      if (["CANCELLED", "REFUNDED"].includes(order.status)) throw httpErr(`This order is ${order.status.toLowerCase()} — its payment can't be marked`, 400);
       // online payments are set by Razorpay / the refund flow; only cash collected on delivery is marked by hand
       if (!(order.paymentMethod === "COD" && paymentStatus === "PAID")) {
         throw httpErr("Only a cash-on-delivery order can be marked as paid by hand", 400);
@@ -307,35 +311,23 @@ class OrderService {
     const order = await repo.findWithItems(orderId);
 
     if (!order) throw httpErr("Order not found", 404);
-    if (!(byAdmin ? adminCanCancel(order) : customerCanCancel(order))) {
+    const allowed = byAdmin ? ADMIN_CANCELLABLE : CUSTOMER_CANCELLABLE;
+    if (!allowed.includes(order.status)) {
       throw httpErr(order.status === "CANCELLED" ? "This order is already cancelled" : `A ${order.status.toLowerCase()} order can't be cancelled`, 400);
     }
 
     // a paid order is NOT refunded here: an admin approves the real Razorpay refund,
     // so paymentStatus stays PAID until then
     const note = order.paymentStatus === "PAID" ? "Order cancelled — refund pending admin approval" : "Order cancelled";
-    const cancelled = await repo.cancel(orderId, order.orderItems, note);
+    const cancelled = await repo.cancel(orderId, {
+      from: allowed,
+      stock: order.orderItems.map((i) => ({ variantId: i.variantId, quantity: i.quantity })),
+      couponCode: order.couponCode,
+      note,
+    });
 
     invalidateProductCache(); // stock restored
     return cancelled;
-  }
-
-  // ============================================
-  // REFUND ORDER (Admin)
-  // ============================================
-  async refundOrder(orderId, amount = null) {
-    const order = await repo.findWithItemsAndPayment(orderId);
-
-    if (!order) throw new Error("Order not found");
-    if (order.paymentStatus !== "PAID") {
-      throw new Error("Order is not paid");
-    }
-
-    const refundAmount = amount || parseFloat(order.total);
-    const refunded = await repo.refund(orderId, order.orderItems, !!order.payment, `Refund of ₹${refundAmount} processed`);
-
-    invalidateProductCache(); // stock restored
-    return refunded;
   }
 
   // ============================================

@@ -13,7 +13,15 @@ export type ErrorCode =
   | "CONFLICT"
   | "RATE_LIMITED"
   | "UNAVAILABLE"
-  | "INTERNAL";
+  | "INTERNAL"
+  // checkout reasons the storefront can act on
+  | "OUT_OF_STOCK"
+  | "COUPON_INVALID"
+  | "COUPON_NOT_STARTED"
+  | "COUPON_EXPIRED"
+  | "COUPON_USED_UP"
+  | "COUPON_PER_USER"
+  | "COUPON_MIN_ORDER";
 
 const DEFAULT_CODE: Record<number, ErrorCode> = {
   400: "BAD_REQUEST",

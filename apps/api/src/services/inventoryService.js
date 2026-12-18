@@ -35,7 +35,7 @@ export async function listInventory(query = {}) {
 
 const whole = (v) => (/^\d{1,6}$/.test(String(v).trim()) ? parseInt(v, 10) : null);
 
-export async function updateInventory(id, body = {}) {
+export async function updateInventory(id, body = {}, staffId = null) {
   const data = {};
   if (body.stockQuantity !== undefined) {
     data.stockQuantity = whole(body.stockQuantity);
@@ -46,7 +46,7 @@ export async function updateInventory(id, body = {}) {
     if (data.lowStockThreshold === null) throw badRequest("Low-stock alert must be a whole number");
   }
   if (!(await repo.exists(id))) throw notFound("Inventory item not found");
-  const row = await repo.update(id, data);
+  const row = await repo.update(id, data, staffId);
   invalidateProductCache(); // stock shows on cached product pages
   return row;
 }

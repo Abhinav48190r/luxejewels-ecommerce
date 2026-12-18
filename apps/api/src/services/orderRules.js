@@ -18,6 +18,8 @@ export function nextStatuses(order) {
 }
 
 // the admin may cancel until the parcel leaves
-export const adminCanCancel = (order) => ["PENDING", "CONFIRMED", "PROCESSING", "PACKED"].includes(order.status);
+export const ADMIN_CANCELLABLE = ["PENDING", "CONFIRMED", "PROCESSING", "PACKED"];
 // the customer may cancel before we start making it
-export const customerCanCancel = (order) => ["PENDING", "CONFIRMED"].includes(order.status);
+export const CUSTOMER_CANCELLABLE = ["PENDING", "CONFIRMED"];
+export const adminCanCancel = (order) => ADMIN_CANCELLABLE.includes(order.status);
+export const customerCanCancel = (order) => CUSTOMER_CANCELLABLE.includes(order.status);

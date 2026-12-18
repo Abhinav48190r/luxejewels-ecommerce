@@ -153,12 +153,26 @@ class PaymentService {
       const order = await repo.order(orderId);
       if (!order) throw new Error("Order not found");
 
+      // money goes back only for an order that was cancelled first (its stock is back then too);
+      // returns of delivered orders come with M5
+      if (order.status !== "CANCELLED") {
+        const e = new Error("Cancel the order first — a refund is sent for a cancelled order");
+        e.statusCode = 400;
+        throw e;
+      }
       const payment = await repo.forOrder(orderId);
       if (!payment || payment.status !== "PAID") {
         throw new Error("Payment not found or not paid");
       }
 
-      const refundAmount = amount || parseFloat(order.total);
+      // the whole amount only, until partial refunds are tracked per refund
+      const total = parseFloat(order.total);
+      if (amount != null && amount !== "" && Math.abs(Number(amount) - total) > 0.005) {
+        const e = new Error(`Only a full refund of ₹${total.toLocaleString("en-IN")} can be sent for now`);
+        e.statusCode = 400;
+        throw e;
+      }
+      const refundAmount = total;
       const refundAmountPaise = Math.round(refundAmount * 100);
 
       let refund;

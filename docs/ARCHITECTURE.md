@@ -70,6 +70,17 @@ ESLint fails the build when a file outside `src/repositories` (and `src/config`)
 - Images: `lib/images.ts` asks Cloudinary (`w_…,c_limit,q_auto,f_auto`) and Unsplash for the width a slot needs and builds a `srcset` from 320 to 1600 px. `OptimizedImage` uses it, lazy-loads unless `priority`, and decodes off the main thread.
 - The grievance officer is a settings section (`grievance`), shown in the footer and on `/grievance` as the Consumer Protection (E-Commerce) Rules 2020 require.
 
+## Orders and stock
+
+- Placing an order is one transaction (`orderRepository.place`): the order, its first history entry, the stock, the coupon use and emptying the bag. If anything fails, nothing is kept.
+- Stock is taken with a conditional update (`stockQuantity >= qty`), so two orders can never both take the last piece; the loser gets `409 OUT_OF_STOCK`. A made-to-order variant (stock marker `MADE_TO_ORDER_STOCK`) keeps its marker and only counts the sale.
+- Every stock change is written to the `StockMove` ledger: `ORDER` (taken), `CANCEL` (given back), `ADJUST` (Admin → Inventory), `IMPORT` (CSV). A cancel gives back exactly what the order's `ORDER` moves took.
+- A cancel changes the status only if the order is still cancellable, in the same write, so two cancels can't both restore stock. It also gives the coupon use back.
+- Coupons: one set of rules (`services/couponRules.ts`) for the bag, the coupon check and the chat assistant. Refusals carry a reason code (`COUPON_INVALID`, `COUPON_NOT_STARTED`, `COUPON_EXPIRED`, `COUPON_USED_UP`, `COUPON_PER_USER`, `COUPON_MIN_ORDER`). The use is counted in the order transaction only while uses are left, and `perUserLimit` caps orders per customer (cancelled orders don't count).
+- Free shipping is judged on the goods value after the coupon.
+- Order numbers are `ORD-YYYYMMDD-XXXXXX` (6 random characters); a clash is retried.
+- A refund is sent only for a cancelled order, and only in full for now.
+
 ## Errors
 
 - **Throw `AppError` for expected failures.** It lives in `src/lib/errors.ts`; use the helpers such as `badRequest`, `notFound` and `conflict`.

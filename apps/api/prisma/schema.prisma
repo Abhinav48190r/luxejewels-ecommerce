@@ -926,6 +926,8 @@ model Coupon {
   expiryDate         DateTime
   usageLimit         Int          @default(100)
   usedCount          Int          @default(0)
+  // how many orders one customer may use it on (null = no limit per customer)
+  perUserLimit       Int?
   isActive           Boolean      @default(true)
   createdAt          DateTime     @default(now())
   updatedAt          DateTime     @updatedAt
@@ -1358,4 +1360,29 @@ model ContactMessage {
 
   @@index([status, createdAt])
   @@index([email])
+}
+
+enum StockMoveReason {
+  ORDER
+  CANCEL
+  ADJUST
+  IMPORT
+}
+
+// Every change to a variant's stock, so stock can be audited and an order's stock given back exactly.
+// quantity < 0 takes stock, > 0 gives it back. Made-to-order variants keep their stock marker, so
+// their moves are recorded with madeToOrder = true and don't change stockQuantity.
+model StockMove {
+  id          String          @id @default(cuid())
+  variantId   String
+  orderId     String?
+  quantity    Int
+  reason      StockMoveReason
+  madeToOrder Boolean         @default(false)
+  note        String?
+  createdById String?
+  createdAt   DateTime        @default(now())
+
+  @@index([variantId, createdAt])
+  @@index([orderId])
 }
