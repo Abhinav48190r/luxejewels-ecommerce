@@ -99,7 +99,7 @@ const PrivacyPage = () => {
               'Account credentials (encrypted password) when you register',
               'Payment information (processed securely by Razorpay — we never store card details)',
               'Order history, wishlist items, and product reviews',
-              'Communications with our support team',
+              'Communications with our support team, including messages sent from our contact page (name, email, optional phone number and your message)',
               'Marketing preferences and newsletter subscriptions',
             ]}
           />
@@ -138,16 +138,16 @@ const PrivacyPage = () => {
           </p>
           <BulletList
             items={[
-              'Essential cookies — required for the site to function (cart, session, authentication)',
-              'Analytics cookies — help us understand traffic and usage patterns',
-              'Marketing cookies — used to show relevant ads on third-party platforms',
-              'Preference cookies — remember your language, theme, and display settings',
+              'Necessary — always on: your sign-in session, your bag and wishlist before you sign in, recent searches, your theme and your cookie choice (kept in your browser), and our support chat',
+              'Analytics — only if you allow it: helps us understand traffic and how pages are used',
+              'Marketing — only if you allow it: measures our ads and shows relevant ones on other platforms',
             ]}
           />
           <p className="mt-4">
-            You can disable cookies through your browser settings. However, doing so
-            may impact the functionality of certain features, such as the shopping cart
-            and checkout process.
+            Analytics and marketing tags are loaded through Google Tag Manager, and only after you
+            allow them in the cookie banner. Until you choose, they stay off. You can change or
+            withdraw your choice at any time from &quot;Cookie settings&quot; at the bottom of every page.
+            Blocking necessary storage in your browser will stop the bag, wishlist and sign-in from working.
           </p>
         </Section>
 
@@ -227,6 +227,7 @@ const PrivacyPage = () => {
               'Account data — retained until you delete your account',
               'Order records — retained for 8 years (Indian tax and accounting requirements)',
               'Marketing preferences — retained until you unsubscribe',
+              'Contact page messages — kept for up to 2 years after we answer, or deleted sooner if you ask us',
               'Analytics data — anonymized after 26 months',
             ]}
           />

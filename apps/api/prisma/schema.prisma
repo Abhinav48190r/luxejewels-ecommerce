@@ -1323,3 +1323,39 @@ model RefreshSession {
 
   @@index([userId])
 }
+
+// Info pages edited in Admin → Pages. A slug with no row shows the built-in text (@luxe/shared/content).
+model ContentPage {
+  slug        String   @id
+  title       String
+  eyebrow     String   @default("")
+  summary     String   @default("")
+  body        String
+  updatedById String?
+  updatedAt   DateTime @updatedAt
+}
+
+enum ContactStatus {
+  NEW
+  ANSWERED
+  CLOSED
+}
+
+// Messages sent from the /contact form; staff answer them by email and track them in Admin → Messages.
+model ContactMessage {
+  id          String        @id @default(cuid())
+  name        String
+  email       String
+  phone       String?
+  message     String
+  userId      String?
+  status      ContactStatus @default(NEW)
+  // internal note, never shown to the customer
+  note        String?
+  handledById String?
+  handledAt   DateTime?
+  createdAt   DateTime      @default(now())
+
+  @@index([status, createdAt])
+  @@index([email])
+}

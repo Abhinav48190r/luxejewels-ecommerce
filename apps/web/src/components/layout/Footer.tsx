@@ -6,6 +6,7 @@ import InstallAppButton from '../common/InstallAppButton';
 import { useStoreSettings } from '../../hooks/useStoreSettings';
 import { newsletterService } from '../../services/newsletterService';
 import { errorMessage } from '../../lib/api';
+import { openConsentSettings } from '../../lib/consent';
 
 // ============================================
 // PINTEREST ICON (inline SVG — lucide doesn't ship one)
@@ -57,7 +58,7 @@ const TRUST = [
 
 const Footer = () => {
   const year = new Date().getFullYear();
-  const { payment, grievance } = useStoreSettings();
+  const { payment, grievance, analytics } = useStoreSettings() as ReturnType<typeof useStoreSettings> & { analytics?: { gtmId?: string } };
   const [email, setEmail] = useState('');
   const [sending, setSending] = useState(false);
   const [joined, setJoined] = useState(false);
@@ -105,6 +106,7 @@ const Footer = () => {
       title: 'Client Care',
       links: [
         { label: 'Contact', to: '/contact' },
+        { label: 'FAQ', to: '/faq' },
         { label: 'Shipping & Returns', to: '/shipping' },
         { label: 'Grievance Officer', to: '/grievance' },
         { label: 'Size Guide', to: '/size-guide' },
@@ -281,6 +283,9 @@ const Footer = () => {
               <Link to="/terms" className="inline-flex items-center min-h-[44px] px-1 hover:text-obsidian-50 hover:underline underline-offset-4">Terms</Link>
               <Link to="/shipping" className="inline-flex items-center min-h-[44px] px-1 hover:text-obsidian-50 hover:underline underline-offset-4">Shipping</Link>
               <Link to="/grievance" className="inline-flex items-center min-h-[44px] px-1 hover:text-obsidian-50 hover:underline underline-offset-4">Grievances</Link>
+              {analytics?.gtmId && (
+                <button type="button" onClick={openConsentSettings} className="inline-flex items-center min-h-[44px] px-1 hover:text-obsidian-50 hover:underline underline-offset-4">Cookie settings</button>
+              )}
             </div>
           </div>
         </div>

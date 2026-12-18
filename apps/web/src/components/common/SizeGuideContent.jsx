@@ -12,6 +12,7 @@ const Table = ({ head, rows }) => (
   </div>
 );
 
+/** @param {{ only?: 'ring' | 'bangle' | 'chain' | string }} props */
 export default function SizeGuideContent({ only }) {
   const show = (k) => !only || only === k;
   return (

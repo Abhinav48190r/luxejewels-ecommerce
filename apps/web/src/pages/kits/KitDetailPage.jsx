@@ -1,5 +1,6 @@
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
+import { imageUrl } from '../../lib/images';
 import { Heart } from 'lucide-react';
 import RecentlyViewed from '../../components/product/RecentlyViewed';
 import { addRecent } from '../../utils/recentlyViewed';
@@ -46,8 +47,9 @@ const KitDetailPage = () => {
       image: (kit.images || []).slice(0, 4).map((i) => i.url),
       description: String(kit.shortDescription || kit.description || '').slice(0, 500),
       brand: { '@type': 'Brand', name: 'LuxeJewels' },
-      offers: { '@type': 'Offer', priceCurrency: 'INR', price: Math.round(Number(kit.pricing?.quote?.total || kit.pricing?.from || kit.basePrice) || 0) || undefined, availability: 'https://schema.org/InStock', url: window.location.href },
+      offers: { '@type': 'Offer', priceCurrency: 'INR', price: Math.round(Number(kit.pricing?.quote?.total || kit.pricing?.from || kit.basePrice) || 0) || undefined, availability: 'https://schema.org/MadeToOrder', url: `${window.location.origin}/kits/${kit.slug}` },
     },
+    breadcrumbs: [{ name: 'Sets', path: '/kits' }, { name: kit.name }],
   } : { title: 'Jewellery set' });
   const [loading, setLoading] = useState(true);
   const [activeImage, setActiveImage] = useState(0);
@@ -204,7 +206,7 @@ const KitDetailPage = () => {
             <div className="grid grid-cols-5 gap-3">
               {images.map((img, i) => (
                 <button key={img.id || i} type="button" onClick={() => setActiveImage(i)} aria-label={`Show image ${i + 1} of ${images.length}`} aria-pressed={i === activeImage} className={`relative aspect-square rounded-lg overflow-hidden border-2 transition-all ${i === activeImage ? 'border-gold-400 shadow-gold-glow' : 'border-transparent hover:border-gold-400/40'}`}>
-                  <img src={img.url} alt="" className="w-full h-full object-cover" />
+                  <img src={imageUrl(img.url, 200)} alt="" loading="lazy" decoding="async" className="w-full h-full object-cover" />
                 </button>
               ))}
             </div>
@@ -349,7 +351,7 @@ const KitDetailPage = () => {
       {showZoom && currentImage && (
         <div className="fixed inset-0 bg-black/95 z-[100] flex items-center justify-center p-4" onClick={() => setShowZoom(false)}>
           <button onClick={() => setShowZoom(false)} className="media-btn absolute top-6 right-6 w-12 h-12 rounded-full flex items-center justify-center transition-colors hover:bg-white/20 z-10" ><X size={22} className="text-white" /></button>
-          <img src={currentImage.url} alt={currentImage.altText || kit.name} className="max-w-full max-h-[90vh] object-contain" onClick={(e) => e.stopPropagation()} />
+          <img src={imageUrl(currentImage.url, 1600)} alt={currentImage.altText || kit.name} className="max-w-full max-h-[90vh] object-contain" onClick={(e) => e.stopPropagation()} />
         </div>
       )}
     </div>

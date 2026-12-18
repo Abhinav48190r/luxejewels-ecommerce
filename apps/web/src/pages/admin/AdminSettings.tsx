@@ -1,6 +1,6 @@
 import { useState, useEffect, type FormEvent, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import { Store, Truck, CreditCard, LayoutGrid, Save, Info, Scale } from 'lucide-react';
+import { Store, Truck, CreditCard, LayoutGrid, Save, Info, Scale, BarChart3 } from 'lucide-react';
 import { FEATURES, FEATURE_KEYS } from '@luxe/shared/features';
 import { errorMessage } from '../../lib/api';
 import toast from 'react-hot-toast';
@@ -10,7 +10,7 @@ import Loader from '../../components/common/Loader';
 import ErrorState from '../../components/common/ErrorState';
 import { inr } from '../../utils/format';
 
-type Section = 'store' | 'shipping' | 'payment' | 'grievance' | 'features';
+type Section = 'store' | 'shipping' | 'payment' | 'grievance' | 'analytics' | 'features';
 type Value = string | number | boolean;
 type Settings = Record<Section, Record<string, Value>>;
 
@@ -19,6 +19,7 @@ const TABS: { key: Section; label: string; icon: typeof Store }[] = [
   { key: 'shipping', label: 'Shipping', icon: Truck },
   { key: 'payment', label: 'Payments', icon: CreditCard },
   { key: 'grievance', label: 'Grievance officer', icon: Scale },
+  { key: 'analytics', label: 'Analytics', icon: BarChart3 },
   { key: 'features', label: 'Modules', icon: LayoutGrid },
 ];
 
@@ -173,6 +174,17 @@ const AdminSettings = () => {
               <Field id="gr-phone" label="Phone"><input id="gr-phone" type="tel" className="input-glass" value={text(g.phone)} onChange={(e) => set('grievance', 'phone', e.target.value)} maxLength={40} /></Field>
               <Field id="gr-hours" label="Hours"><input id="gr-hours" className="input-glass" value={text(g.hours)} onChange={(e) => set('grievance', 'hours', e.target.value)} maxLength={80} /></Field>
               <div className="sm:col-span-2"><Field id="gr-address" label="Address"><textarea id="gr-address" rows={2} className="input-glass resize-y" value={text(g.address)} onChange={(e) => set('grievance', 'address', e.target.value)} maxLength={200} /></Field></div>
+            </div>
+          </>
+        )}
+
+        {tab === 'analytics' && (
+          <>
+            <p className="text-sm text-obsidian-300">Google Tag Manager runs your analytics and marketing tags (Google Analytics, Meta Pixel and others are set up inside Tag Manager). It loads only for shoppers who allow analytics or marketing cookies in the cookie banner, and Google Consent Mode tells each tag what the shopper agreed to.</p>
+            <div className="max-w-md">
+              <Field id="an-gtm" label="Tag Manager container ID" hint="Looks like GTM-XXXXXXX. Leave empty to load no tags at all.">
+                <input id="an-gtm" className="input-glass font-mono uppercase" value={text(data.analytics?.gtmId)} onChange={(e) => set('analytics', 'gtmId', e.target.value.trim())} maxLength={20} placeholder="GTM-XXXXXXX" autoComplete="off" spellCheck={false} />
+              </Field>
             </div>
           </>
         )}

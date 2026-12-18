@@ -1,5 +1,7 @@
 import { useState, useEffect, useMemo, useRef } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
+import { MADE_TO_ORDER_STOCK } from '@luxe/shared/catalogue';
+import { imageUrl, imageSrcSet } from '../../lib/images';
 import { productService } from '../../services/productService';
 import { useCart } from '../../context/CartContext';
 import { useWishlist } from '../../context/WishlistContext';
@@ -48,6 +50,10 @@ const ProductDetailPage = () => {
   const touchX = useRef(null);
   // products made with the new pricing engine: customer picks metal/colour/size/stone, server prices it
   // Product structured data from what the page actually shows (live price, stock, reviews)
+  const stockLevels = (product?.variants || []).filter((v) => v.isActive !== false).map((v) => Number(v.stockQuantity) || 0);
+  const availability = product?.isActive === false ? 'Discontinued'
+    : stockLevels.some((n) => n > 0 && n < MADE_TO_ORDER_STOCK) ? 'InStock'
+      : stockLevels.some((n) => n >= MADE_TO_ORDER_STOCK) ? 'MadeToOrder' : 'OutOfStock';
   const seoPrice = product ? Math.round(Number(product.pricing?.quote?.total || product.pricing?.from || product.displayPrice || product.basePrice) || 0) : 0;
   useSeo(product ? {
     title: product.name,
@@ -63,9 +69,13 @@ const ProductDetailPage = () => {
       sku: product.variants?.[0]?.sku || product.slug,
       brand: { '@type': 'Brand', name: 'LuxeJewels' },
       category: product.category?.name,
-      offers: { '@type': 'Offer', priceCurrency: 'INR', price: seoPrice || undefined, availability: product.isActive === false ? 'https://schema.org/Discontinued' : 'https://schema.org/InStock', url: window.location.href },
+      offers: { '@type': 'Offer', priceCurrency: 'INR', price: seoPrice || undefined, availability: `https://schema.org/${availability}`, url: `${window.location.origin}/products/${product.slug}` },
       ...(product.reviewCount > 0 ? { aggregateRating: { '@type': 'AggregateRating', ratingValue: product.rating, reviewCount: product.reviewCount } } : {}),
     },
+    breadcrumbs: [
+      ...(product.category?.slug ? [{ name: product.category.name, path: `/products?category=${encodeURIComponent(product.category.slug)}` }] : []),
+      { name: product.name },
+    ],
   } : { title: 'Jewellery' });
   const live = useLiveQuote({ productId: product?.pricing ? product.id : null, initialQuote: product?.pricing?.quote || null });
 
@@ -244,10 +254,13 @@ const ProductDetailPage = () => {
             >
               <img
                 src={
-                  product.images?.[selectedImage]?.url ||
+                  imageUrl(product.images?.[selectedImage]?.url, 1080) ||
                   'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1 1"><rect width="1" height="1" fill="%231a1a1a"/></svg>'
                 }
+                srcSet={imageSrcSet(product.images?.[selectedImage]?.url)}
+                sizes="(max-width: 1024px) 100vw, 50vw"
                 alt={product.images?.[selectedImage]?.altText || product.name}
+                fetchPriority="high"
                 className="w-full h-full object-cover"
               />
 
@@ -312,8 +325,10 @@ const ProductDetailPage = () => {
                     }`}
                   >
                     <img
-                      src={img.url}
+                      src={imageUrl(img.url, 200)}
                       alt=""
+                      loading="lazy"
+                      decoding="async"
                       className="w-full h-full object-cover"
                     />
                   </button>
@@ -945,7 +960,7 @@ const ProductDetailPage = () => {
               {product.partOfSets.map((k) => (
                 <Link key={k.id} to={`/kits/${k.slug}`} className="group flex items-center gap-4 p-3 border border-[var(--color-border)] hover:border-gold-400/60 transition-colors" style={{ borderRadius: 'var(--radius-lg)' }}>
                   <div className="w-20 h-20 shrink-0 overflow-hidden bg-obsidian-800" style={{ borderRadius: 'var(--radius-control)' }}>
-                    {k.image && <img src={k.image} alt="" loading="lazy" className="w-full h-full object-cover" />}
+                    {k.image && <img src={imageUrl(k.image, 320)} alt="" loading="lazy" decoding="async" className="w-full h-full object-cover" />}
                   </div>
                   <div className="min-w-0">
                     <p className="text-xs uppercase tracking-[0.08em] text-obsidian-400">Set</p>
@@ -1056,7 +1071,7 @@ const ProductDetailPage = () => {
             <X size={22} className="text-white" />
           </button>
           <img
-            src={product.images?.[selectedImage]?.url}
+            src={imageUrl(product.images?.[selectedImage]?.url, 1600)}
             alt={product.name}
             className="max-w-full max-h-full object-contain"
             onClick={(e) => e.stopPropagation()}

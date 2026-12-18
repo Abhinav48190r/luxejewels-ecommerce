@@ -1,3 +1,4 @@
+import { imageUrl } from "../lib/images";
 import api from "../lib/api";
 
 export const uploadService = {
@@ -62,12 +63,6 @@ export const uploadService = {
   // ============================================
   // OPTIMIZED URL — Cloudinary transforms
   // ============================================
-  getOptimizedUrl: (url, width = 800) => {
-    if (!url || !url.includes("cloudinary.com")) return url;
-
-    // Insert transformation between /upload/ and the rest
-    // https://res.cloudinary.com/demo/image/upload/v123/luxejewels/products/x.jpg
-    // → https://res.cloudinary.com/demo/image/upload/w_800,q_auto,f_auto/v123/luxejewels/products/x.jpg
-    return url.replace("/upload/", `/upload/w_${width},q_auto,f_auto/`);
-  },
+  // resized, auto-format copy (see lib/images.ts)
+  getOptimizedUrl: (url, width = 800) => imageUrl(url, width) || url,
 };

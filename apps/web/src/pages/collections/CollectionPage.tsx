@@ -51,7 +51,12 @@ const CollectionPage = () => {
   const [loadingMore, setLoadingMore] = useState(false);
   const [missing, setMissing] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  useSeo({ title: collection?.name || 'Collection', description: collection?.description || undefined, image: collection?.image || undefined });
+  useSeo({
+    title: collection?.name || 'Collection',
+    description: collection?.description || undefined,
+    image: collection?.image || undefined,
+    breadcrumbs: collection ? [{ name: 'Collections', path: '/collections' }, { name: collection.name }] : null,
+  });
 
   const load = useCallback(async () => {
     setLoading(true);

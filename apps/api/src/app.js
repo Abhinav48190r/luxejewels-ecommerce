@@ -21,6 +21,7 @@ import cartRoutes from "./routes/cartRoutes.js";
 import wishlistRoutes from "./routes/wishlistRoutes.js";
 import priceAlertRoutes from "./routes/priceAlertRoutes.js";
 import newsletterRoutes from "./routes/newsletterRoutes.ts";
+import { pagesRouter, contactRouter } from "./routes/contentRoutes.ts";
 import orderRoutes from "./routes/orderRoutes.js";
 import reviewRoutes from "./routes/reviewRoutes.js";
 import couponRoutes from "./routes/couponRoutes.js";
@@ -37,6 +38,7 @@ import adminChatRoutes from "./routes/adminChatRoutes.js";
 import sanitizeInput from "./middleware/sanitize.js";
 import { errorHandler, notFound } from "./middleware/errorMiddleware.js";
 import { seoRepository } from "./repositories/seoRepository.ts";
+import { CONTENT_SLUGS } from "@luxe/shared/content";
 
 const app = express();
 
@@ -128,6 +130,8 @@ app.use("/api/cart", cartRoutes);
 app.use("/api/wishlist", wishlistRoutes);
 app.use("/api/price-alerts", priceAlertRoutes);
 app.use("/api/newsletter", newsletterRoutes);
+app.use("/api/pages", pagesRouter);
+app.use("/api/contact", contactRouter);
 // sitemap for search engines (the storefront serves it at /sitemap.xml)
 app.get("/api/seo/sitemap.xml", async (req, res, next) => {
   try {
@@ -137,7 +141,7 @@ app.get("/api/seo/sitemap.xml", async (req, res, next) => {
     const url = (p, d, pr) => `<url><loc>${esc(site + p)}</loc>${d ? `<lastmod>${new Date(d).toISOString().slice(0, 10)}</lastmod>` : ""}<priority>${pr}</priority></url>`;
     const urls = [
       url("/", null, "1.0"), url("/products", null, "0.9"), url("/kits", null, "0.8"), url("/collections", null, "0.7"),
-      ...["about", "contact", "size-guide", "care", "shipping", "privacy", "terms", "grievance"].map((p) => url(`/${p}`, null, "0.3")),
+      ...[...CONTENT_SLUGS, "shipping", "privacy", "terms", "grievance"].map((p) => url(`/${p}`, null, "0.3")),
       ...categories.map((c) => url(`/products?category=${encodeURIComponent(c.slug)}`, c.updatedAt, "0.7")),
       ...collections.map((c) => url(`/collections/${encodeURIComponent(c.slug)}`, c.updatedAt, "0.6")),
       ...products.map((p) => url(`/products/${encodeURIComponent(p.slug)}`, p.updatedAt, "0.8")),

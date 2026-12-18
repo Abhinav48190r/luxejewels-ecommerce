@@ -5,9 +5,10 @@ Disallow: /admin
 Disallow: /account
 Disallow: /checkout
 Disallow: /cart
+Disallow: /wishlist
 Disallow: /invoice
 Disallow: /report
 Disallow: /login
 Disallow: /register
 
-Sitemap: /sitemap.xml
+# On Vercel, /middleware.ts serves this file with the sitemap's full address.

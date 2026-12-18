@@ -17,13 +17,15 @@ LuxeJewels is a fine-jewellery storefront and admin panel for the Indian market.
 
 ```
 apps/
-  web/        React 18 + Vite 7 + Tailwind 4 — storefront and admin (same app, role-based routes)
+  web/        React 19 + Vite 7 + Tailwind 4 — storefront and admin (same app, role-based routes)
+              edge/ holds the Vercel middleware logic (link previews, robots.txt, sitemap)
   api/        Express + Prisma + PostgreSQL — REST API, pricing engine, jobs
 packages/
   shared/     TypeScript types, Zod schemas and pure logic used by both apps
 tests/
-  api/        16 end-to-end API suites (320+ checks) — see tests/api/README.md
+  api/        23 end-to-end API suites (520+ checks) — see tests/api/README.md
 docs/         PRD, milestones, architecture, OpenAPI
+middleware.ts Vercel Routing Middleware entry (calls apps/web/edge/preview.ts)
 ```
 
 The project is an npm workspaces monorepo moving from JavaScript to TypeScript, one module at a time (see [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)).

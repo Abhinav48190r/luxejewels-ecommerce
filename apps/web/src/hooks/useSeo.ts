@@ -28,10 +28,29 @@ export interface SeoOptions {
   /** Keep it small and built from real page data. */
   jsonLd?: object | object[] | null;
   path?: string;
+  /** Adds a BreadcrumbList, e.g. [{ name: 'Rings', path: '/products?category=rings' }, { name: 'Aurora Ring' }]; Home comes first on its own. */
+  breadcrumbs?: { name: string; path?: string }[] | null;
 }
 
-export function useSeo({ title, description, image, type = 'website', noindex = false, jsonLd = null, path }: SeoOptions = {}) {
-  const json = jsonLd ? JSON.stringify(jsonLd) : '';
+function breadcrumbLd(items: { name: string; path?: string }[]) {
+  const origin = window.location.origin;
+  const all = [{ name: 'Home', path: '/' }, ...items];
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: all.map((c, i) => ({
+      '@type': 'ListItem',
+      position: i + 1,
+      name: c.name,
+      // the last crumb is the page itself
+      ...(c.path || i === all.length - 1 ? { item: new URL(c.path || window.location.pathname, origin).href } : {}),
+    })),
+  };
+}
+
+export function useSeo({ title, description, image, type = 'website', noindex = false, jsonLd = null, path, breadcrumbs = null }: SeoOptions = {}) {
+  const blocks = [...(Array.isArray(jsonLd) ? jsonLd : jsonLd ? [jsonLd] : []), ...(breadcrumbs?.length && !noindex ? [breadcrumbLd(breadcrumbs)] : [])];
+  const json = blocks.length ? JSON.stringify(blocks.length === 1 ? blocks[0] : blocks) : '';
   useEffect(() => {
     const fullTitle = title ? `${title} · ${SITE}` : `${SITE} — Fine Jewellery at Today's Metal Rate`;
     const desc = (description || DEFAULT_DESC).replace(/\s+/g, ' ').trim().slice(0, 160);

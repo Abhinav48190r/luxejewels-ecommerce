@@ -7,6 +7,7 @@ export const DEFAULT_STORE_SETTINGS = {
   shipping: { freeShippingThreshold: 5000, standardFee: 99, deliveryDaysMin: 3, deliveryDaysMax: 5 },
   payment: { razorpayEnabled: true, codEnabled: true, codMaxOrder: 50000 },
   grievance: { name: "", designation: "Grievance Officer", email: "", phone: "", address: "", hours: "" },
+  analytics: { gtmId: "" },
 };
 
 let pending = null;

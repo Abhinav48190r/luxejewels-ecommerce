@@ -4,6 +4,7 @@ import Footer from '../components/layout/Footer';
 import TawkChat from '../components/chat/TawkChat';
 import MiniBag from '../components/layout/MiniBag';
 import ErrorBoundary from '../components/common/ErrorBoundary';
+import ConsentBanner from '../components/layout/ConsentBanner';
 
 const MainLayout = () => {
   const { pathname } = useLocation();
@@ -29,6 +30,9 @@ const MainLayout = () => {
 
       {/* AI Chatbot widget */}
       <TawkChat />
+
+      {/* cookie choices (only once Tag Manager is set up in Admin → Settings → Analytics) */}
+      <ConsentBanner />
     </div>
   );
 };
