@@ -3,7 +3,8 @@ import { useEffect } from 'react';
 // Warn before leaving a page with unsaved edits — both when the tab is closed/reloaded
 // and when an in-app link (sidebar, breadcrumb…) is clicked. Works with <BrowserRouter>
 // (no data router needed): a capture-phase click listener stops the router's navigation.
-export function useUnsavedGuard(dirty, message = 'You have unsaved changes. Leave without saving?') {
+// samePageOk: links to the same page with another ?query (its own sections) keep the edits, so don't ask.
+export function useUnsavedGuard(dirty, { message = 'You have unsaved changes. Leave without saving?', samePageOk = false } = {}) {
   useEffect(() => {
     if (!dirty) return undefined;
 
@@ -14,7 +15,7 @@ export function useUnsavedGuard(dirty, message = 'You have unsaved changes. Leav
       if (!a || a.target === '_blank' || a.hasAttribute('download')) return;
       const url = new URL(a.href, window.location.href);
       if (url.origin !== window.location.origin) return;
-      if (url.pathname === window.location.pathname && url.search === window.location.search) return;
+      if (url.pathname === window.location.pathname && (samePageOk || url.search === window.location.search)) return;
       if (!window.confirm(message)) { e.preventDefault(); e.stopPropagation(); }
     };
 
@@ -24,5 +25,5 @@ export function useUnsavedGuard(dirty, message = 'You have unsaved changes. Leav
       window.removeEventListener('beforeunload', onBeforeUnload);
       document.removeEventListener('click', onClick, true);
     };
-  }, [dirty, message]);
+  }, [dirty, message, samePageOk]);
 }

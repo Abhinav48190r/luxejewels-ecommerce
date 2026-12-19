@@ -1,15 +1,15 @@
-import { useState, useEffect } from 'react';
-import { Outlet, NavLink, useNavigate, useLocation } from 'react-router-dom';
+import { useState, useEffect, useId } from 'react';
+import { Outlet, Link, NavLink, useNavigate, useLocation } from 'react-router-dom';
 import { Users, LogOut, Menu, X, Home, Sun, Moon, IndianRupee, LayoutGrid,
   ChevronDown, Gem, Coins, Palette, Hammer, Sparkles, Diamond,
   Hexagon, Ruler, Scale, Gift, RotateCcw,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
-import { MASTER_ORDER, MASTER_CONFIGS, PRICING_MASTERS } from '../config/masterConfigs';
+import { MASTER_CONFIGS, STORE_LIST_ORDER } from '../config/masterConfigs';
 import { useSeo } from '../hooks/useSeo';
 import { useAccess } from '../hooks/useAccess';
-import { NAV_SECTIONS } from '../config/adminNav';
+import { NAV_SECTIONS, MASTER_PANEL_SECTIONS, masterPanelSection } from '../config/adminNav';
 import ErrorBoundary from '../components/common/ErrorBoundary';
 
 
@@ -17,6 +17,49 @@ import ErrorBoundary from '../components/common/ErrorBoundary';
 const MASTER_ICONS = {
   Gem, Coins, Palette, Hammer, Sparkles, Diamond, Hexagon,
   Ruler, Scale, Gift, RotateCcw, Users, LayoutGrid,
+};
+
+// A sidebar heading that opens and closes its own list of links. It opens by itself while one of its pages is open.
+const NavGroup = ({ icon: Icon, label, items, current, onNavigate }) => {
+  const [open, setOpen] = useState(current);
+  const listId = useId();
+  useEffect(() => { if (current) setOpen(true); }, [current]);
+  return (
+    <>
+      <button
+        type="button"
+        onClick={() => setOpen((v) => !v)}
+        aria-expanded={open}
+        aria-controls={listId}
+        className={`relative w-full mt-1 flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all duration-300 ${
+          current
+            ? 'bg-gold-500/10 text-gold-600 border border-gold-400/40'
+            : 'text-obsidian-300 hover:bg-obsidian-700/40 hover:text-obsidian-100 border border-transparent'
+        }`}
+      >
+        {current && <span className="absolute left-0 top-1/2 -translate-y-1/2 w-1 h-6 bg-gold-500 rounded-r-full shadow-gold-glow" />}
+        <Icon size={17} strokeWidth={current ? 2 : 1.75} className={current ? 'text-gold-500' : 'text-obsidian-400'} />
+        <span className="flex-1 text-left">{label}</span>
+        <ChevronDown size={14} className={`text-obsidian-400 transition-transform duration-300 ${open ? 'rotate-180' : ''}`} />
+      </button>
+      <div id={listId} hidden={!open} className="mt-1 space-y-0.5">
+        {items.map(({ key, to, label: text, icon: ItemIcon, active }) => (
+          <Link
+            key={key}
+            to={to}
+            onClick={onNavigate}
+            aria-current={active ? 'page' : undefined}
+            className={`relative flex items-center gap-3 pl-9 pr-3 py-2 rounded-lg text-[13px] font-medium transition-all duration-200 ${
+              active ? 'bg-gold-400/10 text-gold-500' : 'text-obsidian-400 hover:bg-obsidian-700/40 hover:text-obsidian-100'
+            }`}
+          >
+            <ItemIcon size={14} strokeWidth={active ? 2 : 1.75} className={active ? 'text-gold-500' : 'text-obsidian-500'} />
+            <span className="truncate">{text}</span>
+          </Link>
+        ))}
+      </div>
+    </>
+  );
 };
 
 const AdminLayout = () => {
@@ -29,13 +72,9 @@ const AdminLayout = () => {
   const location = useLocation();
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
-  // Auto-expand Master Panel if on its routes
   const isMasterRoute = location.pathname.startsWith('/admin/master');
-  const [masterExpanded, setMasterExpanded] = useState(isMasterRoute);
-
-  useEffect(() => {
-    if (isMasterRoute) setMasterExpanded(true);
-  }, [isMasterRoute]);
+  const isPricingRoute = location.pathname.startsWith('/admin/pricing');
+  const openSection = masterPanelSection(location.search).key;
 
   // desktop shows the sidebar always; on phones it's a drawer
   const [isDesktop, setIsDesktop] = useState(() => typeof window !== 'undefined' && window.matchMedia('(min-width: 1024px)').matches);
@@ -139,73 +178,14 @@ const AdminLayout = () => {
                 </p>
                 {showConfig && (
                   <>
-                    {/* Pricing Master Panel (single source of every price) */}
-                    <NavLink
-                      to="/admin/pricing"
-                      onClick={() => setSidebarOpen(false)}
-                      className={({ isActive }) =>
-                        `relative w-full mt-1 flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all duration-300 ${
-                          isActive
-                            ? 'bg-gold-500/10 text-gold-600 border border-gold-400/40'
-                            : 'text-obsidian-300 hover:bg-obsidian-700/40 hover:text-obsidian-100 border border-transparent'
-                        }`
-                      }
-                    >
-                      {({ isActive }) => (
-                        <>
-                          <IndianRupee size={17} strokeWidth={isActive ? 2 : 1.75} className={isActive ? 'text-gold-500' : 'text-obsidian-400'} />
-                          <span className="flex-1 text-left">Master Panel</span>
-                        </>
-                      )}
-                    </NavLink>
-
-                    {/* Parent toggle */}
-                    <button
-                      type="button"
-                      onClick={() => setMasterExpanded((v) => !v)}
-                      aria-expanded={masterExpanded}
-                      className={`relative w-full mt-1 flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all duration-300 ${
-                        isMasterRoute
-                          ? 'bg-gold-500/10 text-gold-600 border border-gold-400/40'
-                          : 'text-obsidian-300 hover:bg-obsidian-700/40 hover:text-obsidian-100 border border-transparent'
-                      }`}
-                    >
-                      {isMasterRoute && (
-                        <span className="absolute left-0 top-1/2 -translate-y-1/2 w-1 h-6 bg-gold-500 rounded-r-full shadow-gold-glow" />
-                      )}
-                      <LayoutGrid size={17} strokeWidth={isMasterRoute ? 2 : 1.75} className={isMasterRoute ? 'text-gold-500' : 'text-obsidian-400'} />
-                      <span className="flex-1 text-left">Store lists</span>
-                      <ChevronDown size={14} className={`text-obsidian-400 transition-transform duration-300 ${masterExpanded ? 'rotate-180' : ''}`} />
-                    </button>
-
-                    {/* Sub-items: the lists that are not part of pricing */}
-                    {masterExpanded && (
-                      <div className="mt-1 space-y-0.5">
-                        {MASTER_ORDER.filter((key) => !PRICING_MASTERS.includes(key)).map((key) => {
-                          const cfg = MASTER_CONFIGS[key];
-                          const Icon = MASTER_ICONS[cfg.icon] || Gem;
-                          return (
-                            <NavLink
-                              key={key}
-                              to={`/admin/master/${key}`}
-                              onClick={() => setSidebarOpen(false)}
-                              className={({ isActive }) =>
-                                `relative flex items-center gap-3 pl-9 pr-3 py-2 rounded-lg text-[13px] font-medium transition-all duration-200 ${
-                                  isActive ? 'bg-gold-400/10 text-gold-500' : 'text-obsidian-400 hover:bg-obsidian-700/40 hover:text-obsidian-100'
-                                }`
-                              }
-                            >
-                              {({ isActive }) => (
-                                <>
-                                  <Icon size={14} strokeWidth={isActive ? 2 : 1.75} className={isActive ? 'text-gold-500' : 'text-obsidian-500'} />
-                                  <span className="truncate">{cfg.title}</span>
-                                </>
-                              )}
-                            </NavLink>
-                          );
-                        })}
-                      </div>
-                    )}
+                    {/* single source of every price; each section is its own link */}
+                    <NavGroup icon={IndianRupee} label="Master Panel" current={isPricingRoute}
+                      items={MASTER_PANEL_SECTIONS.map((x) => ({ ...x, to: `/admin/pricing?tab=${x.key}`, active: isPricingRoute && x.key === openSection }))}
+                      onNavigate={() => setSidebarOpen(false)} />
+                    {/* the lists that are not part of pricing */}
+                    <NavGroup icon={LayoutGrid} label="Store lists" current={isMasterRoute}
+                      items={STORE_LIST_ORDER.map((key) => ({ key, label: MASTER_CONFIGS[key].title, icon: MASTER_ICONS[MASTER_CONFIGS[key].icon] || Gem, to: `/admin/master/${key}`, active: location.pathname.startsWith(`/admin/master/${key}`) }))}
+                      onNavigate={() => setSidebarOpen(false)} />
                   </>
                 )}
                 {items.length > 0 && (

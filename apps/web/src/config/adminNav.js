@@ -3,6 +3,7 @@
 // The Configuration section also shows the Master Panel and store lists to pricing staff.
 import {
   LayoutDashboard, BarChart3, Package, Layers, Boxes, Tag, FolderOpen, Image as ImageIcon, ShoppingCart, Truck, Ticket, Users, ShoppingBag, Star, MessageSquare, Shield, KeyRound, Activity, Mail, Settings, Newspaper, FileText, Inbox,
+  IndianRupee, Coins, Gem, Diamond, Hammer, Ruler, Shapes, ListTree, Percent, Calculator, History,
 } from 'lucide-react';
 
 export const NAV_SECTIONS = [
@@ -42,6 +43,24 @@ export const NAV_SECTIONS = [
   ] },
 ];
 
+/** The Master Panel's sections: sidebar sub-items, each opening /admin/pricing?tab=<key>. The first is the default. */
+export const MASTER_PANEL_SECTIONS = [
+  { key: 'rates', label: "Today's rates", icon: IndianRupee },
+  { key: 'metals', label: 'Metals & purities', icon: Coins },
+  { key: 'stones', label: 'Stones', icon: Gem },
+  { key: 'prices', label: 'Stone prices', icon: Diamond },
+  { key: 'making', label: 'Making & charges', icon: Hammer },
+  { key: 'sizes', label: 'Sizes', icon: Ruler },
+  { key: 'types', label: 'Jewellery types', icon: Shapes },
+  { key: 'lists', label: 'Catalogue lists', icon: ListTree },
+  { key: 'tax', label: 'Tax & rules', icon: Percent },
+  { key: 'check', label: 'Price check', icon: Calculator },
+  { key: 'history', label: 'Rate history', icon: History },
+];
+export const masterPanelSection = (search) => {
+  const tab = new URLSearchParams(search).get('tab');
+  return MASTER_PANEL_SECTIONS.find((s) => s.key === tab) || MASTER_PANEL_SECTIONS[0];
+};
 
 /** First page the staff member may open, for when the dashboard is not part of their role. */
 export function firstAllowedPath(visible, canPricing) {

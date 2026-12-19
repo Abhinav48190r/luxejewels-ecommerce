@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import toast from 'react-hot-toast';
-import { Save, RefreshCw, Calculator } from 'lucide-react';
+import { Save, RefreshCw } from 'lucide-react';
+import { masterPanelSection } from '../../../config/adminNav';
 import Loader from '../../../components/common/Loader';
 import { useUnsavedGuard } from '../../../hooks/useUnsavedGuard';
 import ErrorState from '../../../components/common/ErrorState';
@@ -10,12 +11,6 @@ import { setIn, Card, Grid, Field, NumIn, Sel, Table, Tag, Note } from '../../..
 import RatesSection from '../../../components/admin/pricing/RatesSection';
 import { MetalsSection, SizesSection, TypesSection, ListsSection, TaxSection } from '../../../components/admin/pricing/CatalogSections';
 import { StonesSection, StonePricesSection, MakingSection } from '../../../components/admin/pricing/StoneMakingSections';
-
-const TABS = [
-  ['rates', "Today's rates"], ['metals', 'Metals & purities'], ['stones', 'Stones'], ['prices', 'Stone prices'],
-  ['making', 'Making & charges'], ['sizes', 'Sizes'], ['types', 'Jewellery types'], ['lists', 'Catalogue lists'],
-  ['tax', 'Tax & rules'], ['check', 'Price check'], ['history', 'Rate history'],
-];
 
 // ------------------------------------------------------------ price check
 function PriceCheck({ M }) {
@@ -115,8 +110,10 @@ function RateHistory() {
 
 // ------------------------------------------------------------ page
 export default function PricingMasterPage() {
-  const [params, setParams] = useSearchParams();
-  const tab = TABS.some(([k]) => k === params.get('tab')) ? params.get('tab') : 'rates';
+  // the section is picked in the sidebar (/admin/pricing?tab=…); all sections edit one draft
+  const { search } = useLocation();
+  const { key: tab, label } = masterPanelSection(search);
+  useEffect(() => { window.scrollTo({ top: 0, behavior: 'instant' }); }, [tab]);
   const [state, setState] = useState(null); // { version, data, updatedAt }
   const [draft, setDraft] = useState(null);
   const [saving, setSaving] = useState(false);
@@ -137,7 +134,8 @@ export default function PricingMasterPage() {
   const retry = useCallback(() => { setLoadError(''); load().catch((e) => setLoadError(e.response?.data?.message || 'Could not load the Master Panel')); }, [load]);
   useEffect(() => { retry(); }, [retry]);
   // warn on tab close AND on in-app links (sidebar etc.) while there are unsaved edits
-  useUnsavedGuard(dirty);
+  // (moving between this panel's own sections keeps the edits)
+  useUnsavedGuard(dirty, { samePageOk: true });
 
   const set = useCallback((path, v) => setDraft((d) => setIn(d, path, v)), []);
   const save = async () => {
@@ -169,8 +167,8 @@ export default function PricingMasterPage() {
     <div className="p-6 lg:p-10 max-w-[1400px] mx-auto">
       <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-5 mb-6">
         <div>
-          <p className="eyebrow mb-3">Configuration</p>
-          <h1 className="font-serif text-4xl lg:text-5xl font-bold text-obsidian-50">Master <span className="text-gradient-gold">Panel</span></h1>
+          <p className="eyebrow mb-3">Master Panel</p>
+          <h1 className="font-serif text-4xl lg:text-5xl font-bold text-obsidian-50">{label}</h1>
           <p className="text-obsidian-400 mt-2 max-w-2xl">Every number a price depends on. The product form, set form, storefront, cart and orders all read from here.</p>
         </div>
         <div className="flex gap-3 flex-wrap items-center">
@@ -187,15 +185,9 @@ export default function PricingMasterPage() {
         <div className="glass-card p-4"><div className="text-xs text-obsidian-400">Jewellery types</div><div className="font-serif text-2xl text-obsidian-50">{M.cats.length}</div><div className="text-xs text-obsidian-500">templates · v{state.version}</div></div>
       </div>
 
-      <nav className="flex flex-wrap gap-2 mb-6" aria-label="Master Panel sections">
-        {TABS.map(([k, l]) => (
-          <button key={k} type="button" onClick={() => setParams({ tab: k })}
-            className={`min-h-[38px] px-4 rounded-full border text-xs font-semibold tracking-wide transition ${tab === k ? 'bg-gold-400/15 border-gold-400/60 text-gold-300' : 'border-white/10 text-obsidian-300 hover:border-white/25'}`}>
-            {k === 'check' && <Calculator size={12} className="inline mr-1 -mt-0.5" />}{l}
-            {k === 'rates' && M.rates.pending && <span className="ml-1.5 inline-block w-2 h-2 rounded-full bg-amber-400" />}
-          </button>
-        ))}
-      </nav>
+      {M.rates.pending && tab !== 'rates' && (
+        <p className="mb-6 text-sm text-amber-500">A rate change is waiting for approval. <Link to="?tab=rates" className="underline underline-offset-4">Open Today&apos;s rates</Link></p>
+      )}
 
       {body}
 
