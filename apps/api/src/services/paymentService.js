@@ -2,6 +2,7 @@ import Razorpay from "razorpay";
 import crypto from "crypto";
 import { paymentRepository as repo } from "../repositories/paymentRepository.ts";
 import env from "../config/env.ts";
+import { mailOrder } from "./orderMailService.ts";
 
 class PaymentService {
   constructor() {
@@ -141,9 +142,17 @@ class PaymentService {
 
   // a second payment for a paid order goes straight back to the customer
   async afterCapture(result) {
+    if (result.kind === "paid") mailOrder("placed", result.orderId);
     if (result.kind !== "duplicate") return;
     const refund = await repo.reserveDuplicateRefund(result.paymentId, result.razorpayPaymentId, result.amount);
     await this.sendToGateway(refund).catch((e) => console.error("Duplicate payment refund failed:", e.message));
+  }
+
+  // marks a refund processed and tells the customer, once (null: it was already processed)
+  async finishRefund(refundId) {
+    const refund = await repo.refundProcessed(refundId);
+    if (refund) mailOrder("refunded", refund.payment.orderId, Number(refund.amount));
+    return refund;
   }
 
   /**
@@ -159,7 +168,7 @@ class PaymentService {
         throw e;
       }
       await repo.setGatewayRefundId(refund.id, `rfnd_sim_${refund.id}`);
-      return repo.refundProcessed(refund.id);
+      return this.finishRefund(refund.id);
     }
     let r;
     try {
@@ -179,7 +188,7 @@ class PaymentService {
       throw e;
     }
     await repo.setGatewayRefundId(refund.id, r.id);
-    if (r.status === "processed") return repo.refundProcessed(refund.id);
+    if (r.status === "processed") return this.finishRefund(refund.id);
     return refund;
   }
 
@@ -256,7 +265,7 @@ class PaymentService {
         refund = await repo.recordOutsideRefund(payment.id, rf.payment_id, rf.id, Math.round(Number(rf.amount)) / 100);
       }
       if (!refund) return { handled: false, reason: "unknown refund" };
-      if (event === "refund.processed") await repo.refundProcessed(refund.id);
+      if (event === "refund.processed") await this.finishRefund(refund.id);
       else await repo.refundFailed(refund.id, rf.error_description || "Refund failed at the bank");
       return { handled: true };
     }

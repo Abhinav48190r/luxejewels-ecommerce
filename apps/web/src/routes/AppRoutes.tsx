@@ -64,6 +64,7 @@ const AdminOrderDetail = lazyWithReload(() => import('../pages/admin/AdminOrderD
 const AdminShipping = lazyWithReload(() => import('../pages/admin/AdminShipping'));
 const AdminCustomers = lazyWithReload(() => import('../pages/admin/AdminCustomers'));
 const AdminNewsletter = lazyWithReload(() => import('../pages/admin/AdminNewsletter'));
+const AdminCustomerDetail = lazyWithReload(() => import('../pages/admin/AdminCustomerDetail'));
 const AdminPages = lazyWithReload(() => import('../pages/admin/AdminPages'));
 const AdminMessages = lazyWithReload(() => import('../pages/admin/AdminMessages'));
 const AdminReviews = lazyWithReload(() => import('../pages/admin/AdminReviews'));
@@ -314,6 +315,7 @@ const AppRoutes = () => {
           <Route path="coupons/:id/edit" element={<RequireAccess module="coupons" level="write"><AdminCouponForm /></RequireAccess>} />
 
           <Route path="customers" element={<RequireAccess module="customers"><AdminCustomers /></RequireAccess>} />
+          <Route path="customers/:id" element={<RequireAccess module="customers"><AdminCustomerDetail /></RequireAccess>} />
           <Route path="newsletter" element={<RequireAccess module="customers"><AdminNewsletter /></RequireAccess>} />
           <Route path="messages" element={<RequireAccess module="customers"><AdminMessages /></RequireAccess>} />
           <Route path="pages" element={<RequireAccess module="content"><AdminPages /></RequireAccess>} />

@@ -10,6 +10,12 @@ export async function listCustomers(query = {}) {
   return { data: rows, meta: { total, page, limit, totalPages: Math.ceil(total / limit), stats: { all: active + inactive, active, inactive, buyers } } };
 }
 
+export async function getCustomer(id) {
+  const customer = await repo.detail(id);
+  if (!customer) throw notFound("Customer not found");
+  return customer;
+}
+
 export async function setCustomerActive(id, isActive) {
   if (typeof isActive !== "boolean") throw badRequest("isActive must be true or false");
   const user = await repo.findRole(id);

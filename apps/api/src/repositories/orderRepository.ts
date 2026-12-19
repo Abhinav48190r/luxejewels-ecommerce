@@ -3,6 +3,7 @@ import { Prisma, type OrderStatus } from "@prisma/client";
 import prisma from "../config/database.js";
 import { MADE_TO_ORDER_STOCK } from "@luxe/shared/catalogue";
 import { AppError, conflict } from "../lib/errors.ts";
+import { issueInvoice } from "./invoiceRepository.ts";
 
 // The transaction client of the extended client (see config/numberFields.ts).
 type Tx = Parameters<Parameters<typeof prisma.$transaction>[0]>[0];
@@ -185,18 +186,26 @@ export const orderRepository = {
     }),
 
   findById: (id: string) => prisma.order.findUnique({ where: { id } }),
+  /** What an order mail needs: the customer's name and address, the lines and the tracking details. */
+  forMail: (id: string) => prisma.order.findUnique({ where: { id }, include: { user: { select: { name: true, email: true } }, orderItems: { where: { parentItemId: null } } } }),
   findWithItems: (id: string) => prisma.order.findUnique({ where: { id }, include: { orderItems: true } }),
   findWithItemsAndPayment: (id: string) => prisma.order.findUnique({ where: { id }, include: { orderItems: true, payment: true } }),
 
   /** Writes an optional history entry, updates the order, then upserts its shipping info when given. */
   applyUpdate: (input: {
     orderId: string;
+    /** the status the change was checked against; if the order has moved on meanwhile, nothing is changed */
+    from: OrderStatus;
+    /** store details to issue the tax invoice with, when this change is the one that issues it */
+    invoiceStore: Record<string, unknown> | null;
     history: { status: Prisma.OrderStatusHistoryUncheckedCreateInput["status"]; note: string } | null;
     data: Prisma.OrderUpdateInput;
     shipping: ((updated: { shippedAt: Date | null; deliveredAt: Date | null }) => Record<string, unknown>) | null;
   }) =>
     prisma.$transaction(async (tx) => {
       const { orderId } = input;
+      const still = await tx.order.updateMany({ where: { id: orderId, status: input.from }, data: { updatedAt: new Date() } });
+      if (still.count === 0) throw conflict("This order has just changed. Refresh the page and try again.");
       if (input.history) await tx.orderStatusHistory.create({ data: { orderId, ...input.history } });
       const updated = await tx.order.update({
         where: { id: orderId },
@@ -211,6 +220,7 @@ export const orderRepository = {
           create: { orderId, shippingMethod: "STANDARD", ...info },
         });
       }
+      if (input.invoiceStore) await issueInvoice(tx, updated, input.invoiceStore);
       return updated;
     }),
 
@@ -225,6 +235,8 @@ export const orderRepository = {
       // money already received now waits for an admin to approve the refund
       const owed = await tx.order.updateMany({ where: { id: orderId, paymentStatus: "PAID" }, data: { paymentStatus: "REFUND_PENDING" } });
       if (owed.count) await tx.payment.updateMany({ where: { orderId, status: "PAID" }, data: { status: "REFUND_PENDING" } });
+      // packed but never sent: the invoice keeps its number in the register, marked cancelled
+      await tx.invoice.updateMany({ where: { orderId, cancelledAt: null }, data: { cancelledAt: new Date() } });
       await giveBackStock(tx, orderId, input.stock);
       if (input.couponCode) {
         await tx.$executeRaw`UPDATE "Coupon" SET "usedCount" = "usedCount" - 1 WHERE "code" = ${input.couponCode} AND "usedCount" > 0`;

@@ -126,6 +126,13 @@ ok("fully refunded: order and payment say refunded", ord.paymentStatus === "REFU
 r = await call("POST", `/payments/refund/${o1.id}`, {}, TA);
 ok("nothing more can be refunded", r.s === 400 || r.s === 409, r.j.message);
 
+// ---- the customer is told: confirmed once paid, and each refund of this order
+const mailed = async (kind) => ((await call("GET", `/admin/emails?kind=order-${kind}&limit=50`, null, TA)).j.data || []).filter((m) => m.subject.includes(o1.orderNumber));
+const refundsDone = pay.refunds.filter((x) => x.status === "PROCESSED").length;
+for (let i = 0; i < 60 && (await mailed("refunded")).length < refundsDone; i++) await new Promise((x) => setTimeout(x, 500));
+ok("an online order is confirmed by one mail, when it is paid", (await mailed("placed")).length === 1);
+ok("one mail per processed refund", (await mailed("refunded")).length === refundsDone, String(refundsDone));
+
 // ---- money that arrives after the customer cancelled
 r = await newOrder();
 const o2 = r.j.data;

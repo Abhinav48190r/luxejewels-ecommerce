@@ -14,7 +14,7 @@ import toast from 'react-hot-toast';
 import Modal from '../../components/common/Modal';
 import { inr, formatDateTime, ADMIN_ORDER_STATUS, PAYMENT_STATUS, PAYMENT_METHOD, adminOrderBadge, statusBadgeClass, refundOwed } from '../../utils/format';
 import PaymentPanel from '../../components/admin/PaymentPanel';
-import { nextStatuses, canFulfil, adminCanCancel } from '../../utils/orderRules';
+import { nextStatuses, canFulfil, adminCanCancel, INVOICE_AT } from '@luxe/shared/orderRules';
 import { useAccess } from '../../hooks/useAccess';
 
 const errMsg = (e, fallback) => e?.response?.data?.message || fallback;
@@ -76,6 +76,7 @@ const AdminOrderDetail = () => {
 
   const submitShip = (e) => {
     e.preventDefault();
+    if (!ship.trackingCompany.trim()) return toast.error('Enter the courier');
     if (!ship.trackingNumber.trim()) return toast.error('Enter the tracking number');
     handleStatusChange('SHIPPED', { trackingNumber: ship.trackingNumber.trim(), trackingCompany: ship.trackingCompany.trim(), estimatedDays: Number(ship.estimatedDays) || undefined });
   };
@@ -178,7 +179,7 @@ const AdminOrderDetail = () => {
         <div className="flex gap-3 self-start md:self-auto">
           <Link to={`/invoice/${order.id}`} className="btn-glass !py-3 !px-5 !text-xs">
             <Printer size={14} />
-            Invoice
+            {INVOICE_AT.includes(order.status) ? 'Invoice' : 'Order summary'}
           </Link>
           {order.isGift && (
             <Link to={`/invoice/${order.id}?slip=1`} className="btn-glass !py-3 !px-5 !text-xs">Gift slip</Link>
@@ -607,8 +608,8 @@ const AdminOrderDetail = () => {
       <Modal isOpen={shipOpen} onClose={() => setShipOpen(false)} title="Mark as shipped" size="md">
         <form onSubmit={submitShip} className="space-y-5">
           <div>
-            <label htmlFor="ship-company" className="block text-xs font-semibold uppercase tracking-[0.24em] text-gold-500 mb-2">Courier</label>
-            <input id="ship-company" list="ship-couriers" value={ship.trackingCompany} onChange={(e) => setShip({ ...ship, trackingCompany: e.target.value })} className="input-glass" />
+            <label htmlFor="ship-company" className="block text-xs font-semibold uppercase tracking-[0.24em] text-gold-500 mb-2">Courier *</label>
+            <input id="ship-company" list="ship-couriers" maxLength={60} value={ship.trackingCompany} onChange={(e) => setShip({ ...ship, trackingCompany: e.target.value })} className="input-glass" />
             <datalist id="ship-couriers">{COURIERS.map((c) => <option key={c} value={c} />)}</datalist>
           </div>
           <div>

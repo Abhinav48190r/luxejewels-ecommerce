@@ -3,7 +3,8 @@ import { notifyLowStock } from "./stockService.js";
 import { generateOrderNumber } from "../utils/orderNumber.js";
 import cartService from "./cartService.js";
 import { invalidateProductCache } from "../utils/cache.js";
-import { nextStatuses, canFulfil, CLOSED, ADMIN_CANCELLABLE, CUSTOMER_CANCELLABLE } from "./orderRules.js";
+import { nextStatuses, canFulfil, CLOSED, ADMIN_CANCELLABLE, CUSTOMER_CANCELLABLE, INVOICE_AT } from "@luxe/shared/orderRules";
+import { mailOrder } from "./orderMailService.ts";
 import settingsService from "./settingsService.js";
 import { codLimit, beforeCodOrder } from "./codRules.js";
 import { panRequired, panInputSchema, maskPan } from "@luxe/shared/pan";
@@ -193,6 +194,8 @@ class OrderService {
     }
 
     invalidateProductCache(); // stock changed
+    // an online order is confirmed by mail once it is paid (paymentService)
+    if (method === "COD") mailOrder("placed", order.id);
     // tell the store if this order pushed anything under its low-stock level (in the background)
     notifyLowStock(stockLines)
       .catch((e) => console.warn("low-stock alert:", e.message));
@@ -280,10 +283,15 @@ class OrderService {
       if (status === "REFUNDED") throw httpErr("Use Approve refund to refund a paid order", 400);
       if (CLOSED.includes(order.status)) throw httpErr(`This order is ${order.status.toLowerCase()} and can't be changed`, 400);
       if (!canFulfil(order)) throw httpErr("This online order isn't paid yet — it can't be fulfilled until payment is received", 400);
-      if (!nextStatuses(order).includes(status)) throw httpErr(`An order can't go back from ${order.status} to ${status}`, 400);
-      if (status === "SHIPPED" && !String(tracking.trackingNumber || order.trackingNumber || "").trim()) {
-        throw httpErr("Add the tracking number to mark this order as shipped", 400);
+      if (!nextStatuses(order).includes(status)) {
+        throw httpErr(status === "DELIVERED" ? "Mark the order as shipped, with its courier and tracking number, before marking it delivered" : `An order can't go from ${order.status} to ${status}`, 400);
       }
+    }
+    // a parcel on its way always has a courier and a tracking (AWB) number
+    if ((status || order.status) === "SHIPPED") {
+      const given = (next, saved) => String(next ?? saved ?? "").trim();
+      if (!given(tracking.trackingNumber, order.trackingNumber)) throw httpErr("Add the tracking number to mark this order as shipped", 400);
+      if (!given(tracking.trackingCompany, order.trackingCompany)) throw httpErr("Add the courier to mark this order as shipped", 400);
     }
     if (paymentStatus && paymentStatus !== order.paymentStatus) {
       if (["CANCELLED", "REFUNDED"].includes(order.status)) throw httpErr(`This order is ${order.status.toLowerCase()} — its payment can't be marked`, 400);
@@ -293,16 +301,19 @@ class OrderService {
       }
     }
 
-    const tn = tracking.trackingNumber != null ? String(tracking.trackingNumber).trim() : undefined;
-    const tc = tracking.trackingCompany != null ? String(tracking.trackingCompany).trim() : undefined;
+    const tn = tracking.trackingNumber != null ? String(tracking.trackingNumber).trim().slice(0, 60) : undefined;
+    const tc = tracking.trackingCompany != null ? String(tracking.trackingCompany).trim().slice(0, 60) : undefined;
     const days = Number(tracking.estimatedDays) > 0 ? Math.min(60, Math.round(Number(tracking.estimatedDays))) : null;
     const eta = days ? new Date(Date.now() + days * 86400000) : undefined;
     const now = new Date();
     const statusChanged = status && status !== order.status;
     const codDelivered = status === "DELIVERED" && order.paymentMethod === "COD";
 
-    return repo.applyUpdate({
+    const { store } = await settingsService.get();
+    const updated = await repo.applyUpdate({
       orderId,
+      from: order.status,
+      invoiceStore: statusChanged && INVOICE_AT.includes(status) ? store : null,
       history: statusChanged
         ? {
             status,
@@ -329,6 +340,9 @@ class OrderService {
             })
           : null,
     });
+    if (statusChanged && status === "SHIPPED") mailOrder("shipped", orderId);
+    if (statusChanged && status === "DELIVERED") mailOrder("delivered", orderId);
+    return updated;
   }
 
   // ============================================
@@ -354,6 +368,7 @@ class OrderService {
     });
 
     invalidateProductCache(); // stock restored
+    mailOrder("cancelled", orderId);
     return cancelled;
   }
 

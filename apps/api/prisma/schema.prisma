@@ -1461,3 +1461,25 @@ model OrderPan {
   form60    Boolean  @default(false)
   createdAt DateTime @default(now())
 }
+
+// GST tax invoice: issued once when the order is packed (or shipped), then shown exactly as stored.
+// A packed order that is cancelled keeps its number, marked cancelled (GSTR-1 lists cancelled documents).
+model Invoice {
+  id          String    @id @default(cuid())
+  orderId     String    @unique
+  number      String    @unique
+  fy          String
+  seq         Int
+  document    Json
+  issuedAt    DateTime  @default(now())
+  cancelledAt DateTime?
+
+  @@unique([fy, seq])
+  @@index([issuedAt])
+}
+
+// Last invoice number used in each financial year ("26-27"); raised in the transaction that issues the invoice.
+model InvoiceCounter {
+  fy   String @id
+  last Int
+}

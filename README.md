@@ -23,7 +23,7 @@ apps/
 packages/
   shared/     TypeScript types, Zod schemas and pure logic used by both apps
 tests/
-  api/        23 end-to-end API suites (520+ checks) — see tests/api/README.md
+  api/        27 end-to-end API suites (640+ checks) — see tests/api/README.md
 docs/         PRD, milestones, architecture, OpenAPI
 middleware.ts Vercel Routing Middleware entry (calls apps/web/edge/preview.ts)
 ```

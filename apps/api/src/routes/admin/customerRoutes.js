@@ -1,6 +1,6 @@
 // /api/admin/customers, /abandoned, /emails
 import { Router } from "express";
-import { listCustomers, setCustomerActive, listEmails, getEmail } from "../../services/customerService.js";
+import { listCustomers, getCustomer, setCustomerActive, listEmails, getEmail } from "../../services/customerService.js";
 import bagReminders, { AUTO_AFTER_H, GAP_H } from "../../services/bagReminderService.js";
 
 const router = Router();
@@ -9,6 +9,10 @@ const h = (fn) => (req, res, next) => fn(req, res).catch(next);
 router.get("/customers", h(async (req, res) => {
   const { data, meta } = await listCustomers(req.query);
   res.json({ success: true, message: "Customers retrieved", data, meta });
+}));
+
+router.get("/customers/:id", h(async (req, res) => {
+  res.json({ success: true, message: "Customer", data: await getCustomer(req.params.id) });
 }));
 
 router.put("/customers/:id/status", h(async (req, res) => {

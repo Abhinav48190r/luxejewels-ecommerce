@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { Link } from 'react-router-dom';
 import { adminService } from '../../services/adminService';
 import Loader from '../../components/common/Loader';
 import {
@@ -189,9 +190,9 @@ const AdminCustomers = () => {
                           </span>
                         </div>
                         <div className="min-w-0">
-                          <p className="text-sm font-medium text-obsidian-100 truncate">
+                          <Link to={`/admin/customers/${customer.id}`} className="block text-sm font-medium text-obsidian-100 truncate hover:text-gold-500 hover:underline underline-offset-4">
                             {customer.name}
-                          </p>
+                          </Link>
                           <p className="text-xs text-obsidian-500 truncate">
                             {customer.email}
                           </p>

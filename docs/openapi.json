@@ -696,6 +696,47 @@
         }
       }
     },
+    "/api/admin/customers/{id}": {
+      "get": {
+        "tags": [
+          "admin/customers"
+        ],
+        "summary": "GET /api/admin/customers/:id",
+        "description": "Admin or staff with access to this module.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Not signed in"
+          },
+          "403": {
+            "description": "No access to this module"
+          },
+          "404": {
+            "description": "Not found"
+          }
+        }
+      }
+    },
     "/api/admin/customers/{id}/status": {
       "put": {
         "tags": [
@@ -3859,6 +3900,47 @@
         }
       }
     },
+    "/api/admin/orders/{id}/invoice": {
+      "get": {
+        "tags": [
+          "admin/orders"
+        ],
+        "summary": "GET /api/admin/orders/:id/invoice",
+        "description": "Admin or staff with access to this module.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Not signed in"
+          },
+          "403": {
+            "description": "No access to this module"
+          },
+          "404": {
+            "description": "Not found"
+          }
+        }
+      }
+    },
     "/api/admin/orders/{id}/payment": {
       "get": {
         "tags": [
@@ -6307,6 +6389,44 @@
           "orders"
         ],
         "summary": "POST /api/orders/:id/cancel",
+        "description": "Signed-in customer.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Not signed in"
+          },
+          "404": {
+            "description": "Not found"
+          }
+        }
+      }
+    },
+    "/api/orders/{id}/invoice": {
+      "get": {
+        "tags": [
+          "orders"
+        ],
+        "summary": "GET /api/orders/:id/invoice",
         "description": "Signed-in customer.",
         "parameters": [
           {

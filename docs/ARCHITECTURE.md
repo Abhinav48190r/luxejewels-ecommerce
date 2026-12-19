@@ -81,6 +81,14 @@ ESLint fails the build when a file outside `src/repositories` (and `src/config`)
 - Order numbers are `ORD-YYYYMMDD-XXXXXX` (6 random characters); a clash is retried.
 - A refund is sent only for a cancelled order, and only in full for now.
 
+## Order status, invoices and mails
+
+- `@luxe/shared/orderRules` is the one transitions table for the API and the admin UI. Early steps may be skipped, but an order is `DELIVERED` only after `SHIPPED`, and `SHIPPED` needs a courier and a tracking (AWB) number. A status change is applied only if the order is still in the status it was checked against (409 otherwise), so shipping and cancelling at the same moment can't both happen.
+- The tax invoice is issued in the same transaction that packs the order (or ships it, if packing was skipped). Numbers are `LJ/26-27/000001`, consecutive within the April to March year (`InvoiceCounter`, row-locked), so a failed change leaves no gap. The whole document (`@luxe/shared/invoice`) is stored in `Invoice.document` and shown as stored: later changes to the GSTIN or address don't alter it. A packed order that is cancelled keeps its number, with `cancelledAt` set.
+- `GET /api/orders/:id/invoice` (own orders, 404 otherwise) and `/api/admin/orders/:id/invoice` return the invoice, or an order summary without a number before it is packed. Orders shipped before invoices were stored get one the first time it is opened.
+- Customers are mailed when an order is placed (cash on delivery) or paid (online), shipped, delivered, cancelled, and for each processed refund (`services/orderMailService.ts`). Mails go out after the change is saved and can't undo it.
+- Sets have no stock of their own (they are made to order), so low-stock alerts cover pieces only.
+
 ## Bag and checkout
 
 - A bag line holds 1–10 of one piece (`CART_MAX_QTY`); adding the same piece and choices again adds to that line, capped at 10. Every bag change (`add`, `PUT`, `DELETE`) answers with the whole bag, priced again.
