@@ -42,6 +42,9 @@ export const addressBodySchema = z.object({
 
 export type AddressBody = z.infer<typeof addressBodySchema>;
 
+/** Addresses one customer can keep in their address book. */
+export const MAX_ADDRESSES = 10;
+
 /** Extra checks for Indian addresses: 10-digit mobile and 6-digit PIN code. */
 export const indiaAddressRules = (a: Partial<AddressBody>, ctx: z.RefinementCtx): void => {
   if (!isIndia(a.country)) return;

@@ -66,6 +66,9 @@ const AdminShipping = () => {
   };
 
   const handleShip = async () => {
+    if (!form.trackingCompany.trim()) {
+      return toast.error('Courier is required');
+    }
     if (!form.trackingNumber.trim()) {
       return toast.error('Tracking number is required');
     }
@@ -295,7 +298,7 @@ const AdminShipping = () => {
 
             <div>
               <label className="block text-xs font-semibold uppercase tracking-[0.24em] text-gold-400/80 mb-2">
-                Courier Company
+                Courier Company *
               </label>
               <input
                 type="text"

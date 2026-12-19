@@ -34,12 +34,12 @@ router.post("/inventory/import", h(async (req, res) => {
   if (typeof csv !== "string" || !csv.trim()) throw badRequest("Choose a CSV file");
   if (csv.length > 1024 * 1024) throw badRequest("The file is too big (1 MB max)");
   const apply = req.query.apply === "1";
-  const result = await importCsv(csv, { apply });
+  const result = await importCsv(csv, { apply, staffId: req.user?.id ?? null });
   res.json({ success: true, message: apply ? `Updated ${result.changes.length} item(s)` : "Preview ready", data: result });
 }));
 
 router.put("/inventory/:id", invalidateProductsAfter, h(async (req, res) => {
-  res.json({ success: true, message: "Inventory updated", data: await updateInventory(req.params.id, req.body) });
+  res.json({ success: true, message: "Inventory updated", data: await updateInventory(req.params.id, req.body, req.user?.id ?? null) });
 }));
 
 export default router;

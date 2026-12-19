@@ -32,6 +32,29 @@ export const customerRepository = {
     return { rows, total, active, inactive, buyers };
   },
 
+  /** One customer's account page: profile, addresses, latest orders and what they have paid. */
+  async detail(id: string) {
+    const customer = await prisma.user.findFirst({
+      where: { ...BASE, id },
+      select: {
+        id: true, name: true, email: true, phone: true, isActive: true, createdAt: true,
+        addresses: { orderBy: [{ isDefault: "desc" }, { createdAt: "desc" }], select: { id: true, fullName: true, phone: true, addressLine1: true, addressLine2: true, city: true, state: true, postalCode: true, country: true, isDefault: true } },
+        orders: { orderBy: { createdAt: "desc" }, take: 20, select: { id: true, orderNumber: true, status: true, paymentStatus: true, paymentMethod: true, total: true, createdAt: true, _count: { select: { orderItems: true } } } },
+        _count: { select: { orders: true, reviews: true } },
+      },
+    });
+    if (!customer) return null;
+    const [paid, wishlist] = await Promise.all([
+      prisma.order.aggregate({ where: { userId: id, paymentStatus: "PAID" }, _sum: { total: true }, _count: true }),
+      prisma.wishlistItem.count({ where: { userId: id } }),
+    ]);
+    const { orders, addresses, _count, ...profile } = customer;
+    return {
+      ...profile, addresses, orders,
+      stats: { orders: _count.orders, paidOrders: paid._count, spent: Number(paid._sum.total ?? 0), reviews: _count.reviews, wishlist },
+    };
+  },
+
   findRole: (id: string) => prisma.user.findUnique({ where: { id }, select: { id: true, role: true } }),
 
   setActive: (id: string, isActive: boolean) =>

@@ -156,8 +156,8 @@ const AdminSettings = () => {
             <Toggle id="pay-cod" checked={!!p.codEnabled} onChange={(v) => set('payment', 'codEnabled', v)}
               title="Cash on delivery" hint="The customer pays the courier when the parcel arrives." />
             {p.codEnabled && (
-              <Field id="pay-codmax" label="Cash on delivery up to (₹)" hint="Bigger orders must be paid online. 0 = no limit.">
-                <input id="pay-codmax" type="number" min="0" step="1" className="input-glass tabular-nums sm:max-w-xs" value={text(p.codMaxOrder)} onChange={(e) => set('payment', 'codMaxOrder', e.target.value)} />
+              <Field id="pay-codmax" label="Cash on delivery up to (₹)" hint="Bigger orders must be paid online. At most ₹1,99,999: the law doesn't allow cash of ₹2 lakh or more.">
+                <input id="pay-codmax" type="number" min="1" max="199999" step="1" className="input-glass tabular-nums sm:max-w-xs" value={text(p.codMaxOrder)} onChange={(e) => set('payment', 'codMaxOrder', e.target.value)} />
               </Field>
             )}
             {!p.razorpayEnabled && !p.codEnabled && <p className="text-sm text-ruby-400" role="alert">Keep at least one way to pay switched on.</p>}

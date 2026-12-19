@@ -7,6 +7,8 @@ import { sendMail, layout, escapeHtml } from "../utils/mailer.js";
 import settingsService from "./settingsService.js";
 import env from "../config/env.ts";
 import { toStaffAccess } from "./staffAccess.ts";
+import { addressBodySchema, indiaAddressRules, MAX_ADDRESSES } from "@luxe/shared/address";
+import { parseBody } from "../lib/validate.ts";
 
 // Staff responses carry the role permissions the admin UI uses to show or hide modules.
 function withAccess(user) {
@@ -240,6 +242,11 @@ class AuthService {
 
   async createAddress(userId, addressData) {
     const existingCount = await addresses.countOf(userId);
+    if (existingCount >= MAX_ADDRESSES) {
+      const e = new Error(`You can save up to ${MAX_ADDRESSES} addresses. Remove one you no longer use to add another.`);
+      e.statusCode = 400;
+      throw e;
+    }
     const shouldBeDefault =
       addressData.isDefault === true || existingCount === 0;
 
@@ -264,6 +271,13 @@ class AuthService {
   async updateAddress(userId, addressId, updateData) {
     const address = await addresses.findOwn(userId, addressId);
     if (!address) throw new Error("Address not found");
+
+    // check the address as it will be, so a change that leaves out the country still gets the PIN / phone checks
+    const merged = { ...address, ...updateData };
+    parseBody(addressBodySchema.superRefine(indiaAddressRules), {
+      fullName: merged.fullName, phone: merged.phone, addressLine1: merged.addressLine1, addressLine2: merged.addressLine2,
+      city: merged.city, state: merged.state, postalCode: merged.postalCode, country: merged.country,
+    });
 
     if (updateData.isDefault) {
       await addresses.clearDefault(userId, addressId);

@@ -22,6 +22,7 @@ const AdminCouponForm = () => {
     startDate: new Date().toISOString().split('T')[0],
     expiryDate: '',
     usageLimit: 100,
+    perUserLimit: '',
     isActive: true,
   });
 
@@ -52,6 +53,7 @@ const AdminCouponForm = () => {
             startDate: new Date(coupon.startDate).toISOString().split('T')[0],
             expiryDate: new Date(coupon.expiryDate).toISOString().split('T')[0],
             usageLimit: coupon.usageLimit,
+            perUserLimit: coupon.perUserLimit ?? '',
             isActive: coupon.isActive,
           });
         } else {
@@ -91,6 +93,8 @@ const AdminCouponForm = () => {
       if (formData.startDate && formData.expiryDate < formData.startDate) return stop('The expiry date must be on or after the start date');
       const limit = String(formData.usageLimit ?? '').trim();
       if (!/^[0-9]+$/.test(limit) || parseInt(limit, 10) < 1) return stop('Usage limit must be a whole number, 1 or more');
+      const perUser = String(formData.perUserLimit ?? '').trim();
+      if (perUser && (!/^[0-9]+$/.test(perUser) || parseInt(perUser, 10) < 1)) return stop('Uses per customer must be a whole number, 1 or more, or empty');
       for (const [k, label] of [['minimumOrderAmount', 'Minimum order'], ['maximumDiscount', 'Maximum discount']]) {
         if (formData[k] !== '' && formData[k] != null && !(parseFloat(formData[k]) >= 0)) return stop(`${label} must be 0 or more`);
       }
@@ -106,6 +110,7 @@ const AdminCouponForm = () => {
           ? parseFloat(formData.maximumDiscount)
           : null,
         usageLimit: parseInt(String(formData.usageLimit).trim(), 10),
+        perUserLimit: perUser ? parseInt(perUser, 10) : null,
       };
 
       const response = isEdit
@@ -234,6 +239,22 @@ const AdminCouponForm = () => {
               />
               <p className="text-xs text-obsidian-500 mt-2">
                 Maximum number of times this code can be used
+              </p>
+            </div>
+
+            <div>
+              <Label>Uses per customer</Label>
+              <input
+                type="number"
+                value={formData.perUserLimit}
+                onChange={(e) => setFormData({ ...formData, perUserLimit: e.target.value })}
+                placeholder="No limit"
+                className="input-glass tabular-nums"
+                min="1"
+                aria-describedby="per-user-hint"
+              />
+              <p id="per-user-hint" className="text-xs text-obsidian-500 mt-2">
+                How many orders one customer can use it on. Leave empty for no limit; 1 for a welcome code.
               </p>
             </div>
 

@@ -13,6 +13,8 @@ import reviewController from "../controllers/reviewController.js";
 import couponController from "../controllers/couponController.js";
 import activityService from "../services/activityService.js";
 import settingsService from "../services/settingsService.js";
+import paymentService from "../services/paymentService.js";
+import invoiceService from "../services/invoiceService.ts";
 import { invalidateProductCache } from "../utils/cache.js";
 import reportRoutes from "./admin/reportRoutes.js";
 import inventoryRoutes from "./admin/inventoryRoutes.js";
@@ -50,6 +52,13 @@ router.delete("/collections/:id", invalidateCollectionsAfter, collectionControll
 // ---- orders
 router.get("/orders", orderController.getAllOrders);
 router.get("/orders/:id", orderController.getOrderByIdAdmin);
+router.get("/orders/:id/invoice", h(async (req, res) => {
+  res.json({ success: true, message: "Invoice", data: await invoiceService.forOrder(req.params.id) });
+}));
+// the order's payment attempts and refunds
+router.get("/orders/:id/payment", h(async (req, res) => {
+  res.json({ success: true, message: "Payment", data: await paymentService.paymentDetail(req.params.id) });
+}));
 router.put("/orders/:id/status", orderController.updateOrderStatus);
 router.post("/orders/:id/cancel", orderController.cancelOrder);
 

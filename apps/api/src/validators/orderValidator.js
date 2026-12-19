@@ -18,6 +18,11 @@ export const createOrderSchema = z.object({
       })
       .optional()
       .nullable(),
+    // only for orders above ₹2,00,000; checked in the order service (shape here, rules in @luxe/shared/pan)
+    pan: z
+      .object({ number: z.string().max(20).optional(), name: z.string().max(100).optional(), form60: z.boolean().optional() })
+      .optional()
+      .nullable(),
   }),
 });
 

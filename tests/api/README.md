@@ -19,7 +19,7 @@ DATABASE_URL=... node scripts/seedCatalog.js --reset
 DATABASE_URL=... node scripts/seedDemoUsers.js
 
 # 2. the API on that database
-DATABASE_URL=... JWT_SECRET=<48+ random chars> RATE_LIMIT_MAX=100000 node src/server.js
+DATABASE_URL=... JWT_SECRET=<48+ random chars> RATE_LIMIT_MAX=100000 RAZORPAY_WEBHOOK_SECRET=qa-webhook-secret node src/server.js
 
 # 3. the suites (from the repo root)
 node tests/api/run.mjs                # everything whose needs are met

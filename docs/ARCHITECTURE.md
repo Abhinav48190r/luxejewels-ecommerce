@@ -70,6 +70,45 @@ ESLint fails the build when a file outside `src/repositories` (and `src/config`)
 - Images: `lib/images.ts` asks Cloudinary (`w_…,c_limit,q_auto,f_auto`) and Unsplash for the width a slot needs and builds a `srcset` from 320 to 1600 px. `OptimizedImage` uses it, lazy-loads unless `priority`, and decodes off the main thread.
 - The grievance officer is a settings section (`grievance`), shown in the footer and on `/grievance` as the Consumer Protection (E-Commerce) Rules 2020 require.
 
+## Orders and stock
+
+- Placing an order is one transaction (`orderRepository.place`): the order, its first history entry, the stock, the coupon use and emptying the bag. If anything fails, nothing is kept.
+- Stock is taken with a conditional update (`stockQuantity >= qty`), so two orders can never both take the last piece; the loser gets `409 OUT_OF_STOCK`. A made-to-order variant (stock marker `MADE_TO_ORDER_STOCK`) keeps its marker and only counts the sale.
+- Every stock change is written to the `StockMove` ledger: `ORDER` (taken), `CANCEL` (given back), `ADJUST` (Admin → Inventory), `IMPORT` (CSV). A cancel gives back exactly what the order's `ORDER` moves took.
+- A cancel changes the status only if the order is still cancellable, in the same write, so two cancels can't both restore stock. It also gives the coupon use back.
+- Coupons: one set of rules (`services/couponRules.ts`) for the bag, the coupon check and the chat assistant. Refusals carry a reason code (`COUPON_INVALID`, `COUPON_NOT_STARTED`, `COUPON_EXPIRED`, `COUPON_USED_UP`, `COUPON_PER_USER`, `COUPON_MIN_ORDER`). The use is counted in the order transaction only while uses are left, and `perUserLimit` caps orders per customer (cancelled orders don't count).
+- Free shipping is judged on the goods value after the coupon.
+- Order numbers are `ORD-YYYYMMDD-XXXXXX` (6 random characters); a clash is retried.
+- A refund is sent only for a cancelled order, and only in full for now.
+
+## Order status, invoices and mails
+
+- `@luxe/shared/orderRules` is the one transitions table for the API and the admin UI. Early steps may be skipped, but an order is `DELIVERED` only after `SHIPPED`, and `SHIPPED` needs a courier and a tracking (AWB) number. A status change is applied only if the order is still in the status it was checked against (409 otherwise), so shipping and cancelling at the same moment can't both happen.
+- The tax invoice is issued in the same transaction that packs the order (or ships it, if packing was skipped). Numbers are `LJ/26-27/000001`, consecutive within the April to March year (`InvoiceCounter`, row-locked), so a failed change leaves no gap. The whole document (`@luxe/shared/invoice`) is stored in `Invoice.document` and shown as stored: later changes to the GSTIN or address don't alter it. A packed order that is cancelled keeps its number, with `cancelledAt` set.
+- `GET /api/orders/:id/invoice` (own orders, 404 otherwise) and `/api/admin/orders/:id/invoice` return the invoice, or an order summary without a number before it is packed. Orders shipped before invoices were stored get one the first time it is opened.
+- Customers are mailed when an order is placed (cash on delivery) or paid (online), shipped, delivered, cancelled, and for each processed refund (`services/orderMailService.ts`). Mails go out after the change is saved and can't undo it.
+- Sets have no stock of their own (they are made to order), so low-stock alerts cover pieces only.
+
+## Bag and checkout
+
+- A bag line holds 1–10 of one piece (`CART_MAX_QTY`); adding the same piece and choices again adds to that line, capped at 10. Every bag change (`add`, `PUT`, `DELETE`) answers with the whole bag, priced again.
+- A guest's bag lives in the browser (`luxe-guest-bag`). On sign-in `POST /api/cart/merge` adds it to the account in one call, running each line through the same checks as adding it by hand; `meta.failed` lists the lines left out and why.
+- The address book holds up to 10 addresses (`MAX_ADDRESSES`). An edit is checked as the whole address it produces, so leaving out `country` can't skip the PIN and mobile checks. Deleting the default makes the newest remaining address the default.
+- A signed-in shopper's chosen address, coupon and payment method survive a reload (this tab, `luxe-checkout-choice`). A remembered cash-on-delivery choice switches to online payment if the bag is now over the cash limit.
+- PAN: an order above ₹2,00,000 needs the buyer's PAN or a Form 60 declaration (Income Tax Rule 114B; `@luxe/shared/pan`). It is checked in the order service, encrypted with AES-256-GCM (`lib/panCrypto.ts`, key `PAN_ENCRYPTION_KEY`) and kept in `OrderPan`, apart from `Order`, so it never travels with order data. Staff see the last 4 characters and the name; `decryptPan` is for tax filings with the key. Smaller orders don't keep a PAN even if one is sent. Production refuses PAN orders without the key; development derives one from `JWT_SECRET`.
+- The gift slip hides prices unless the shopper sending a gift chose to show them.
+
+## Payments and refunds
+
+- Every "Pay" (and every retry) creates a Razorpay order, kept as a `PaymentAttempt`. A payment captured on any attempt of the order is matched to it, by the checkout page's verify or by the webhook, whichever comes first; the other is a no-op.
+- `POST /api/webhooks/razorpay` is trusted only when `X-Razorpay-Signature` (HMAC-SHA256 of the raw body with `RAZORPAY_WEBHOOK_SECRET`) matches; each event id is handled once (`WebhookEvent`). Handled: `payment.captured`, `payment.failed`, `refund.processed`, `refund.failed`. Without the secret the endpoint answers 503.
+- Money that arrives for an order cancelled meanwhile is kept and the order waits for a refund (`paymentStatus = REFUND_PENDING`). A second payment for an order already paid is refunded automatically.
+- Cancelling a paid order sets `REFUND_PENDING`. An admin approves the refund (all that is left, or part of it) in the order's Online payment panel. Each refund is a `Refund` row, reserved under a row lock on the payment so two clicks can't send the same money twice. Razorpay usually answers "processed" at once; otherwise `refund.processed` finishes it. Partly refunded → `PARTIALLY_REFUNDED`; fully → `REFUNDED` (payment and order).
+- A refund made in the Razorpay dashboard arrives by webhook and is recorded too.
+- Card-testing guard: placing an order is limited per customer (5 per 10 minutes) and per IP (20 per hour) in production (`ORDER_LIMIT_PER_USER`, `ORDER_LIMIT_PER_IP`); starting and verifying a payment are limited per IP. No CAPTCHA yet.
+- Cash on delivery is never allowed for ₹2,00,000 or more (Income Tax Act s.269ST); the limit in Settings is 1–1,99,999. `services/codRules.js` has the hook where M6's COD OTP will go.
+- A customer asking about another customer's order or payment gets 404, the same as for an order that doesn't exist.
+
 ## Errors
 
 - **Throw `AppError` for expected failures.** It lives in `src/lib/errors.ts`; use the helpers such as `badRequest`, `notFound` and `conflict`.

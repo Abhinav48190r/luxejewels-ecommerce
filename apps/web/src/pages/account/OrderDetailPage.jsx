@@ -12,7 +12,8 @@ import {
 import toast from 'react-hot-toast';
 import { useAuth } from '../../context/AuthContext';
 import { payForOrder } from '../../utils/razorpay';
-import { inr, ORDER_STATUS, PAYMENT_STATUS } from '../../utils/format';
+import { INVOICE_AT } from '@luxe/shared/orderRules';
+import { inr, ORDER_STATUS, PAYMENT_STATUS, refundOwed } from '../../utils/format';
 import { uploadService } from '../../services/uploadService';
 
 const OrderDetailPage = () => {
@@ -168,7 +169,7 @@ const OrderDetailPage = () => {
           <div className="flex gap-3 self-start md:self-auto">
             <Link to={`/invoice/${order.id}`} className="btn-glass !py-3 !px-5 !text-xs">
               <Printer size={14} />
-              Invoice
+              {INVOICE_AT.includes(order.status) ? 'Invoice' : 'Order summary'}
             </Link>
             {canCancel && (
               <button
@@ -292,9 +293,11 @@ const OrderDetailPage = () => {
               <p className="text-sm text-obsidian-300">
                 {order.paymentStatus === 'REFUNDED'
                   ? 'A refund has been processed to your original payment method. It usually reaches your account in 5–7 working days.'
-                  : order.paymentStatus === 'PAID'
-                    ? 'This order has been cancelled. Your refund is being reviewed and will be sent to your original payment method shortly.'
-                    : 'This order has been cancelled.'}
+                  : order.paymentStatus === 'PARTIALLY_REFUNDED'
+                    ? 'Part of your payment has been refunded to your original payment method; the rest is on its way.'
+                    : refundOwed(order)
+                      ? 'This order has been cancelled. Your refund is being reviewed and will be sent to your original payment method shortly.'
+                      : 'This order has been cancelled.'}
               </p>
             </div>
           </div>

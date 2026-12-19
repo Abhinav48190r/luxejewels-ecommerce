@@ -73,7 +73,12 @@ export const PAYMENT_STATUS = {
   PAID: 'Paid',
   FAILED: 'Payment failed',
   REFUNDED: 'Refunded',
+  REFUND_PENDING: 'Refund pending',
+  PARTIALLY_REFUNDED: 'Partly refunded',
 };
+// a cancelled order whose money still has to go back (PAID: cancelled before refunds were tracked)
+export const refundOwed = (o) =>
+  ['REFUND_PENDING', 'PARTIALLY_REFUNDED'].includes(o.paymentStatus) || (o.status === 'CANCELLED' && o.paymentStatus === 'PAID');
 export const statusBadgeClass = (tone) => ({
   amber: 'bg-amber-500/10 text-amber-500 border-amber-500/30',
   gold: 'bg-gold-400/10 text-gold-500 border-gold-400/30',
@@ -91,7 +96,7 @@ export const ADMIN_ORDER_STATUS = {
 export const PAYMENT_METHOD = { COD: 'Cash on delivery', RAZORPAY: 'Online (Razorpay)', CARD: 'Card', UPI: 'UPI', NET_BANKING: 'Net banking', WALLET: 'Wallet' };
 // one badge for an order, telling the admin what needs doing
 export const adminOrderBadge = (o) => {
-  if (o.status === 'CANCELLED' && o.paymentStatus === 'PAID') return { label: 'Refund pending', tone: 'amber' };
+  if (refundOwed(o)) return { label: o.paymentStatus === 'PARTIALLY_REFUNDED' ? 'Partly refunded' : 'Refund pending', tone: 'amber' };
   if (o.status === 'PENDING' && o.paymentMethod !== 'COD' && o.paymentStatus !== 'PAID') return { label: 'Awaiting payment', tone: 'amber' };
   return { label: ADMIN_ORDER_STATUS[o.status] || o.status, tone: (ORDER_STATUS[o.status] || {}).tone || 'muted' };
 };

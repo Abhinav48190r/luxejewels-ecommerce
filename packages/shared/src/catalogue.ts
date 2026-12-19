@@ -39,5 +39,8 @@ export type CategoryBody = z.infer<typeof categoryBodySchema>;
 export type CollectionBody = z.infer<typeof collectionBodySchema>;
 export type BannerBody = z.infer<typeof bannerBodySchema>;
 
+/** Most of one piece (or one set configuration) a bag line can hold. */
+export const CART_MAX_QTY = 10;
+
 /** Stock written on a made-to-order variant so it never blocks checkout. Real (ready) stock is always below it. */
 export const MADE_TO_ORDER_STOCK = 9999;

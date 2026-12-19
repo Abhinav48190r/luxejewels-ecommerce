@@ -2,6 +2,8 @@ import { cartRepository as repo, NO_CONFIG } from "../repositories/cartRepositor
 import { getEngine } from "../pricing/masterStore.js";
 import { productCode, variantSku } from "../pricing/productSpecService.js";
 import settingsService from "./settingsService.js";
+import { couponProblem, couponError } from "./couponRules.ts";
+import { CART_MAX_QTY } from "@luxe/shared/catalogue";
 
 const round2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
 const GST_RATE = 0.03;
@@ -72,7 +74,7 @@ class CartService {
   // ============================================================
   async getCart(userId, { couponCode = null } = {}) {
     const cartItems = await repo.linesOf(userId);
-    return this.priceCart(cartItems, { couponCode });
+    return this.priceCart(cartItems, { couponCode, userId });
   }
 
   // ============================================================
@@ -111,7 +113,7 @@ class CartService {
     return this.priceCart(cartItems, {});
   }
 
-  async priceCart(cartItems, { couponCode = null } = {}) {
+  async priceCart(cartItems, { couponCode = null, userId = null } = {}) {
     const E = await getEngine();
     const lines = []; // { item, spec?, kind, sel, unit: {pre, making, ...}, engine }
 
@@ -145,19 +147,16 @@ class CartService {
     if (couponCode) {
       const code = String(couponCode).trim().toUpperCase();
       const c = await repo.couponByCode(code);
-      if (!c || !c.isActive) throw httpErr("Invalid coupon code", 400);
-      const now = new Date();
-      if (now < c.startDate) throw httpErr("Coupon is not yet active", 400);
-      if (now > c.expiryDate) throw httpErr("Coupon has expired", 400);
-      if (c.usedCount >= c.usageLimit) throw httpErr("Coupon usage limit reached", 400);
-      if (c.minimumOrderAmount && preTotal < Number(c.minimumOrderAmount)) throw httpErr(`Minimum order amount for this coupon is ₹${Number(c.minimumOrderAmount).toLocaleString("en-IN")}`, 400);
+      const userUses = c && userId && c.perUserLimit != null ? await repo.couponUsesBy(userId, c.code) : 0;
+      const problem = couponProblem(c, { orderAmount: preTotal, userUses });
+      if (problem) throw couponError(problem);
       const eligible = lines.filter((l) => l.available && unitMaking(l) > 0);
       const makingTotal = eligible.reduce((a, l) => a + unitMaking(l) * l.qty, 0);
       let requested = c.discountType === "PERCENTAGE" ? (makingTotal * Number(c.discountValue)) / 100 : Number(c.discountValue);
       if (c.maximumDiscount) requested = Math.min(requested, Number(c.maximumDiscount));
       requested = Math.min(requested, makingTotal);
       for (const l of eligible) alloc.set(l, makingTotal ? (requested * (unitMaking(l) * l.qty)) / makingTotal / l.qty : 0);
-      coupon = { code: c.code, type: c.discountType, value: Number(c.discountValue), requested: round2(requested), discount: 0, note: "" };
+      coupon = { code: c.code, type: c.discountType, value: Number(c.discountValue), requested: round2(requested), discount: 0, note: "", perUserLimit: c.perUserLimit ?? null };
     }
 
     // ---------- build items + totals ----------
@@ -205,7 +204,8 @@ class CartService {
     }
     if (coupon) { coupon.discount = round2(coupon.discount); if (!coupon.note && coupon.discount + 0.5 < coupon.requested) coupon.note = "Discount limited to protect the minimum margin"; }
 
-    const { fee: shippingFee, freeAbove } = await settingsService.shippingFor(totals.subtotal);
+    // free shipping is judged on what the customer pays for the goods, after any coupon
+    const { fee: shippingFee, freeAbove } = await settingsService.shippingFor(Math.max(0, totals.subtotal - totals.discount));
     return {
       items,
       subtotal: round2(totals.subtotal),
@@ -265,9 +265,10 @@ class CartService {
       }
     }
 
+    // the same piece with the same choices is one line, never more than CART_MAX_QTY
     const existing = await repo.findByConfig(userId, configKey);
-    if (existing) return repo.setQuantity(existing.id, Math.min(100, existing.quantity + quantity));
-    return repo.createLine(userId, quantity, configKey, data);
+    if (existing) return repo.setQuantity(existing.id, Math.min(CART_MAX_QTY, existing.quantity + quantity));
+    return repo.createLine(userId, Math.min(CART_MAX_QTY, quantity), configKey, data);
   }
 
   async updateCartItem(userId, itemId, quantity) {
@@ -277,7 +278,33 @@ class CartService {
       await repo.removeLine(item.id);
       return { message: "Item removed from cart" };
     }
-    return repo.setQuantity(item.id, quantity);
+    return repo.setQuantity(item.id, Math.min(CART_MAX_QTY, quantity));
+  }
+
+  /**
+   * On sign-in the browser's bag joins the account's in one call. Each line goes through the same
+   * checks as adding it by hand; lines that can't be added come back with the reason.
+   * items: [{ key, productId | kitId, quantity, selection }]
+   */
+  async mergeGuestBag(userId, rawItems = []) {
+    if (!Array.isArray(rawItems)) throw httpErr("items must be a list", 400);
+    const failed = [];
+    let added = 0;
+    for (const [i, it] of rawItems.slice(0, 30).entries()) {
+      const key = String(it?.key ?? i).slice(0, 200);
+      const productId = it?.productId ? String(it.productId) : null;
+      const kitId = it?.kitId ? String(it.kitId) : null;
+      const quantity = Math.min(CART_MAX_QTY, Math.max(1, parseInt(it?.quantity) || 1));
+      const selection = it?.selection && typeof it.selection === "object" ? it.selection : null;
+      if (!productId && !kitId) { failed.push({ key, reason: "Nothing to add" }); continue; }
+      try {
+        await this.addToCart(userId, productId, null, quantity, kitId, selection);
+        added++;
+      } catch (e) {
+        failed.push({ key, reason: e.message || "This piece is no longer available" });
+      }
+    }
+    return { added, failed };
   }
 
   async removeCartItem(userId, itemId) {

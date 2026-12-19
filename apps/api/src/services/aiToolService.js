@@ -1,4 +1,5 @@
 import { aiToolRepository as repo } from "../repositories/aiToolRepository.ts";
+import { couponProblem } from "./couponRules.ts";
 
 class AiToolService {
   // ============================================
@@ -203,38 +204,10 @@ class AiToolService {
     if (!code) throw new Error("Coupon code is required");
 
     const coupon = await repo.couponByCode(code.trim().toUpperCase());
-
-    if (!coupon || !coupon.isActive) {
-      return { valid: false, message: "Invalid or inactive coupon code." };
-    }
-
-    const now = new Date();
-    if (now < coupon.startDate) {
-      return {
-        valid: false,
-        message: `This coupon becomes active on ${coupon.startDate.toDateString()}.`,
-      };
-    }
-    if (now > coupon.expiryDate) {
-      return { valid: false, message: "This coupon has expired." };
-    }
-    if (coupon.usedCount >= coupon.usageLimit) {
-      return {
-        valid: false,
-        message: "This coupon has reached its usage limit.",
-      };
-    }
-
     const orderTotal = parseFloat(subtotal || 0);
-    if (
-      coupon.minimumOrderAmount &&
-      orderTotal < parseFloat(coupon.minimumOrderAmount)
-    ) {
-      return {
-        valid: false,
-        message: `Minimum order of ₹${parseFloat(coupon.minimumOrderAmount).toLocaleString("en-IN")} required.`,
-      };
-    }
+    // same rules as the bag; the assistant doesn't know the customer, so per-customer limits are checked at checkout
+    const problem = couponProblem(coupon, { orderAmount: orderTotal });
+    if (problem) return { valid: false, reason: problem.reason, message: problem.message };
 
     let discount = 0;
     if (coupon.discountType === "PERCENTAGE") {

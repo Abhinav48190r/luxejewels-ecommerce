@@ -35,6 +35,9 @@ export const cartRepository = {
   activeVariant: (productId: string, id: string) => prisma.productVariant.findFirst({ where: { id, productId, isActive: true }, select: { id: true } }),
 
   couponByCode: (code: string) => prisma.coupon.findUnique({ where: { code } }),
+  /** Orders a customer has placed with this coupon (cancelled ones give the use back). */
+  couponUsesBy: (userId: string, code: string) =>
+    prisma.order.count({ where: { userId, couponCode: code, status: { notIn: ["CANCELLED", "REFUNDED"] } } }),
 
   findLine: (userId: string, id: string) => prisma.cartItem.findFirst({ where: { id, userId } }),
   findByConfig: (userId: string, configKey: string) => prisma.cartItem.findFirst({ where: { userId, configKey } }),

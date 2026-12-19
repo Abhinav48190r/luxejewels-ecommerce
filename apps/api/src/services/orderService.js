@@ -3,8 +3,13 @@ import { notifyLowStock } from "./stockService.js";
 import { generateOrderNumber } from "../utils/orderNumber.js";
 import cartService from "./cartService.js";
 import { invalidateProductCache } from "../utils/cache.js";
-import { nextStatuses, canFulfil, CLOSED, adminCanCancel, customerCanCancel } from "./orderRules.js";
+import { nextStatuses, canFulfil, CLOSED, ADMIN_CANCELLABLE, CUSTOMER_CANCELLABLE, INVOICE_AT } from "@luxe/shared/orderRules";
+import { mailOrder } from "./orderMailService.ts";
 import settingsService from "./settingsService.js";
+import { codLimit, beforeCodOrder } from "./codRules.js";
+import { panRequired, panInputSchema, maskPan } from "@luxe/shared/pan";
+import { encryptPan } from "../lib/panCrypto.ts";
+import { AppError } from "../lib/errors.ts";
 
 const httpErr = (m, status) => { const e = new Error(m); e.statusCode = status; return e; };
 
@@ -22,6 +27,7 @@ class OrderService {
       paymentMethod,
       notes,
       gift,
+      pan,
     } = orderData;
 
     // 1. Get the fully-computed cart (live prices from the engine; coupon on making only)
@@ -35,9 +41,12 @@ class OrderService {
     const method = paymentMethod || "RAZORPAY";
     if (method === "COD") {
       if (!payment.codEnabled) throw httpErr("Cash on delivery isn't available right now — please pay online", 400);
-      if (payment.codMaxOrder > 0 && Number(cart.totals?.finalTotal || 0) > payment.codMaxOrder) {
-        throw httpErr(`Cash on delivery is available for orders up to ₹${payment.codMaxOrder.toLocaleString("en-IN")} — please pay online`, 400);
+      const limit = codLimit(payment.codMaxOrder);
+      if (Number(cart.totals?.finalTotal || 0) > limit) {
+        throw httpErr(`Cash on delivery is available for orders up to ₹${limit.toLocaleString("en-IN")} — please pay online`, 400);
       }
+      const check = await beforeCodOrder({ userId, total: Number(cart.totals?.finalTotal || 0) });
+      if (!check.ok) throw httpErr(check.message, 400);
     } else if (!payment.razorpayEnabled) {
       throw httpErr("Online payment isn't available right now — please choose cash on delivery", 400);
     }
@@ -58,20 +67,11 @@ class OrderService {
       ? await repo.addressOf(userId, billingAddressId)
       : shippingAddress;
 
-    // 3. Validate inventory for product items with variants
+    // 3. Quantities; stock itself is taken inside the order transaction (repo.place), where
+    //    the check and the write are one step, so two orders can't both take the last piece
     for (const item of cart.items) {
       if (!Number.isInteger(item.quantity) || item.quantity < 1) {
-        throw new Error(
-          `Invalid quantity for ${item.product?.name || "item"}. Please update your cart.`,
-        );
-      }
-      if (item.type === "PRODUCT" && item.variantId) {
-        const inventory = await repo.stockOf(item.variantId);
-        if (!inventory || inventory.stockQuantity < item.quantity) {
-          throw new Error(
-            `Insufficient stock for ${item.product?.name || "item"}`,
-          );
-        }
+        throw httpErr(`Invalid quantity for ${item.product?.name || "item"}. Please update your cart.`, 400);
       }
     }
 
@@ -86,7 +86,21 @@ class OrderService {
     const total = round2(cartTotals.finalTotal ?? cartTotals.grandTotal + shippingFee);
     const appliedCoupon = cart.coupon ? cart.coupon.code : null;
 
-    const orderNumber = await generateOrderNumber();
+    // PAN (or Form 60) only above ₹2,00,000 (Income Tax Rule 114B); smaller orders don't keep it
+    let panRecord = null;
+    if (panRequired(total)) {
+      const check = panInputSchema.safeParse(pan || {});
+      if (!pan || !check.success) {
+        throw new AppError(400, "Orders above ₹2,00,000 need your PAN (or a Form 60 declaration if you don't have one)", {
+          code: "PAN_REQUIRED",
+          details: check.success ? undefined : check.error.issues.map((i) => ({ field: `pan.${String(i.path[0] ?? "number")}`, message: i.message })),
+        });
+      }
+      const p = check.data;
+      panRecord = p.form60
+        ? { form60: true, name: p.name || null }
+        : { form60: false, encrypted: encryptPan(p.number), last4: p.number.slice(-4), name: p.name };
+    }
 
     // 5. Prepare order items with priceBreakdown + kitSnapshot
     const orderItemsData = cart.items.map((item) => {
@@ -125,11 +139,13 @@ class OrderService {
     // 6. Create order + history + stock + coupon use + empty bag, in one transaction
     const stockLines = cart.items
       .filter((i) => i.type === "PRODUCT" && i.variantId)
-      .map((i) => ({ variantId: i.variantId, quantity: i.quantity }));
-    const order = await repo.place({
+      .map((i) => ({ variantId: i.variantId, quantity: i.quantity, name: i.product?.name }));
+    const placeWith = async (orderNumber) => repo.place({
       userId,
       stock: stockLines,
       couponCode: appliedCoupon,
+      couponPerUserLimit: cart.coupon?.perUserLimit ?? null,
+      pan: panRecord,
       data: {
         orderNumber,
         status: "PENDING",
@@ -165,8 +181,21 @@ class OrderService {
         },
       },
     });
+    // order numbers are random; on the rare clash, try a new one
+    let order;
+    for (let attempt = 1; ; attempt++) {
+      try {
+        order = await placeWith(generateOrderNumber());
+        break;
+      } catch (e) {
+        const clash = e?.code === "P2002" && String(e?.meta?.target || "").includes("orderNumber");
+        if (!clash || attempt >= 3) throw e;
+      }
+    }
 
     invalidateProductCache(); // stock changed
+    // an online order is confirmed by mail once it is paid (paymentService)
+    if (method === "COD") mailOrder("placed", order.id);
     // tell the store if this order pushed anything under its low-stock level (in the background)
     notifyLowStock(stockLines)
       .catch((e) => console.warn("low-stock alert:", e.message));
@@ -177,6 +206,8 @@ class OrderService {
   // GET ORDERS BY USER
   // ============================================
   async getOrdersByUser(userId, page = 1, limit = 10) {
+    page = Math.max(1, parseInt(page) || 1);
+    limit = Math.min(50, Math.max(1, parseInt(limit) || 10));
     const skip = (page - 1) * limit;
     const [orders, total] = await repo.pageForUser(userId, skip, limit);
 
@@ -235,7 +266,9 @@ class OrderService {
   async getOrderByIdAdmin(orderId) {
     const order = await repo.findForAdmin(orderId);
     if (!order) throw new Error("Order not found");
-    return order;
+    // staff see that a PAN was given and its last 4 characters, never the full number
+    const pan = await repo.panOf(orderId);
+    return { ...order, pan: pan ? { masked: pan.last4 ? maskPan(pan.last4) : null, name: pan.name, form60: pan.form60 } : null };
   }
 
   // ============================================
@@ -250,28 +283,37 @@ class OrderService {
       if (status === "REFUNDED") throw httpErr("Use Approve refund to refund a paid order", 400);
       if (CLOSED.includes(order.status)) throw httpErr(`This order is ${order.status.toLowerCase()} and can't be changed`, 400);
       if (!canFulfil(order)) throw httpErr("This online order isn't paid yet — it can't be fulfilled until payment is received", 400);
-      if (!nextStatuses(order).includes(status)) throw httpErr(`An order can't go back from ${order.status} to ${status}`, 400);
-      if (status === "SHIPPED" && !String(tracking.trackingNumber || order.trackingNumber || "").trim()) {
-        throw httpErr("Add the tracking number to mark this order as shipped", 400);
+      if (!nextStatuses(order).includes(status)) {
+        throw httpErr(status === "DELIVERED" ? "Mark the order as shipped, with its courier and tracking number, before marking it delivered" : `An order can't go from ${order.status} to ${status}`, 400);
       }
     }
+    // a parcel on its way always has a courier and a tracking (AWB) number
+    if ((status || order.status) === "SHIPPED") {
+      const given = (next, saved) => String(next ?? saved ?? "").trim();
+      if (!given(tracking.trackingNumber, order.trackingNumber)) throw httpErr("Add the tracking number to mark this order as shipped", 400);
+      if (!given(tracking.trackingCompany, order.trackingCompany)) throw httpErr("Add the courier to mark this order as shipped", 400);
+    }
     if (paymentStatus && paymentStatus !== order.paymentStatus) {
+      if (["CANCELLED", "REFUNDED"].includes(order.status)) throw httpErr(`This order is ${order.status.toLowerCase()} — its payment can't be marked`, 400);
       // online payments are set by Razorpay / the refund flow; only cash collected on delivery is marked by hand
       if (!(order.paymentMethod === "COD" && paymentStatus === "PAID")) {
         throw httpErr("Only a cash-on-delivery order can be marked as paid by hand", 400);
       }
     }
 
-    const tn = tracking.trackingNumber != null ? String(tracking.trackingNumber).trim() : undefined;
-    const tc = tracking.trackingCompany != null ? String(tracking.trackingCompany).trim() : undefined;
+    const tn = tracking.trackingNumber != null ? String(tracking.trackingNumber).trim().slice(0, 60) : undefined;
+    const tc = tracking.trackingCompany != null ? String(tracking.trackingCompany).trim().slice(0, 60) : undefined;
     const days = Number(tracking.estimatedDays) > 0 ? Math.min(60, Math.round(Number(tracking.estimatedDays))) : null;
     const eta = days ? new Date(Date.now() + days * 86400000) : undefined;
     const now = new Date();
     const statusChanged = status && status !== order.status;
     const codDelivered = status === "DELIVERED" && order.paymentMethod === "COD";
 
-    return repo.applyUpdate({
+    const { store } = await settingsService.get();
+    const updated = await repo.applyUpdate({
       orderId,
+      from: order.status,
+      invoiceStore: statusChanged && INVOICE_AT.includes(status) ? store : null,
       history: statusChanged
         ? {
             status,
@@ -298,6 +340,9 @@ class OrderService {
             })
           : null,
     });
+    if (statusChanged && status === "SHIPPED") mailOrder("shipped", orderId);
+    if (statusChanged && status === "DELIVERED") mailOrder("delivered", orderId);
+    return updated;
   }
 
   // ============================================
@@ -307,35 +352,24 @@ class OrderService {
     const order = await repo.findWithItems(orderId);
 
     if (!order) throw httpErr("Order not found", 404);
-    if (!(byAdmin ? adminCanCancel(order) : customerCanCancel(order))) {
+    const allowed = byAdmin ? ADMIN_CANCELLABLE : CUSTOMER_CANCELLABLE;
+    if (!allowed.includes(order.status)) {
       throw httpErr(order.status === "CANCELLED" ? "This order is already cancelled" : `A ${order.status.toLowerCase()} order can't be cancelled`, 400);
     }
 
     // a paid order is NOT refunded here: an admin approves the real Razorpay refund,
     // so paymentStatus stays PAID until then
     const note = order.paymentStatus === "PAID" ? "Order cancelled — refund pending admin approval" : "Order cancelled";
-    const cancelled = await repo.cancel(orderId, order.orderItems, note);
+    const cancelled = await repo.cancel(orderId, {
+      from: allowed,
+      stock: order.orderItems.map((i) => ({ variantId: i.variantId, quantity: i.quantity })),
+      couponCode: order.couponCode,
+      note,
+    });
 
     invalidateProductCache(); // stock restored
+    mailOrder("cancelled", orderId);
     return cancelled;
-  }
-
-  // ============================================
-  // REFUND ORDER (Admin)
-  // ============================================
-  async refundOrder(orderId, amount = null) {
-    const order = await repo.findWithItemsAndPayment(orderId);
-
-    if (!order) throw new Error("Order not found");
-    if (order.paymentStatus !== "PAID") {
-      throw new Error("Order is not paid");
-    }
-
-    const refundAmount = amount || parseFloat(order.total);
-    const refunded = await repo.refund(orderId, order.orderItems, !!order.payment, `Refund of ₹${refundAmount} processed`);
-
-    invalidateProductCache(); // stock restored
-    return refunded;
   }
 
   // ============================================

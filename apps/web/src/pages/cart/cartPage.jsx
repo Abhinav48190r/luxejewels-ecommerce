@@ -6,6 +6,7 @@ import { useWishlist } from '../../context/WishlistContext';
 import Loader from '../../components/common/Loader';
 import Breadcrumb from '../../components/common/Breadcrumb';
 import { uploadService } from '../../services/uploadService';
+import FreeShippingProgress from '../../components/cart/FreeShippingProgress';
 import { inr } from '../../utils/format';
 import {
   ShoppingBag, Trash2, Minus, Plus, ArrowRight, ArrowLeft,
@@ -61,9 +62,10 @@ const CartPage = () => {
   const handleMoveToWishlist = async (item) => {
     setUpdatingId(item.id);
     try {
-      const pid = item.product?.id;
+      // a set is saved as a set, a piece as a piece
+      const pid = item.kit?.id || item.product?.id;
       if (!isInWishlist(pid)) {
-        const added = await addToWishlist(pid);
+        const added = await addToWishlist(item.kit ? { kitId: item.kit.id } : pid);
         if (!added.success) { toast.error(added.message || 'Could not save to your wishlist'); return; }
       }
       const removed = await removeCartItem(item.id);
@@ -116,7 +118,6 @@ const CartPage = () => {
     );
   }
 
-  const amountToFreeShipping = Math.max(0, (totals.freeShippingAbove ?? 5000) - (totals.subtotal || 0));
   const itemCount = cart?.itemCount || 0;
 
   return (
@@ -133,17 +134,7 @@ const CartPage = () => {
         </p>
       </div>
 
-      {amountToFreeShipping > 0 && (
-        <div className="glass-panel p-4 mb-6 border border-gold-400/20">
-          <div className="flex items-center gap-3">
-            <Truck size={18} className="text-gold-400 flex-shrink-0" />
-            <p className="text-sm text-obsidian-100">
-              Add <span className="text-gold-500 font-semibold tabular-nums">{inr(amountToFreeShipping)}</span> more to unlock{' '}
-              <span className="text-gold-500">free shipping</span>
-            </p>
-          </div>
-        </div>
-      )}
+      {items.length > 0 && <FreeShippingProgress totals={totals} />}
 
       <div className="grid lg:grid-cols-3 gap-8">
         {/* LEFT — ITEMS */}

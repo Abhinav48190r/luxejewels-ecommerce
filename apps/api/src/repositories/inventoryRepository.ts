@@ -1,6 +1,7 @@
 // Stock rows (one per product variant). Removed variants (isActive=false) are not stock
 // anyone can buy, so lists leave them out.
 import prisma from "../config/database.js";
+import { MADE_TO_ORDER_STOCK } from "@luxe/shared/catalogue";
 
 export interface InventoryFilter {
   search?: string;
@@ -45,7 +46,24 @@ export const inventoryRepository = {
 
   exists: async (id: string) => (await prisma.inventory.count({ where: { id } })) > 0,
 
-  update: (id: string, data: { stockQuantity?: number; lowStockThreshold?: number }) => prisma.inventory.update({ where: { id }, data }),
+  /** A manual change from Admin → Inventory; a stock change is written to the StockMove ledger. */
+  update: (id: string, data: { stockQuantity?: number; lowStockThreshold?: number }, staffId: string | null = null) =>
+    prisma.$transaction(async (tx) => {
+      const before = await tx.inventory.findUniqueOrThrow({ where: { id } });
+      const row = await tx.inventory.update({ where: { id }, data });
+      if (data.stockQuantity !== undefined && data.stockQuantity !== before.stockQuantity) {
+        await tx.stockMove.create({
+          data: {
+            variantId: before.productVariantId,
+            quantity: data.stockQuantity - before.stockQuantity,
+            reason: "ADJUST",
+            madeToOrder: data.stockQuantity >= MADE_TO_ORDER_STOCK || before.stockQuantity >= MADE_TO_ORDER_STOCK,
+            createdById: staffId,
+          },
+        });
+      }
+      return row;
+    }),
 
   /** Ids of active items that are in stock but at or below their own alert level. */
   lowStockIds: async () => {
@@ -77,9 +95,25 @@ export const inventoryRepository = {
       include: { productVariant: { select: { sku: true, isActive: true, product: { select: { name: true } } } } },
     }),
 
-  /** Applies all stock / alert-level changes in one transaction. */
-  applyLevels: (changes: { id: string; stockQuantity: number; lowStockThreshold: number }[]) =>
-    prisma.$transaction(
-      changes.map((c) => prisma.inventory.update({ where: { id: c.id }, data: { stockQuantity: c.stockQuantity, lowStockThreshold: c.lowStockThreshold } })),
-    ),
+  /** Applies all stock / alert-level changes from an import in one transaction, each stock change written to the ledger. */
+  applyLevels: (
+    changes: { id: string; variantId: string; fromStock: number; stockQuantity: number; lowStockThreshold: number }[],
+    staffId: string | null = null,
+  ) =>
+    prisma.$transaction(async (tx) => {
+      for (const c of changes) {
+        await tx.inventory.update({ where: { id: c.id }, data: { stockQuantity: c.stockQuantity, lowStockThreshold: c.lowStockThreshold } });
+        if (c.stockQuantity !== c.fromStock) {
+          await tx.stockMove.create({
+            data: {
+              variantId: c.variantId,
+              quantity: c.stockQuantity - c.fromStock,
+              reason: "IMPORT",
+              madeToOrder: c.stockQuantity >= MADE_TO_ORDER_STOCK || c.fromStock >= MADE_TO_ORDER_STOCK,
+              createdById: staffId,
+            },
+          });
+        }
+      }
+    }),
 };

@@ -100,16 +100,19 @@ export const CartProvider = ({ children }) => {
     if (guest.length === 0 || merging.current) { loadCart(); return; }
     merging.current = true;
     (async () => {
-      let failed = 0;
-      for (const it of guest) {
-        try {
-          await cartService.addToCart({ quantity: it.quantity, ...(it.kitId ? { kitId: it.kitId } : { productId: it.productId }), ...(it.selection ? { selection: it.selection } : {}) });
-        } catch { failed++; }
+      try {
+        const r = await cartService.mergeGuestBag(guest.map((it) => ({ key: it.key, quantity: it.quantity, ...(it.kitId ? { kitId: it.kitId } : { productId: it.productId }), ...(it.selection ? { selection: it.selection } : {}) })));
+        writeGuest([]);
+        const failed = r.meta?.failed || [];
+        if (failed.length) toast.error(`${failed.length} item(s) from your bag are no longer available and were left out.`);
+        if (r.success) { setCart(toCart(r.data)); setLoading(false); }
+        else await loadCart();
+      } catch {
+        // keep the browser bag so the next sign-in tries again
+        await loadCart();
+      } finally {
+        merging.current = false;
       }
-      writeGuest([]);
-      merging.current = false;
-      if (failed) toast.error(`${failed} item(s) from your bag are no longer available and were left out.`);
-      await loadCart();
     })();
   }, [isAuthenticated, loadCart]);
 

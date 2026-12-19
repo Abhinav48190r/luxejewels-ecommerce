@@ -16,40 +16,6 @@ class CouponService {
     return await repo.byCode(code.toUpperCase());
   }
 
-  async validateCoupon(code, orderAmount) {
-    const coupon = await repo.byCode(code.toUpperCase());
-
-    if (!coupon) throw new Error("Invalid coupon code");
-    if (!coupon.isActive) throw new Error("Coupon is not active");
-
-    const now = new Date();
-    if (now < coupon.startDate) throw new Error("Coupon is not yet active");
-    if (now > coupon.expiryDate) throw new Error("Coupon has expired");
-    if (coupon.usedCount >= coupon.usageLimit)
-      throw new Error("Coupon usage limit reached");
-
-    if (coupon.minimumOrderAmount && orderAmount < coupon.minimumOrderAmount) {
-      throw new Error(
-        `Minimum order amount for this coupon is ₹${coupon.minimumOrderAmount}`,
-      );
-    }
-
-    let discount = 0;
-    if (coupon.discountType === "PERCENTAGE") {
-      discount = (orderAmount * coupon.discountValue) / 100;
-      if (coupon.maximumDiscount) {
-        discount = Math.min(discount, coupon.maximumDiscount);
-      }
-    } else if (coupon.discountType === "FIXED") {
-      discount = coupon.discountValue;
-    }
-
-    return {
-      coupon,
-      discount: parseFloat(discount.toFixed(2)),
-    };
-  }
-
   // Only the fields an admin may set, checked (usedCount etc. can't be sent in).
   cleanCoupon(input, existing = null) {
     const bad = (m) => { const e = new Error(m); e.statusCode = 400; throw e; };
@@ -91,6 +57,15 @@ class CouponService {
       const n = Number(input.usageLimit);
       if (!Number.isInteger(n) || n < 1) bad("Usage limit must be a whole number, 1 or more");
       out.usageLimit = n;
+    }
+    if (has("perUserLimit")) {
+      // empty = no limit per customer
+      if (input.perUserLimit === null || input.perUserLimit === "") out.perUserLimit = null;
+      else {
+        const n = Number(input.perUserLimit);
+        if (!Number.isInteger(n) || n < 1 || n > 1000) bad("Uses per customer must be a whole number from 1 to 1000, or empty for no limit");
+        out.perUserLimit = n;
+      }
     }
     if (has("isActive")) out.isActive = !!input.isActive;
     return out;

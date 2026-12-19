@@ -2,7 +2,6 @@ import { useState, useEffect } from 'react';
 import GiftNote from '../../components/checkout/GiftNote';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { adminService } from '../../services/adminService';
-import { paymentService } from '../../services/paymentService';
 import Loader from '../../components/common/Loader';
 import ErrorState from '../../components/common/ErrorState';
 import Breadcrumb from '../../components/common/Breadcrumb';
@@ -13,8 +12,9 @@ import {
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import Modal from '../../components/common/Modal';
-import { inr, formatDateTime, ADMIN_ORDER_STATUS, PAYMENT_STATUS, PAYMENT_METHOD, adminOrderBadge, statusBadgeClass } from '../../utils/format';
-import { nextStatuses, canFulfil, adminCanCancel } from '../../utils/orderRules';
+import { inr, formatDateTime, ADMIN_ORDER_STATUS, PAYMENT_STATUS, PAYMENT_METHOD, adminOrderBadge, statusBadgeClass, refundOwed } from '../../utils/format';
+import PaymentPanel from '../../components/admin/PaymentPanel';
+import { nextStatuses, canFulfil, adminCanCancel, INVOICE_AT } from '@luxe/shared/orderRules';
 import { useAccess } from '../../hooks/useAccess';
 
 const errMsg = (e, fallback) => e?.response?.data?.message || fallback;
@@ -76,6 +76,7 @@ const AdminOrderDetail = () => {
 
   const submitShip = (e) => {
     e.preventDefault();
+    if (!ship.trackingCompany.trim()) return toast.error('Enter the courier');
     if (!ship.trackingNumber.trim()) return toast.error('Enter the tracking number');
     handleStatusChange('SHIPPED', { trackingNumber: ship.trackingNumber.trim(), trackingCompany: ship.trackingCompany.trim(), estimatedDays: Number(ship.estimatedDays) || undefined });
   };
@@ -111,22 +112,6 @@ const AdminOrderDetail = () => {
     }
   };
 
-  // Paid orders that were cancelled wait here until an admin approves the real refund
-  const handleRefund = async () => {
-    if (!window.confirm(`Send a refund of ${inr(order.total)} to the customer's original payment method? This can't be undone.`)) return;
-    setUpdating(true);
-    try {
-      const response = await paymentService.refundPayment(id);
-      if (response.success) {
-        toast.success('Refund sent');
-        loadOrder();
-      }
-    } catch (e) {
-      toast.error(e.response?.data?.message || 'Refund failed');
-    } finally {
-      setUpdating(false);
-    }
-  };
 
   const toggleItem = (itemId) =>
     setExpandedItems((prev) => ({ ...prev, [itemId]: !prev[itemId] }));
@@ -194,7 +179,7 @@ const AdminOrderDetail = () => {
         <div className="flex gap-3 self-start md:self-auto">
           <Link to={`/invoice/${order.id}`} className="btn-glass !py-3 !px-5 !text-xs">
             <Printer size={14} />
-            Invoice
+            {INVOICE_AT.includes(order.status) ? 'Invoice' : 'Order summary'}
           </Link>
           {order.isGift && (
             <Link to={`/invoice/${order.id}?slip=1`} className="btn-glass !py-3 !px-5 !text-xs">Gift slip</Link>
@@ -215,23 +200,16 @@ const AdminOrderDetail = () => {
               Cancel Order
             </button>
           )}
-          {canRefund && order.status === 'CANCELLED' && order.paymentStatus === 'PAID' && (
-            <button
-              onClick={handleRefund}
-              disabled={updating}
-              className="btn-liquid-gold !py-3 !px-5 !text-xs disabled:opacity-50"
-            >
-              Approve refund
-            </button>
-          )}
         </div>
       </div>
 
-      {order.status === 'CANCELLED' && order.paymentStatus === 'PAID' && (
+      {refundOwed(order) && order.paymentMethod !== 'COD' && (
         <div className="glass-panel p-4 mb-6 border border-amber-500/40 text-sm text-amber-500" role="status">
-          This order was cancelled after payment. The customer is waiting for a refund — press <b>Approve refund</b> to send it through Razorpay.
+          This order was cancelled after payment. The customer is waiting for a refund — use <b>Approve refund</b> in Online payment below to send it through Razorpay.
         </div>
       )}
+
+      <PaymentPanel order={order} canRefund={canRefund} onChanged={loadOrder} />
 
       {/* Status bar */}
       <div className="glass-panel p-6 mb-8 relative overflow-hidden">
@@ -519,6 +497,14 @@ const AdminOrderDetail = () => {
                 </p>
               )}
             </div>
+            {order.pan && (
+              <div className="mt-3 pt-3 border-t border-white/5 text-xs" data-testid="order-pan">
+                <p className="uppercase tracking-[0.2em] text-obsidian-400 font-semibold mb-1">PAN (order above ₹2 lakh)</p>
+                {order.pan.form60
+                  ? <p className="text-amber-500">No PAN — collect a signed Form 60 before dispatch</p>
+                  : <p className="text-obsidian-100"><span className="font-mono">{order.pan.masked}</span>{order.pan.name ? ` · ${order.pan.name}` : ''}</p>}
+              </div>
+            )}
           </div>
 
           <GiftNote order={order} admin />
@@ -622,8 +608,8 @@ const AdminOrderDetail = () => {
       <Modal isOpen={shipOpen} onClose={() => setShipOpen(false)} title="Mark as shipped" size="md">
         <form onSubmit={submitShip} className="space-y-5">
           <div>
-            <label htmlFor="ship-company" className="block text-xs font-semibold uppercase tracking-[0.24em] text-gold-500 mb-2">Courier</label>
-            <input id="ship-company" list="ship-couriers" value={ship.trackingCompany} onChange={(e) => setShip({ ...ship, trackingCompany: e.target.value })} className="input-glass" />
+            <label htmlFor="ship-company" className="block text-xs font-semibold uppercase tracking-[0.24em] text-gold-500 mb-2">Courier *</label>
+            <input id="ship-company" list="ship-couriers" maxLength={60} value={ship.trackingCompany} onChange={(e) => setShip({ ...ship, trackingCompany: e.target.value })} className="input-glass" />
             <datalist id="ship-couriers">{COURIERS.map((c) => <option key={c} value={c} />)}</datalist>
           </div>
           <div>

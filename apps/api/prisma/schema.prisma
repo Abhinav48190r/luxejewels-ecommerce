@@ -722,6 +722,9 @@ enum PaymentStatus {
   PAID
   FAILED
   REFUNDED
+  // paid, then cancelled: the money is waiting to go back
+  REFUND_PENDING
+  PARTIALLY_REFUNDED
 }
 
 enum PaymentMethod {
@@ -877,11 +880,15 @@ model Payment {
   refundId     String?
   refundReason String?
   refundedAt   DateTime?
+  // sum of processed refunds
+  amountRefunded Decimal @default(0) @db.Decimal(10, 2)
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  order Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  order    Order            @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  attempts PaymentAttempt[]
+  refunds  Refund[]
 
   @@index([orderId])
   @@index([status])
@@ -926,6 +933,8 @@ model Coupon {
   expiryDate         DateTime
   usageLimit         Int          @default(100)
   usedCount          Int          @default(0)
+  // how many orders one customer may use it on (null = no limit per customer)
+  perUserLimit       Int?
   isActive           Boolean      @default(true)
   createdAt          DateTime     @default(now())
   updatedAt          DateTime     @updatedAt
@@ -1358,4 +1367,119 @@ model ContactMessage {
 
   @@index([status, createdAt])
   @@index([email])
+}
+
+enum StockMoveReason {
+  ORDER
+  CANCEL
+  ADJUST
+  IMPORT
+}
+
+// Every change to a variant's stock, so stock can be audited and an order's stock given back exactly.
+// quantity < 0 takes stock, > 0 gives it back. Made-to-order variants keep their stock marker, so
+// their moves are recorded with madeToOrder = true and don't change stockQuantity.
+model StockMove {
+  id          String          @id @default(cuid())
+  variantId   String
+  orderId     String?
+  quantity    Int
+  reason      StockMoveReason
+  madeToOrder Boolean         @default(false)
+  note        String?
+  createdById String?
+  createdAt   DateTime        @default(now())
+
+  @@index([variantId, createdAt])
+  @@index([orderId])
+}
+
+enum PaymentAttemptStatus {
+  CREATED
+  PAID
+  FAILED
+}
+
+// Every Razorpay order made for one of our orders (each "Pay" or retry makes one). Kept so a
+// payment captured on an older attempt is still matched to its order.
+model PaymentAttempt {
+  id                String               @id @default(cuid())
+  paymentId         String
+  razorpayOrderId   String               @unique
+  amount            Decimal              @db.Decimal(10, 2)
+  status            PaymentAttemptStatus @default(CREATED)
+  razorpayPaymentId String?
+  failureReason     String?
+  createdAt         DateTime             @default(now())
+  updatedAt         DateTime             @updatedAt
+
+  payment Payment @relation(fields: [paymentId], references: [id], onDelete: Cascade)
+
+  @@index([paymentId])
+}
+
+enum RefundStatus {
+  PENDING
+  PROCESSED
+  FAILED
+}
+
+// One row per refund sent to the gateway (an order can have several partial refunds).
+model Refund {
+  id                String       @id @default(cuid())
+  paymentId         String
+  amount            Decimal      @db.Decimal(10, 2)
+  status            RefundStatus @default(PENDING)
+  reason            String
+  razorpayPaymentId String?
+  razorpayRefundId  String?      @unique
+  failureReason     String?
+  createdById       String?
+  createdAt         DateTime     @default(now())
+  processedAt       DateTime?
+
+  payment Payment @relation(fields: [paymentId], references: [id], onDelete: Cascade)
+
+  @@index([paymentId])
+}
+
+// Gateway webhook events already handled, so a resent event is ignored.
+model WebhookEvent {
+  id         String   @id
+  provider   String
+  event      String
+  receivedAt DateTime @default(now())
+}
+
+// PAN (or a Form 60 declaration) for an order above ₹2,00,000 (Income Tax Rule 114B). Kept apart from
+// Order so it never travels with order data; the PAN itself is AES-256-GCM encrypted (PAN_ENCRYPTION_KEY).
+model OrderPan {
+  orderId   String   @id
+  encrypted String?
+  last4     String?
+  name      String?
+  form60    Boolean  @default(false)
+  createdAt DateTime @default(now())
+}
+
+// GST tax invoice: issued once when the order is packed (or shipped), then shown exactly as stored.
+// A packed order that is cancelled keeps its number, marked cancelled (GSTR-1 lists cancelled documents).
+model Invoice {
+  id          String    @id @default(cuid())
+  orderId     String    @unique
+  number      String    @unique
+  fy          String
+  seq         Int
+  document    Json
+  issuedAt    DateTime  @default(now())
+  cancelledAt DateTime?
+
+  @@unique([fy, seq])
+  @@index([issuedAt])
+}
+
+// Last invoice number used in each financial year ("26-27"); raised in the transaction that issues the invoice.
+model InvoiceCounter {
+  fy   String @id
+  last Int
 }

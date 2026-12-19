@@ -25,6 +25,12 @@ export const cartService = {
     return response.data;
   },
 
+  // On sign-in: add the browser's bag to the account in one call; meta.failed lists lines that couldn't be added
+  mergeGuestBag: async (items) => {
+    const response = await api.post("/cart/merge", { items });
+    return response.data;
+  },
+
   // Price a guest bag (no login): [{ key, productId|kitId, quantity, selection }]
   guestQuote: async (items) => {
     const response = await api.post("/cart/guest-quote", { items });

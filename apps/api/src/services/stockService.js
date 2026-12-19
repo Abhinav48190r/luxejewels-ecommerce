@@ -94,7 +94,7 @@ export function parseCsv(text) {
  * Import stock from CSV. Needs a "sku" column and at least one of "stock" / "lowStockThreshold"
  * (other columns, e.g. from our export, are ignored). apply=false only previews.
  */
-export async function importCsv(text, { apply = false } = {}) {
+export async function importCsv(text, { apply = false, staffId = null } = {}) {
   const rows = parseCsv(text);
   if (rows.length < 2) throw httpErr("The file has no rows to import");
   if (rows.length - 1 > MAX_ROWS) throw httpErr(`Up to ${MAX_ROWS} rows per file`);
@@ -131,7 +131,7 @@ export async function importCsv(text, { apply = false } = {}) {
     const next = { stockQuantity: w.stock ?? inv.stockQuantity, lowStockThreshold: w.thr ?? inv.lowStockThreshold };
     if (next.stockQuantity === inv.stockQuantity && next.lowStockThreshold === inv.lowStockThreshold) continue;
     changes.push({
-      id: inv.id, sku: inv.productVariant.sku, product: inv.productVariant.product?.name || "",
+      id: inv.id, variantId: inv.productVariantId, sku: inv.productVariant.sku, product: inv.productVariant.product?.name || "",
       from: { stock: inv.stockQuantity, lowStockThreshold: inv.lowStockThreshold },
       to: { stock: next.stockQuantity, lowStockThreshold: next.lowStockThreshold },
     });
@@ -140,7 +140,7 @@ export async function importCsv(text, { apply = false } = {}) {
 
   if (apply) {
     if (errors.length) throw httpErr(`Fix the ${errors.length} problem line(s) first — nothing was changed`);
-    await repo.applyLevels(changes.map((c) => ({ id: c.id, stockQuantity: c.to.stock, lowStockThreshold: c.to.lowStockThreshold })));
+    await repo.applyLevels(changes.map((c) => ({ id: c.id, variantId: c.variantId, fromStock: c.from.stock, stockQuantity: c.to.stock, lowStockThreshold: c.to.lowStockThreshold })), staffId);
     if (changes.length) invalidateProductCache();
   }
   return { applied: apply, rows: rows.length - 1, changes, unchanged: wanted.length - changes.length - errors.filter((e) => wanted.some((w) => w.line === e.line)).length, errors: errors.slice(0, 200) };

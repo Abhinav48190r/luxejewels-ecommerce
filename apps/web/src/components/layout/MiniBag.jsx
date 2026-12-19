@@ -1,13 +1,27 @@
 // Slide-in bag shown right after "Add to bag": see what's in it and go straight to checkout.
 import { useEffect, useRef } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
-import { X, Layers, Package, Trash2, ArrowRight } from 'lucide-react';
+import { X, Layers, Package, Trash2, ArrowRight, Heart } from 'lucide-react';
+import toast from 'react-hot-toast';
 import { useCart } from '../../context/CartContext';
+import { useWishlist } from '../../context/WishlistContext';
 import OptimizedImage from '../common/OptimizedImage';
 import { inr } from '../../utils/format';
+import FreeShippingProgress from '../cart/FreeShippingProgress';
 
 export default function MiniBag() {
   const { cart, bagOpen, closeBag, removeCartItem, loading, adding } = useCart();
+  const { addToWishlist, isInWishlist } = useWishlist();
+  // save for later: to the wishlist, out of the bag
+  const saveForLater = async (it) => {
+    const id = it.kit?.id || it.product?.id;
+    if (id && !isInWishlist(id)) {
+      const r = await addToWishlist(it.kit ? { kitId: it.kit.id } : id);
+      if (!r.success) { toast.error(r.message || 'Could not save to your wishlist'); return; }
+    }
+    const removed = await removeCartItem(it.id);
+    if (removed?.success !== false) toast.success('Saved to your wishlist');
+  };
   const navigate = useNavigate();
   const location = useLocation();
   const closeRef = useRef(null);
@@ -27,7 +41,6 @@ export default function MiniBag() {
   }, [bagOpen, closeBag]);
 
   if (!bagOpen) return null;
-  const freeLeft = Math.max(0, (totals.freeShippingAbove ?? 0) - (totals.subtotal || 0));
   const blocked = (cart.unavailableCount || 0) > 0;
 
   return (
@@ -46,9 +59,7 @@ export default function MiniBag() {
           </p>
         )}
 
-        {freeLeft > 0 && items.length > 0 && (
-          <p className="px-5 py-3 text-xs text-obsidian-300 border-b border-obsidian-700">Add <b className="text-obsidian-50 tabular-nums">{inr(freeLeft)}</b> more for free shipping</p>
-        )}
+        {items.length > 0 && <FreeShippingProgress totals={totals} compact />}
 
         <ul className={`flex-1 overflow-y-auto divide-y divide-obsidian-700 ${loading ? 'opacity-60' : ''}`}>
           {items.length === 0 && !adding && (
@@ -77,7 +88,12 @@ export default function MiniBag() {
                     <span className="text-sm font-bold text-obsidian-50 tabular-nums">{inr(it.priceBreakdown?.lineTotal ?? it.total)}</span>
                   </div>
                 </div>
-                <button type="button" onClick={() => removeCartItem(it.id)} aria-label={`Remove ${name} from bag`} className="self-start w-11 h-11 -mt-2 -mr-2 inline-flex items-center justify-center text-obsidian-400 hover:text-ruby-600"><Trash2 size={15} /></button>
+                <div className="self-start flex flex-col -mt-2 -mr-2">
+                  <button type="button" onClick={() => removeCartItem(it.id)} aria-label={`Remove ${name} from bag`} className="w-11 h-11 inline-flex items-center justify-center text-obsidian-400 hover:text-ruby-600"><Trash2 size={15} /></button>
+                  {it.available !== false && (
+                    <button type="button" onClick={() => saveForLater(it)} aria-label={`Save ${name} for later`} title="Save for later" className="w-11 h-11 inline-flex items-center justify-center text-obsidian-400 hover:text-gold-500"><Heart size={15} /></button>
+                  )}
+                </div>
               </li>
             );
           })}

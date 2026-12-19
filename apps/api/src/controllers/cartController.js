@@ -1,3 +1,4 @@
+import { CART_MAX_QTY } from "@luxe/shared/catalogue";
 import cartService from "../services/cartService.js";
 import { sendSuccess } from "../utils/response.js";
 
@@ -37,14 +38,14 @@ class CartController {
       }
 
       const qty = quantity === undefined ? 1 : Number(quantity);
-      if (!Number.isInteger(qty) || qty < 1 || qty > 100) {
+      if (!Number.isInteger(qty) || qty < 1 || qty > CART_MAX_QTY) {
         return res.status(400).json({
           success: false,
-          message: "Quantity must be a whole number between 1 and 100",
+          message: `Quantity must be a whole number from 1 to ${CART_MAX_QTY}`,
         });
       }
 
-      const cart = await cartService.addToCart(
+      await cartService.addToCart(
         req.user.id,
         productId || null,
         variantId || null,
@@ -52,7 +53,8 @@ class CartController {
         kitId || null,
         selection,
       );
-      sendSuccess(res, "Item added to cart successfully", cart, null, 201);
+      // every change answers with the whole bag, priced again
+      sendSuccess(res, "Item added to cart successfully", await cartService.getCart(req.user.id), null, 201);
     } catch (error) {
       next(error);
     }
@@ -61,18 +63,14 @@ class CartController {
   async updateCartItem(req, res, next) {
     try {
       const qty = Number(req.body.quantity);
-      if (!Number.isInteger(qty) || qty < 0 || qty > 100) {
+      if (!Number.isInteger(qty) || qty < 0 || qty > CART_MAX_QTY) {
         return res.status(400).json({
           success: false,
-          message: "Quantity must be a whole number between 0 and 100",
+          message: `Quantity must be a whole number from 0 to ${CART_MAX_QTY}`,
         });
       }
-      const result = await cartService.updateCartItem(
-        req.user.id,
-        req.params.id,
-        qty,
-      );
-      sendSuccess(res, "Cart item updated successfully", result);
+      await cartService.updateCartItem(req.user.id, req.params.id, qty);
+      sendSuccess(res, "Cart item updated successfully", await cartService.getCart(req.user.id));
     } catch (error) {
       next(error);
     }
@@ -80,11 +78,18 @@ class CartController {
 
   async removeCartItem(req, res, next) {
     try {
-      const result = await cartService.removeCartItem(
-        req.user.id,
-        req.params.id,
-      );
-      sendSuccess(res, "Item removed from cart successfully", result);
+      await cartService.removeCartItem(req.user.id, req.params.id);
+      sendSuccess(res, "Item removed from cart successfully", await cartService.getCart(req.user.id));
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  // on sign-in: the browser's bag joins the account's
+  async mergeGuestBag(req, res, next) {
+    try {
+      const { added, failed } = await cartService.mergeGuestBag(req.user.id, req.body?.items);
+      sendSuccess(res, added ? `${added} item(s) added to your bag` : "Bag up to date", await cartService.getCart(req.user.id), { added, failed });
     } catch (error) {
       next(error);
     }

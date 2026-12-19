@@ -149,7 +149,8 @@ const list = (d) => (Array.isArray(d) ? d : d?.items || d?.orders || d?.products
   const ord = await exp("Create order", call("POST", "/orders", { token: T, body: { shippingAddressId: addrId, paymentMethod: "RAZORPAY" } }), [200, 201]);
   const order = ord.d?.order || ord.d;
   const stockAfter = orderedVariant ? await stockOf(orderedVariant) : undefined;
-  if (stockBefore !== undefined) check("Stock decremented by 1", stockAfter === stockBefore - 1, `${stockBefore} -> ${stockAfter}`);
+  // real stock goes down by 1; a made-to-order variant (marker 9999) keeps its marker
+  if (stockBefore !== undefined) check("Stock taken (or made-to-order marker kept)", stockBefore >= 9999 ? stockAfter === stockBefore : stockAfter === stockBefore - 1, `${stockBefore} -> ${stockAfter}`);
   check("Order total > 0", Number(order?.total) > 0, `total=${order?.total}`);
   const pay = await exp("Create Razorpay payment", call("POST", "/payments/create", { token: T, body: { orderId: order.id } }), 201);
   const rz = pay.d?.razorpayOrderId;
@@ -176,7 +177,7 @@ const list = (d) => (Array.isArray(d) ? d : d?.items || d?.orders || d?.products
   const o2 = (await call("POST", "/orders", { token: T, body: { shippingAddressId: addrId, paymentMethod: "RAZORPAY" } })).d;
   const order2 = o2?.order || o2;
   const s1b = cv ? await stockOf(cv) : undefined;
-  if (s1 !== undefined) check("Stock held by the unpaid order", s1b === s1 - 1, `${s1} -> ${s1b}`);
+  if (s1 !== undefined) check("Stock held by the unpaid order (or made-to-order marker kept)", s1 >= 9999 ? s1b === s1 : s1b === s1 - 1, `${s1} -> ${s1b}`);
   await exp("Cancel unpaid order", call("POST", `/orders/${order2?.id}/cancel`, { token: T, body: { reason: "QA test" } }), 200);
   const s2 = cv ? await stockOf(cv) : undefined;
   if (s1 !== undefined) check("Stock restored after cancel", s1 === s2, `${s1} -> ${s2}`);
@@ -201,7 +202,7 @@ const list = (d) => (Array.isArray(d) ? d : d?.items || d?.orders || d?.products
   await exp("Admin order detail", call("GET", `/admin/orders/${order.id}`, { token: TA }), 200);
   await exp("Admin product detail", call("GET", `/admin/products/${prodWithVariant.id}`, { token: TA }), 200);
   await exp("Admin reads any payment status", call("GET", `/payments/status/${order.id}`, { token: TA }), 200);
-  await exp("Customer reads admin's payment -> 403/404", call("GET", `/payments/status/${order.id}`, { token: (await call("POST", "/auth/register", { body: { name: "Other QA", email: `other_qa@example.com`, password: "Probe12345!" } })).d?.token || (await call("POST", "/auth/login", { body: { email: "other_qa@example.com", password: "Probe12345!" } })).d?.token }), [403]);
+  await exp("Customer reads another customer's payment -> 404", call("GET", `/payments/status/${order.id}`, { token: (await call("POST", "/auth/register", { body: { name: "Other QA", email: `other_qa@example.com`, password: "Probe12345!" } })).d?.token || (await call("POST", "/auth/login", { body: { email: "other_qa@example.com", password: "Probe12345!" } })).d?.token }), [404]);
 
   // ---------------- AI TOOLS (chatbot) ----------------
   sec("Chatbot AI tools");

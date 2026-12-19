@@ -35,7 +35,7 @@ let cart = (await call("GET", "/cart", null, TC)).j.data;
 ok("Cart uses the new shipping fee", cart.totals.shippingFee === 250 && cart.totals.freeShippingAbove === 9999999, `fee ${cart.totals.shippingFee}, free above ${cart.totals.freeShippingAbove}`);
 
 // COD switched off → COD order refused; online order gets the 9-day ETA
-r = await call("PUT", "/admin/settings/payment", { razorpayEnabled: true, codEnabled: false, codMaxOrder: 0 }, TA);
+r = await call("PUT", "/admin/settings/payment", { razorpayEnabled: true, codEnabled: false, codMaxOrder: 50000 }, TA);
 ok("Payment settings saved", r.s === 200);
 const aid = (await call("GET", "/auth/addresses", null, TC)).j.data[0].id;
 r = await call("POST", "/orders", { shippingAddressId: aid, paymentMethod: "COD" }, TC);
