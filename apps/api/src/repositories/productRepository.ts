@@ -493,6 +493,12 @@ export const productRepository = {
   findById: (id: string) => prisma.product.findUnique({ where: { id } }),
   findWithImageIds: (id: string) => prisma.product.findUnique({ where: { id }, include: { images: { select: { publicId: true } } } }),
   remove: (id: string) => prisma.product.delete({ where: { id } }),
+  /** Of these image files, the ones no product uses any more (a duplicated product shares its photos). */
+  unusedImageIds: async (publicIds: string[]) => {
+    if (!publicIds.length) return [];
+    const used = await prisma.productImage.findMany({ where: { publicId: { in: publicIds } }, select: { publicId: true } });
+    return publicIds.filter((pid) => !used.some((u) => u.publicId === pid));
+  },
 
   // ---- saving from the 6-step form
   categoryExists: async (id: string) => !!(await prisma.category.findUnique({ where: { id }, select: { id: true } })),

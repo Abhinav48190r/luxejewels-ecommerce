@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
-import { Save, ArrowLeft, ArrowRight, Eye } from 'lucide-react';
+import { Save, Copy, ArrowLeft, ArrowRight, Eye } from 'lucide-react';
 import Loader from '../../../components/common/Loader';
 import { useUnsavedGuard } from '../../../hooks/useUnsavedGuard';
 import ErrorState from '../../../components/common/ErrorState';
@@ -26,8 +26,18 @@ function newSpec(M, catId) {
   };
 }
 
+// A new product starting from an existing one. What belongs to that one piece is left behind:
+// its code, pieces in stock and one-of-a-kind certified stones.
+function copySpec(spec) {
+  const variants = Object.fromEntries(Object.entries(spec.variants || {}).filter(([, v]) => v?.off).map(([key]) => [key, { off: true }]));
+  return { ...spec, code: '', variants, stones: { ...(spec.stones || {}), natural: { on: false, list: [] } } };
+}
+
 export default function ProductEditorPage() {
   const { id } = useParams();
+  const [params] = useSearchParams();
+  const from = id ? null : params.get('from'); // product being duplicated
+  const [copiedName, setCopiedName] = useState('');
   const navigate = useNavigate();
   const [M, setM] = useState(null);
   const [categories, setCategories] = useState([]);
@@ -51,29 +61,32 @@ export default function ProductEditorPage() {
   useEffect(() => {
     (async () => {
       setLoadError('');
+      setCopiedName('');
       try {
         const [m, cats, cols] = await Promise.all([pricingEngineService.getMaster(), adminService.getCategories(), adminService.getCollections()]);
         const master = m.data.data;
         setM(master);
         setCategories(cats.data?.categories || cats.data || []);
         setCollections(cols.data?.collections || cols.data || []);
-        if (id) {
-          const r = await api.get(`/admin/products/${id}`);
+        if (id || from) {
+          const r = await api.get(`/admin/products/${id || from}`);
           const p = r.data.data;
           setForm({
             name: p.name || '', categoryId: p.categoryId || '', description: p.description || '',
             collectionIds: (p.collections || []).map((x) => x.collectionId || x.collection?.id).filter(Boolean),
             images: (p.images || []).map((x) => ({ url: x.url, publicId: x.publicId, altText: x.altText || '', isPrimary: x.isPrimary })),
             isActive: !!p.isActive, isFeatured: !!p.isFeatured, slug: p.slug,
+            ...(from ? { name: `${p.name} (copy)`, isActive: false, isFeatured: false, slug: undefined } : {}),
           });
-          if (p.pricingSpec) setSpecState(p.pricingSpec);
+          if (from) { setCopiedName(p.name); setStepRaw(1); setSeen([]); setTried(false); setCalc({ v: '', col: '', sz: '', opt: '', disc: '' }); setDirty(true); }
+          if (p.pricingSpec) setSpecState(from ? copySpec(p.pricingSpec) : p.pricingSpec);
           else { setLegacy(true); setSpecState(newSpec(master, 'ring')); }
         } else setSpecState(newSpec(master, 'ring'));
       } catch (e) {
         setLoadError(e.response?.data?.message || 'Could not load the product form');
       }
     })();
-  }, [id, attempt]);
+  }, [id, from, attempt]);
 
   // ---------- spec editing with side-effects ----------
   const setSpec = useCallback((path, v) => {
@@ -154,9 +167,12 @@ export default function ProductEditorPage() {
         <div className="flex flex-wrap gap-3 items-center">
           {dirty && <Tag tone="warn">Unsaved changes</Tag>}
           <button type="button" className="btn-glass !px-5 !py-3" onClick={() => (!dirty || window.confirm('Discard unsaved changes?')) && navigate('/admin/products')}>Close</button>
+          {id && <button type="button" className="btn-glass !px-5 !py-3" onClick={() => (!dirty || window.confirm('Discard unsaved changes? The copy is made from the last saved version.')) && navigate(`/admin/products/new?from=${id}`)}><Copy size={14} /> Duplicate</button>}
           <button type="button" className="btn-liquid-gold" disabled={saving} onClick={save}><Save size={14} /> {saving ? 'Saving…' : 'Save product'}</button>
         </div>
       </div>
+
+      {copiedName && <Note>Copied from &ldquo;{copiedName}&rdquo;. Change the name, photos and whatever is different, then save. It stays a draft until you publish it. The product code, pieces in stock and certified stones were not copied.</Note>}
 
       {legacy && <Note tone="warn">This product was made with the old form. Set up its metals, weight and stones below; saving switches it to live pricing.</Note>}
 

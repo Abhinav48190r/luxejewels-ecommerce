@@ -6,7 +6,7 @@ import OptimizedImage from '../../components/common/OptimizedImage';
 import ErrorState from '../../components/common/ErrorState';
 import Loader from '../../components/common/Loader';
 import {
-  Plus, Edit, Archive, Search, Filter, ChevronLeft, ChevronRight,
+  Plus, Edit, Copy, Archive, Search, Filter, ChevronLeft, ChevronRight,
   Eye, EyeOff, Package, ExternalLink, // 🆕 ExternalLink import
 } from 'lucide-react';
 import toast from 'react-hot-toast';
@@ -75,6 +75,7 @@ const AdminProducts = () => {
   };
 
   const handleAdd = () => navigate('/admin/products/new');
+  const handleDuplicate = (product) => navigate(`/admin/products/new?from=${product.id}`);
   const handleEdit = (product) => navigate(`/admin/products/${product.id}/edit`);
 
   const handleDelete = async (id) => {
@@ -392,8 +393,17 @@ const AdminProducts = () => {
                             onClick={() => handleEdit(product)}
                             className="p-2 text-obsidian-400 hover:text-gold-300 hover:bg-gold-400/10 rounded-lg transition-colors"
                             title="Edit"
+                            aria-label={`Edit ${product.name}`}
                           >
                             <Edit size={15} />
+                          </button>
+                          <button
+                            onClick={() => handleDuplicate(product)}
+                            className="p-2 text-obsidian-400 hover:text-gold-300 hover:bg-gold-400/10 rounded-lg transition-colors"
+                            title="Duplicate"
+                            aria-label={`Duplicate ${product.name}`}
+                          >
+                            <Copy size={15} />
                           </button>
                           <button
                             onClick={() => handleDelete(product.id)}

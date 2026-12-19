@@ -204,7 +204,7 @@ class ProductService {
     if (!product) throw new Error("Product not found");
     const publicIds = product.images.map((img) => img.publicId).filter(Boolean);
     const result = await repo.remove(id);
-    Promise.all(publicIds.map((pid) => deleteFromCloudinary(pid))).catch(
+    repo.unusedImageIds(publicIds).then((ids) => Promise.all(ids.map((pid) => deleteFromCloudinary(pid)))).catch(
       (err) => console.error("Cloudinary cleanup error:", err.message),
     );
     cache.invalidatePrefix("products:");

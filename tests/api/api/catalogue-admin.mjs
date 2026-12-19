@@ -59,6 +59,17 @@ const altProduct = r.j.data;
 const saved = altProduct && (await call("GET", `/products/admin/${altProduct.id}`, null, T)).j.data;
 ok("alt text is stored trimmed, per image", saved?.images?.map((i) => i.altText).join("|") === "Gold ring, front view|Gold ring, side view", saved?.images?.map((i) => i.altText).join("|"));
 
+// duplicating: the form sends the copied spec with a blank code; the server picks a free one
+const copies = [];
+for (const n of [1, 2]) {
+  r = await call("POST", "/admin/products/spec", { ...pbody, pricingSpec: { ...altProduct?.pricingSpec, code: "" }, isActive: false, images: [photo("Gold ring, front view")] }, T);
+  if (r.j.data?.id) copies.push(r.j.data);
+  ok(`copy ${n} saves as a draft with its own code and link`, r.s < 300 && r.j.data.isActive === false && r.j.data.slug !== altProduct.slug, `${r.s} ${r.j.data?.pricingSpec?.code} ${r.j.message}`);
+}
+ok("every copy has a different code", new Set([altProduct, ...copies].map((p) => p?.pricingSpec?.code)).size === 3);
+r = await call("POST", "/admin/products/spec", { ...pbody, pricingSpec: { ...altProduct?.pricingSpec }, images: [photo("Gold ring")] }, T);
+ok("a typed code that is taken is still refused", r.s === 409, `${r.s}`);
+
 const ksrc = (await call("GET", "/kits?limit=1")).j.data?.[0];
 const ked = ksrc && (await call("GET", `/kits/admin/${ksrc.id}`, null, T)).j.data;
 const kbody = { name: `QA Alt Set ${stamp}`, kitType: ked?.kitType, categoryId: ked?.categoryId, setSpec: ked?.setSpec, isActive: false, collectionIds: [] };
@@ -70,6 +81,7 @@ const altSet = r.j.data;
 
 // cleanup
 if (altProduct?.id) await call("DELETE", `/admin/products/${altProduct.id}`, null, T);
+for (const c of copies) await call("DELETE", `/admin/products/${c.id}`, null, T);
 if (altSet?.id) await call("DELETE", `/kits/${altSet.id}/permanent`, null, T);
 if (banner?.id) ok("cleanup: banner deleted", (await call("DELETE", `/banners/${banner.id}`, null, T)).s === 200);
 if (col?.id) await call("DELETE", `/admin/collections/${col.id}`, null, T);

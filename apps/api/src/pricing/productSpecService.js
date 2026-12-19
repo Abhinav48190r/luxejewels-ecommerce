@@ -46,9 +46,14 @@ export async function saveSpecProduct(id, body) {
   if (isActive && errors.length) { isActive = false; warnings.push("Saved as draft: " + errors[0]); }
 
   // ---- variants priced by the engine (default stone option)
-  const code = productCode(E, spec, name);
-  spec.code = code;
   const pv = E.physVariants(spec);
+  let code = productCode(E, spec, name);
+  // an automatic code must be free: "RG-HALO" is followed by "RG-HALO-2", "RG-HALO-3"…
+  if (!id && !String(spec.code || "").trim()) {
+    const base = code;
+    for (let n = 2; n < 100 && (await repo.skusTakenElsewhere(pv.map((v) => variantSku(code, v)), null)).length; n++) code = `${base}-${n}`;
+  }
+  spec.code = code;
   const opts = E.stoneOptions(spec);
   const rows = pv.map((v) => {
     // listing price of a variant = its cheapest stone choice ("from" price)
@@ -104,7 +109,7 @@ export async function saveSpecProduct(id, body) {
   if (existing) {
     const keepIds = new Set(images.map((i) => i.publicId).filter(Boolean));
     const drop = existing.images.map((i) => i.publicId).filter((pid) => pid && !keepIds.has(pid));
-    Promise.all(drop.map((pid) => deleteFromCloudinary(pid))).catch((e) => console.error("Cloudinary cleanup:", e.message));
+    repo.unusedImageIds(drop).then((ids) => Promise.all(ids.map((pid) => deleteFromCloudinary(pid)))).catch((e) => console.error("Cloudinary cleanup:", e.message));
   }
   invalidateProductCache();
   return { product, warnings, errors };
