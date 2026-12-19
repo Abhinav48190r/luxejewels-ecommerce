@@ -2,6 +2,7 @@ import { useState, useEffect, useMemo, useCallback } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import { imageUrl } from '../../lib/images';
 import { Heart } from 'lucide-react';
+import { inr } from '../../utils/format';
 import RecentlyViewed from '../../components/product/RecentlyViewed';
 import { addRecent } from '../../utils/recentlyViewed';
 import { useWishlist } from '../../context/WishlistContext';
@@ -47,7 +48,7 @@ const KitDetailPage = () => {
       image: (kit.images || []).slice(0, 4).map((i) => i.url),
       description: String(kit.shortDescription || kit.description || '').slice(0, 500),
       brand: { '@type': 'Brand', name: 'LuxeJewels' },
-      offers: { '@type': 'Offer', priceCurrency: 'INR', price: Math.round(Number(kit.pricing?.quote?.total || kit.pricing?.from || kit.basePrice) || 0) || undefined, availability: 'https://schema.org/MadeToOrder', url: `${window.location.origin}/kits/${kit.slug}` },
+      offers: { '@type': 'Offer', priceCurrency: 'INR', price: Number(kit.pricing?.quote?.total || kit.pricing?.from || kit.basePrice) || undefined, availability: 'https://schema.org/MadeToOrder', url: `${window.location.origin}/kits/${kit.slug}` },
     },
     breadcrumbs: [{ name: 'Sets', path: '/kits' }, { name: kit.name }],
   } : { title: 'Jewellery set' });
@@ -247,8 +248,8 @@ const KitDetailPage = () => {
               {breakdown ? (
                 <>
                   <div className="flex items-baseline gap-4 flex-wrap">
-                    <span className="font-serif text-4xl md:text-5xl font-bold text-gradient-gold tabular-nums">₹{Math.round(breakdown.unitTotal).toLocaleString('en-IN')}</span>
-                    {kit.compareAtPrice && parseFloat(kit.compareAtPrice) > breakdown.unitTotal && <span className="text-lg text-obsidian-500 line-through tabular-nums">₹{Math.round(parseFloat(kit.compareAtPrice)).toLocaleString('en-IN')}</span>}
+                    <span className="font-serif text-4xl md:text-5xl font-bold text-gradient-gold tabular-nums">{inr(breakdown.unitTotal)}</span>
+                    {kit.compareAtPrice && parseFloat(kit.compareAtPrice) > breakdown.unitTotal && <span className="text-lg text-obsidian-500 line-through tabular-nums">{inr(kit.compareAtPrice)}</span>}
                   </div>
                   <p className="text-xs text-obsidian-500 mt-2">Full set · Inclusive of all taxes</p>
                   
@@ -271,7 +272,7 @@ const KitDetailPage = () => {
                   )}
                 </>
               ) : (
-                <span className="font-serif text-4xl font-bold text-gradient-gold">₹{Math.round(parseFloat(kit.basePrice || 0)).toLocaleString('en-IN')}</span>
+                <span className="font-serif text-4xl font-bold text-gradient-gold">{inr(kit.basePrice)}</span>
               )}
             </div>
           </div>
@@ -342,7 +343,7 @@ const KitDetailPage = () => {
         <div className="lg:hidden fixed bottom-0 inset-x-0 z-40 border-t border-[var(--color-border-strong)] bg-[var(--color-surface)] shadow-[0_-4px_16px_rgba(0,0,0,0.08)] px-4 py-3 flex items-center gap-3" style={{ paddingBottom: 'calc(0.75rem + env(safe-area-inset-bottom))' }}>
           <div className="min-w-0 flex-1">
             <p className="text-xs uppercase tracking-[0.2em] text-obsidian-400 truncate">{kit.name}</p>
-            <p className="font-serif text-xl text-gold-400 tabular-nums">₹{Math.round((live.quote?.total || 0) * quantity).toLocaleString('en-IN')}</p>
+            <p className="font-serif text-xl text-gold-400 tabular-nums">{inr((live.quote?.total || 0) * quantity)}</p>
           </div>
           <button type="button" onClick={() => handleAddToCart()} disabled={cantBuy} className="btn-liquid-gold !py-3 !px-5 shrink-0"><ShoppingBag size={16} /> {adding ? 'Adding…' : 'Add to Bag'}</button>
         </div>

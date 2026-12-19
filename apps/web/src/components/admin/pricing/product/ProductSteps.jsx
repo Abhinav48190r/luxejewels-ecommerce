@@ -318,9 +318,9 @@ export function StepPricing({ M, spec, setSpec, preview, calc, setCalc }) {
               <tr><td className="font-semibold">Price before discount</td><td className="text-right font-semibold tabular-nums">{inr(p.pre)}</td></tr>
               {p.discount > 0 && <tr><td>Discount on making{p.discountNote && <div className="text-xs text-amber-400">{p.discountNote}</div>}</td><td className="text-right tabular-nums">− {inr(p.discount)}</td></tr>}
               <tr><td>GST {p.gstPct}% on {inr(p.taxable)}</td><td className="text-right tabular-nums">{inr(p.gst)}</td></tr>
-              <tr><td>Rounding</td><td className="text-right tabular-nums">{inr(p.rounding, 2)}</td></tr>
+              {p.rounding !== 0 && <tr><td>Rounding</td><td className="text-right tabular-nums">{inr(p.rounding, 2)}</td></tr>}
               <tr><td className="font-semibold">Customer pays</td><td className="text-right font-semibold text-gold-300 tabular-nums">{inr(p.total)}</td></tr>
-              <tr><td className="text-xs text-obsidian-400">Your cost · margin</td><td className={`text-right text-xs tabular-nums ${p.belowFloor ? 'text-ruby-400' : 'text-jade-400'}`}>{inr(p.cost)} · {p.marginPct}% (floor {p.floorPct}%)</td></tr>
+              <tr><td className="text-xs text-obsidian-400">Your cost · margin</td><td className={`text-right text-xs tabular-nums ${p.belowFloor ? 'text-ruby-400' : 'text-jade-400'}`}>{inr(p.cost)} · {inr(p.margin)} = {p.marginPct}% (floor {p.floorPct}%)</td></tr>
             </Table>
           </>
         )}

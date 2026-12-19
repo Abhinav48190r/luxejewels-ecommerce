@@ -70,8 +70,8 @@ const KitCard = memo(/** @param {{ kit: any }} props */ ({ kit }) => {
         {kit.shortDescription && <p className="text-xs text-obsidian-400 line-clamp-2 mb-3">{kit.shortDescription}</p>}
         <div className="mt-auto">
           {kit.livePricing && <span className="block text-xs text-obsidian-400">From</span>}
-          <span className="text-base sm:text-lg font-bold tabular-nums text-obsidian-50">{inr(Math.round(finalPrice))}</span>
-          {comparePrice && comparePrice > finalPrice && <span className="ml-1.5 text-xs text-obsidian-400 line-through tabular-nums">{inr(Math.round(comparePrice))}</span>}
+          <span className="text-base sm:text-lg font-bold tabular-nums text-obsidian-50">{inr(finalPrice)}</span>
+          {comparePrice && comparePrice > finalPrice && <span className="ml-1.5 text-xs text-obsidian-400 line-through tabular-nums">{inr(comparePrice)}</span>}
         </div>
         <span className="btn-glass relative mt-4 w-full !py-2.5 text-[13px] pointer-events-none" aria-hidden="true">Build your set <ArrowRight size={14} /></span>
       </div>

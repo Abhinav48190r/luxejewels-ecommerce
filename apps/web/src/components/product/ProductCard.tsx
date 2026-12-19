@@ -99,9 +99,9 @@ const ProductCard = memo(({ product }: { product: CardProduct }) => {
         <div className="mt-auto flex items-end justify-between gap-2">
           <div className="min-w-0">
             {product.livePricing && <span className="block text-xs text-obsidian-400">From</span>}
-            <span className="text-base sm:text-lg font-bold tabular-nums text-obsidian-50">{inr(Math.round(finalPrice))}</span>
+            <span className="text-base sm:text-lg font-bold tabular-nums text-obsidian-50">{inr(finalPrice)}</span>
             {comparePrice && comparePrice > finalPrice && (
-              <span className="ml-1.5 text-xs text-obsidian-400 line-through tabular-nums">{inr(Math.round(comparePrice))}</span>
+              <span className="ml-1.5 text-xs text-obsidian-400 line-through tabular-nums">{inr(comparePrice)}</span>
             )}
           </div>
           {(product.rating ?? 0) > 0 && (

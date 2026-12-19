@@ -33,7 +33,7 @@ const cat = (o) => ({ parent: "", prefix: "NW", chart: "", sizeLabel: "", sold: 
 export const DEF = {
   v: 1,
   settings: {
-    biz: "", rounding: "10", weightDp: 3, ratti: 0.91, priceLock: 15, marginFloor: 8,
+    biz: "", rounding: "exact", weightDp: 3, ratti: 0.91, priceLock: 15, marginFloor: 8,
     wastage: 2, realLoss: 1, wastageWeb: "hide", discMaxPct: 100,
     hallmarkFee: 45, hallmarkIn: "cost", gemstones: true, banned: BANNED,
   },

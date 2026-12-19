@@ -279,7 +279,7 @@ const AdminKits = () => {
                       <td className="px-5 py-4">
                         <div className="flex items-center gap-2 flex-wrap">
                           <p className="font-serif text-base text-gradient-gold tabular-nums">
-                            {inr(Math.round(displayPrice))}
+                            {inr(displayPrice)}
                           </p>
                         </div>
                         <p className="text-xs text-obsidian-400 mt-0.5">from · live price</p>

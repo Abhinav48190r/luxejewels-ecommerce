@@ -1,8 +1,8 @@
 // Customer-facing set configurator (also used as the admin "try it" preview).
 // It only collects choices; every price shown comes from the server engine.
 import { Minus, Plus } from 'lucide-react';
+import { inr } from '../../utils/format';
 
-const inr = (v) => '₹' + Math.round(Number(v) || 0).toLocaleString('en-IN');
 
 const Pill = ({ on, onClick, children, disabled }) => (
   <button type="button" disabled={disabled} onClick={onClick} aria-pressed={on}

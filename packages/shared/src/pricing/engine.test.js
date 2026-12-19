@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { defaultMaster } from "./defaults.js";
-import { createEngine, newProductSpec, newComponent, newSetSpec } from "./engine.js";
+import { createEngine, newProductSpec, newComponent, newSetSpec, publicQuote } from "./engine.js";
 
 const M = defaultMaster();
 M.metals[0].rate = 100000; // gold 24K ₹1,00,000 per 10 g → ₹10,000/g for 99.9%
@@ -48,7 +48,7 @@ test("size changes weight (+0.25 g per chart step for 18K; 6 → 7 is 2 steps vi
 test("other purity converted by alloy density", () => {
   const r = ring();
   const q = E.priceProduct(r, { v: "gold:14K", col: "Yellow", sz: "6" });
-  assert.equal(q.weight, Math.round(((3 * 13.4) / 15.6) * 100) / 100);
+  assert.equal(q.weight, Math.round(((3 * 13.4) / 15.6) * 1000) / 1000);
 });
 
 test("discount only reduces making; margin floor protects the price", () => {
@@ -113,4 +113,28 @@ test("set: GST applied once on the whole set", () => {
   const s = hathphool();
   const r = E.priceSet(s, { v: "gold:22K" });
   assert.equal(r.total, Math.round(r.taxable * 1.03));
+});
+
+test("every line, GST, total, cost and margin add up to the paisa", () => {
+  const X = defaultMaster();
+  X.settings.rounding = "exact"; X.metals[0].rate = 141357; X.rates.premium = 1;
+  const EX = createEngine(X), paise = (v) => Math.round(v * 100);
+  const sum = (L, k) => L.reduce((a, l) => a + paise(l[k] || 0), 0);
+  for (const w of [0.737, 1.283, 3.333, 5.419, 12.071]) for (const pk of ["18K", "14K"]) for (const value of [0, 7.3]) {
+    const r = ring(); r.wt.gold.w = w;
+    const q = EX.priceProduct(r, { v: `gold:${pk}`, sz: "7" }, { discount: { type: "pct", value } });
+    assert.equal(paise(q.lines[0].value), Math.round(paise(q.ratePerGram) * q.weight + 1e-7), "metal = weight × rate as shown");
+    assert.equal(sum(q.lines, "value"), paise(q.pre));
+    assert.equal(paise(q.pre) - paise(q.discount), paise(q.taxable));
+    assert.equal(paise(q.taxable) + paise(q.gst), paise(q.total));
+    assert.equal(q.rounding, 0);
+    assert.equal(sum(q.customer, "value"), paise(q.taxable), "what the customer sees");
+    assert.equal(sum(q.lines, "cost") + sum(q.ownCosts, "cost"), paise(q.cost));
+    assert.equal(paise(q.taxable) - paise(q.cost), paise(q.margin));
+  }
+});
+
+test("customers never receive cost or margin", () => {
+  const out = JSON.stringify(publicQuote(E.priceProduct(ring(), { v: "gold:18K", sz: "6" })));
+  assert.doesNotMatch(out, /cost|margin|floor/i);
 });

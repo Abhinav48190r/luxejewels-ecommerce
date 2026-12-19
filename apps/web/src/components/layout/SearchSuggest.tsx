@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Search, Layers, Tag, ArrowRight, Loader2, History, X } from 'lucide-react';
+import { inr } from '../../utils/format';
 import { productService } from '../../services/productService';
 import { kitService } from '../../services/kitService';
 import { recentSearches, rememberSearch, clearSearches } from '../../lib/storefront';
@@ -10,7 +11,6 @@ import { recentSearches, rememberSearch, clearSearches } from '../../lib/storefr
 const POPULAR = ['Rings', 'Diamond studs', 'Hathphool', 'Gold chain', 'Mangalsutra', 'Bangles'];
 const DEBOUNCE_MS = 200;
 const MIN_CHARS = 2;
-const inr = (v: unknown) => '₹' + Math.round(Number(v) || 0).toLocaleString('en-IN');
 
 interface Image { url?: string }
 interface Category { id: string; name: string; slug: string }

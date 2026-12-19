@@ -47,7 +47,7 @@ export default function RecentlyViewed({ exclude, title = 'Recently viewed', cla
               </div>
               {it.label && <p className="mt-3 text-xs uppercase tracking-[0.08em] text-obsidian-400 truncate">{it.label}</p>}
               <p className="mt-1 text-sm font-medium text-obsidian-50 line-clamp-2 group-hover:text-gold-500 transition-colors">{it.name}</p>
-              {it.price ? <p className="mt-1 text-sm tabular-nums text-obsidian-300">From {inr(Math.round(it.price))}</p> : null}
+              {it.price ? <p className="mt-1 text-sm tabular-nums text-obsidian-300">From {inr(it.price)}</p> : null}
             </Link>
           </li>
         ))}

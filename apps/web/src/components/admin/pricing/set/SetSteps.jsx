@@ -246,10 +246,9 @@ export function SetTry({ M, spec, setSpec, preview, sel, setSel }) {
         <Card title="Price">
           {!p || p.error ? <Note tone="warn">{p?.error || 'Waiting for a complete set…'}</Note> : (
             <>
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                <div className="glass-card p-4"><div className="text-xs text-obsidian-400">Customer pays</div><div className="font-serif text-2xl text-gold-300 tabular-nums">{inr(p.total)}</div></div>
-                <div className="glass-card p-4"><div className="text-xs text-obsidian-400">Margin</div><div className={`font-serif text-2xl tabular-nums ${p.belowFloor ? 'text-ruby-400' : 'text-jade-400'}`}>{p.marginPct}%</div></div>
-                <div className="glass-card p-4"><div className="text-xs text-obsidian-400">Total weight</div><div className="font-serif text-2xl text-obsidian-50 tabular-nums">{p.weight} g</div></div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="glass-card p-4"><div className="text-xs text-obsidian-400">Customer pays</div><div className="font-serif text-2xl text-gold-300 tabular-nums">{inr(p.total)}</div><div className="text-xs text-obsidian-500">Total weight {p.weight} g</div></div>
+                <div className="glass-card p-4"><div className="text-xs text-obsidian-400">Margin</div><div className={`font-serif text-2xl tabular-nums ${p.belowFloor ? 'text-ruby-400' : 'text-jade-400'}`}>{inr(p.margin)}</div><div className="text-xs text-obsidian-500">{p.marginPct}%</div></div>
               </div>
               {(p.warnings || []).map((w) => <Note key={w} tone="warn">{w}</Note>)}
               <Table head={['Component', 'Pieces', { t: 'Weight', r: 1 }, { t: 'Value (before GST)', r: 1 }]}>

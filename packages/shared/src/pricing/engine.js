@@ -18,7 +18,8 @@ export const clone = (o) => JSON.parse(JSON.stringify(o));
 const r2 = (v) => Math.round((Number(v) || 0) * 100) / 100;
 const norm = (s) => String(s || "").trim().toLowerCase();
 const normA = (s) => String(s ?? "").toLowerCase().replace(/[^a-z0-9]/g, "");
-const inr = (v, d = 0) =>
+const paiseOf = (v) => (Math.round((Number(v) || 0) * 100) % 100 ? 2 : 0); // paise only when there are any
+const inr = (v, d = paiseOf(v)) =>
   (v < 0 ? "−" : "") + "₹" + Math.abs(Number(v) || 0).toLocaleString("en-IN", { maximumFractionDigits: d, minimumFractionDigits: d });
 const fx = (v, d = 2) => (Number(v) || 0).toLocaleString("en-IN", { maximumFractionDigits: d, minimumFractionDigits: 0 });
 const todayS = () => new Date().toISOString().slice(0, 10);
@@ -88,8 +89,8 @@ export function createEngine(M) {
     const p = m.purities.find((x) => x.k === k), p0 = m.purities.find((x) => x.k === m.base) || m.purities[0];
     if (!p || !p0 || !num(m.rate)) return null;
     const R = M.rates, raw = (basePerG(m) * num(p.pct)) / (num(p0.pct) || 100);
-    const sell = raw * (1 + num(R.premium) / 100) * (1 + num(p.adj) / 100);
-    return { sell, cost: sell * (1 - num(R.costBelow) / 100), exch: sell * (1 - num(R.exchBelow) / 100), buy: sell * (1 - num(R.buyBelow) / 100), raw, isBase: p.k === m.base };
+    const sell = r2(raw * (1 + num(R.premium) / 100) * (1 + num(p.adj) / 100)); // the rate is fixed to the paisa, so weight × rate can be checked by hand
+    return { sell, cost: r2(sell * (1 - num(R.costBelow) / 100)), exch: sell * (1 - num(R.exchBelow) / 100), buy: sell * (1 - num(R.buyBelow) / 100), raw, isBase: p.k === m.base };
   }
   const rateIsToday = (m) => !!m.updated && String(m.updated).slice(0, 10) === todayS();
   function rateExplain(mid, k) {
@@ -154,6 +155,7 @@ export function createEngine(M) {
   function roundP(v) {
     const r = M.settings.rounding;
     if (r === "99") return Math.ceil((v + 1) / 100) * 100 - 1;
+    if (r === "exact") return r2(v);
     const n = num(r) || 1; return Math.round(v / n) * n;
   }
   const wastageWeb = (c) => (c && c.wastageWeb && c.wastageWeb !== "default" ? c.wastageWeb : M.settings.wastageWeb);
@@ -208,10 +210,10 @@ export function createEngine(M) {
     if (bp && tp && bp !== tp && num(bp.dens)) { w = (w * num(tp.dens)) / num(bp.dens); how += ` × density ${tp.dens}/${bp.dens} for ${k}`; }
     return { w: Math.max(w, 0), how };
   }
+  const rw = (w) => { const f = 10 ** (num(M.settings.weightDp) || 3); return Math.round((Number(w) || 0) * f) / f; };
   function weight(p, mid, k, sz) {
     const ov = (p.overrides || {})[`${mid}:${k}|${sz}`];
-    if (ov !== undefined && ov !== "") return num(ov);
-    return baseW(p, mid, k, sz).w;
+    return rw(ov !== undefined && ov !== "" ? num(ov) : baseW(p, mid, k, sz).w);
   }
   function weightExplain(p, mid, k, sz) {
     const ov = (p.overrides || {})[`${mid}:${k}|${sz}`];
@@ -291,8 +293,8 @@ export function createEngine(M) {
     const chosen = opt.type === "none" ? M.stones.types.find((t) => offerOf(p, t.id).on) || stoneT("lgd") : stoneT(opt.st);
     const choiceGroups = gs.filter((g) => g.price === "choice"), choiceCtT = choiceGroups.reduce((a, g) => a + g.ctT, 0);
     if (opt.type === "cert" && choiceCtT > 0) {
-      const np = natPrice(p, opt.n); out.v += np.v; out.cost += np.c; if (!np.v || np.missing) out.missing = true;
-      out.lines.push({ pos: choiceGroups.map((g) => g.pos).join(" + "), ct: num(opt.n.ct) || choiceCtT, v: np.v, src: `Certified natural ${opt.n.clarity}-${opt.n.colour} · ${np.src}` });
+      const np = natPrice(p, opt.n); np.v = r2(np.v); np.c = r2(np.c); out.v += np.v; out.cost += np.c; if (!np.v || np.missing) out.missing = true;
+      out.lines.push({ pos: choiceGroups.map((g) => g.pos).join(" + "), ct: num(opt.n.ct) || choiceCtT, v: np.v, c: np.c, src: `Certified natural ${opt.n.clarity}-${opt.n.colour} · ${np.src}` });
     }
     for (const g of gs) {
       if (!g.ctT) continue;
@@ -304,16 +306,16 @@ export function createEngine(M) {
         const f = [(t.origins || [])[0], (t.treat || [])[0]].filter(Boolean).reduce((a, x) => (a * num(x.pct)) / 100, 1);
         if (!hit) { out.missing = true; out.lines.push({ pos: g.pos, ct: g.ctT, v: 0, src: `No rate for ${t.name} ${g.shape} ${q} in ${grp ? groupLabel(t.family, grp) : "any size group"}` }); }
         else {
-          const v = t.per === "piece" ? hit.sell * f * g.pcsT : hit.sell * f * g.ctT;
-          const c = t.per === "piece" ? hit.cost * f * g.pcsT : hit.cost * f * g.ctT;
+          const each = r2(hit.sell * f), qty = t.per === "piece" ? g.pcsT : g.ctT;
+          const v = r2(each * qty), c = r2(hit.cost * f * qty);
           out.v += v; out.cost += c;
-          out.lines.push({ pos: g.pos, ct: g.ctT, pcs: g.pcsT, v, stone: t.pub || t.name, q, src: `${t.pub || t.name} ${q} · ${t.per === "piece" ? g.pcsT + " pcs × " + inr(hit.sell * f) : inr(hit.sell * f) + "/ct"} · ${hit.how} · ${groupLabel(t.family, grp)}` });
+          out.lines.push({ pos: g.pos, ct: g.ctT, pcs: g.pcsT, v, c, stone: t.pub || t.name, q, src: `${t.pub || t.name} ${q} · ${t.per === "piece" ? g.pcsT + " pcs × " + inr(each) : inr(each) + "/ct"} · ${hit.how} · ${groupLabel(t.family, grp)}` });
         }
       }
       const set = settingFor(g.setting, g.ctEach);
       if (set) {
         const qn = set.s.per === "ct" ? g.ctT : set.s.per === "piece" ? 1 : g.pcsT;
-        const v = qn * num(set.b.charge), c = qn * num(set.b.cost);
+        const v = r2(qn * num(set.b.charge)), c = r2(qn * num(set.b.cost));
         out.setV += v; out.setC += c; out.setLines.push({ pos: g.pos, v, src: `${g.setting}: ${r2(qn)} × ${inr(set.b.charge)} (${set.range})` });
       }
     }
@@ -346,9 +348,11 @@ export function createEngine(M) {
   function priceParts(p, v, opt, opts = {}) {
     const st0 = M.settings, m = metalById(v.mid), c = catById(p.cat);
     const w = weight(p, v.mid, v.k, v.sz), r = pRate(v.mid, v.k), sell = r ? r.sell : 0, costR = r ? r.cost : 0;
-    const metalBase = w * sell, metalCost = w * costR;
+    const metalBase = r2(w * sell), metalCost = r2(w * costR); // every line is whole paise, so the lines add up exactly
     const mk = makingFor(p, v.mid, v.k, w, metalBase);
-    const wp = wastPct(p, mk.rule), wastV = (metalBase * wp) / 100, wastC = (metalBase * Math.min(wp, num(st0.realLoss))) / 100;
+    mk.v = r2(mk.v);
+    const labourC = r2((mk.v * mk.labour) / 100);
+    const wp = wastPct(p, mk.rule), wastV = r2((metalBase * wp) / 100), wastC = r2((metalBase * Math.min(wp, num(st0.realLoss))) / 100);
     const st = stoneVal(p, opt, v.sz), others = [];
     const pl = m && (m.plating || []).find((x) => x.colour === v.col);
     if (pl) { const pv = pl.method === "flat" ? num(pl.value) : num(pl.value) * w; others.push({ label: `Plating (${pl.colour})`, v: pv, c: pl.method === "flat" ? num(pl.cost) : num(pl.cost) * w, how: pl.method === "flat" ? "flat per piece" : `${fx(w, 3)} g × ${inr(pl.value)}/g`, web: "Making" }); }
@@ -359,9 +363,10 @@ export function createEngine(M) {
     if (!opts.skipLab) { const lab = M.stones.labs.find((x) => x.name === p.lab); if (lab && (p.stones || {}).has) others.push({ label: `Certificate: ${lab.name}`, v: num(lab.charge), c: num(lab.charge), how: "per piece", web: "Other" }); }
     const hm = !opts.skipHallmark && m && m.huid ? num(st0.hallmarkFee) * pairMult(p) : 0;
     if (hm && st0.hallmarkIn === "price") others.push({ label: "Hallmarking (HUID)", v: hm, c: hm, how: `${inr(st0.hallmarkFee)} per piece`, web: "Other" });
+    for (const o of others) { o.v = r2(o.v); o.c = r2(o.c); }
     const othV = others.reduce((a, x) => a + x.v, 0), othC = others.reduce((a, x) => a + x.c, 0) + (hm && st0.hallmarkIn === "cost" ? hm : 0);
-    const pre = metalBase + wastV + mk.v + st.v + st.setV + othV;
-    const cost = metalCost + wastC + (mk.v * mk.labour) / 100 + st.cost + st.setC + othC;
+    const pre = r2(metalBase + wastV + mk.v + st.v + st.setV + othV);
+    const cost = r2(metalCost + wastC + labourC + st.cost + st.setC + othC);
     const warnings = [];
     if (!r) warnings.push(`No rate for ${m ? m.name : v.mid} ${v.k}`);
     if (mk.missing) warnings.push(`No making rule matches ${m ? m.name : v.mid} ${v.k} ${c.name}`);
@@ -371,6 +376,7 @@ export function createEngine(M) {
       w, wHow: weightExplain(p, v.mid, v.k, v.sz), rate: r ? r.sell : 0, rateHow: rateExplain(v.mid, v.k),
       metalBase, wastV, wp, makingV: mk.v, mkDesc: mk.desc, rule: mk.rule ? { id: mk.rule.id, name: mk.rule.name } : null,
       stoneV: st.v, stoneLines: st.lines, setV: st.setV, setLines: st.setLines, others, pre, cost,
+      metalCost, wastC, labourC, setC: st.setC, hallmarkC: hm && st0.hallmarkIn === "cost" ? hm : 0,
       showWastage: wastageWeb(c) === "show", missing: !!(st.missing || !r || mk.missing || !(w > 0)), warnings,
     };
   }
@@ -381,9 +387,10 @@ export function createEngine(M) {
     if (!req) return { disc: 0, trimmed: 0, note: "" };
     const capMk = (making * num(M.settings.discMaxPct)) / 100;
     const capFloor = Math.max(0, pre - cost / (1 - floorPct / 100));
-    const disc = Math.max(0, Math.min(req, capMk, capFloor));
+    const want = Math.max(0, Math.min(req, capMk, capFloor));
+    const disc = Math.floor(want * 100 + 1e-6) / 100; // whole paise, never past a cap
     let note = "";
-    if (req > disc + 0.5) note = disc === capFloor && capFloor < capMk ? `Discount limited to keep the ${fx(floorPct, 0)}% minimum margin` : `Discount limited to ${fx(M.settings.discMaxPct, 0)}% of the making charge`;
+    if (req > disc + 0.5) note = want === capFloor && capFloor < capMk ? `Discount limited to keep the ${fx(floorPct, 0)}% minimum margin` : `Discount limited to ${fx(M.settings.discMaxPct, 0)}% of the making charge`;
     return { disc, trimmed: req - disc, note };
   }
   // request = {type:'pct'|'flat', value, max} → requested ₹ amount on the making base
@@ -397,17 +404,17 @@ export function createEngine(M) {
   function finish(parts, { gstPct, floorPct, discount }) {
     const reqD = requestedDiscount(parts.makingV, discount);
     const d = discountOnMaking(parts.pre, parts.cost, parts.makingV, floorPct, reqD);
-    const taxable = parts.pre - d.disc, gst = (taxable * gstPct) / 100, beforeRound = taxable + gst, total = roundP(beforeRound);
-    const margin = taxable - parts.cost, marginPct = taxable ? (margin / taxable) * 100 : 0;
+    const taxable = r2(parts.pre - d.disc), gst = r2((taxable * gstPct) / 100), beforeRound = r2(taxable + gst), total = roundP(beforeRound);
+    const margin = r2(taxable - parts.cost), marginPct = taxable ? (margin / taxable) * 100 : 0;
     // customer view: metal / wastage / making (incl. setting, plating, extras) / stones / other
     const web = { Metal: parts.metalBase, Wastage: parts.showWastage ? parts.wastV : 0, Making: parts.makingV + parts.setV + (parts.showWastage ? 0 : parts.wastV), Stones: parts.stoneV, Other: 0 };
     for (const o of parts.others) web[o.web || "Other"] = (web[o.web || "Other"] || 0) + o.v;
     if (d.disc) web.Making -= d.disc;
-    const customer = Object.entries(web).filter(([, v]) => Math.abs(v) > 0.5).map(([label, v]) => ({ label, value: r2(v) }));
+    const customer = Object.entries(web).filter(([, v]) => Math.abs(v) > 0.004).map(([label, v]) => ({ label, value: r2(v) }));
     return {
       pre: r2(parts.pre), discount: r2(d.disc), discountNote: d.note, taxable: r2(taxable), gstPct, gst: r2(gst),
       rounding: r2(total - beforeRound), total, cost: r2(parts.cost), margin: r2(margin), marginPct: r2(marginPct), floorPct,
-      belowFloor: marginPct < floorPct, customer,
+      belowFloor: marginPct < floorPct - 1e-9, customer,
     };
   }
 
@@ -437,15 +444,17 @@ export function createEngine(M) {
     return {
       selection: { v: s.v, col: s.col, sz: s.sz, opt: s.opt.key }, variantKey: vkey, offered: !vv.off,
       stock: vv.stock || "mto", inStock: vv.inStock || 0,
-      weight: r2(parts.w), weightHow: parts.wHow, rateHow: parts.rateHow, ratePerGram: r2(parts.rate),
+      weight: rw(parts.w), weightHow: parts.wHow, rateHow: parts.rateHow, ratePerGram: r2(parts.rate),
       lines: [
-        { k: "metal", label: "Metal", value: r2(parts.metalBase), how: parts.rateHow },
-        parts.wastV ? { k: "wastage", label: `Wastage / VA (${fx(parts.wp, 2)}%)`, value: r2(parts.wastV) } : null,
-        { k: "making", label: "Making charges", value: r2(parts.makingV), how: parts.mkDesc },
-        ...parts.stoneLines.map((l) => ({ k: "stone", label: `Stones · ${l.pos}`, value: r2(l.v), how: l.src, ct: r2(l.ct) })),
-        parts.setV ? { k: "setting", label: "Setting charges", value: r2(parts.setV), how: parts.setLines.map((x) => `${x.pos}: ${x.src}`).join("; ") } : null,
-        ...parts.others.map((o) => ({ k: "other", label: o.label, value: r2(o.v), how: o.how })),
+        { k: "metal", label: "Metal", value: r2(parts.metalBase), cost: parts.metalCost, how: `${fx(parts.w, 3)} g × ${inr(parts.rate, 2)}/g · ${parts.rateHow}` },
+        parts.wastV ? { k: "wastage", label: `Wastage / VA (${fx(parts.wp, 2)}%)`, value: r2(parts.wastV), cost: parts.wastC } : null,
+        { k: "making", label: "Making charges", value: r2(parts.makingV), cost: parts.labourC, how: parts.mkDesc },
+        ...parts.stoneLines.map((l) => ({ k: "stone", label: `Stones · ${l.pos}`, value: r2(l.v), cost: r2(l.c), how: l.src, ct: r2(l.ct) })),
+        parts.setV ? { k: "setting", label: "Setting charges", value: r2(parts.setV), cost: r2(parts.setC), how: parts.setLines.map((x) => `${x.pos}: ${x.src}`).join("; ") } : null,
+        ...parts.others.map((o) => ({ k: "other", label: o.label, value: r2(o.v), cost: r2(o.c), how: o.how })),
       ].filter(Boolean),
+      // paid by the store but not shown as a price line (admin only; publicQuote drops it)
+      ownCosts: parts.hallmarkC ? [{ label: "Hallmarking (HUID), paid by you", cost: parts.hallmarkC }] : [],
       makingV: r2(parts.makingV), stoneV: r2(parts.stoneV + parts.setV), metalV: r2(parts.metalBase + parts.wastV),
       ...fin, warnings: parts.warnings, missing: parts.missing,
     };
@@ -569,14 +578,14 @@ export function createEngine(M) {
       const spec = componentSpec(set, c), units = [];
       for (const sz of cs.sizes) {
         const parts = priceParts(spec, { mid: s.mid, k: s.k, col: s.col, sz }, s.opt, { skipLab: true });
-        units.push({ size: sz === "—" ? "" : sz, weight: r2(parts.w), value: r2(parts.pre) });
+        units.push({ size: sz === "—" ? "" : sz, weight: rw(parts.w), value: r2(parts.pre) });
         tot.metalBase += parts.metalBase; tot.wastV += parts.wastV; tot.makingV += parts.makingV; tot.stoneV += parts.stoneV;
         tot.setV += parts.setV; tot.pre += parts.pre; tot.cost += parts.cost; tot.w += parts.w;
         tot.showWastage = tot.showWastage || parts.showWastage;
         for (const o of parts.others) tot.others.push(o);
         if (parts.missing) { missing = true; for (const wn of parts.warnings) warnings.push(`${c.name}: ${wn}`); }
       }
-      components.push({ id: c.id, name: c.name, cat: c.cat, included: true, count: cs.count, units, value: r2(units.reduce((a, u) => a + u.value, 0)), weight: r2(units.reduce((a, u) => a + u.weight, 0)) });
+      components.push({ id: c.id, name: c.name, cat: c.cat, included: true, count: cs.count, units, value: r2(units.reduce((a, u) => a + u.value, 0)), weight: rw(units.reduce((a, u) => a + u.weight, 0)) });
     }
     // certificate charged once per set
     const lab = M.stones.labs.find((x) => x.name === set.lab);
@@ -590,7 +599,7 @@ export function createEngine(M) {
     if (!components.some((c) => c.included)) warnings.push("Nothing selected");
     return {
       selection: { v: s.v, col: s.col, opt: s.opt.key, comps: Object.fromEntries(Object.entries(s.comps).map(([id, x]) => [id, { on: x.on, count: x.count, sizes: x.sizes }])) },
-      components, weight: r2(tot.w),
+      components, weight: rw(tot.w),
       lines: [
         { k: "metal", label: "Metal", value: r2(tot.metalBase), how: rateExplain(s.mid, s.k) },
         tot.wastV ? { k: "wastage", label: "Wastage / VA", value: r2(tot.wastV) } : null,

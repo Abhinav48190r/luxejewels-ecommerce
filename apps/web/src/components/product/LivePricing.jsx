@@ -3,8 +3,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { Sparkles } from 'lucide-react';
 import pricingEngineService from '../../services/pricingEngineService';
+import { inr } from '../../utils/format';
 
-const inr = (v) => '₹' + Math.round(Number(v) || 0).toLocaleString('en-IN');
 
 export function useLiveQuote({ productId, kitId, initialQuote }) {
   // `seeded` is the selection that came with the page quote; while it is still the
@@ -118,6 +118,7 @@ export function LivePriceCard({ quote, loading, error, quantity = 1, from, note 
               <div key={l.label} className="flex justify-between"><span>{l.label === 'Other' ? 'Hallmarking & certificate' : l.label === 'Metal' ? `Metal${quote.weight ? ` (${quote.weight} g)` : ''}` : l.label}</span><span className="text-obsidian-100 tabular-nums">{inr(l.value)}</span></div>
             ))}
             <div className="flex justify-between"><span>GST ({quote.gstPct}%)</span><span className="text-obsidian-100 tabular-nums">{inr(quote.gst)}</span></div>
+            {!!quote.rounding && <div className="flex justify-between"><span>Rounding</span><span className="text-obsidian-100 tabular-nums">{quote.rounding < 0 ? '− ' : ''}{inr(Math.abs(quote.rounding))}</span></div>}
             {quantity > 1 && (
               <div className="flex justify-between pt-3 mt-3 border-t border-obsidian-700/30 font-serif text-base font-semibold">
                 <span className="text-obsidian-50">Total ({quantity} pieces)</span><span className="text-gradient-gold tabular-nums">{inr(quote.total * quantity)}</span>
@@ -126,7 +127,7 @@ export function LivePriceCard({ quote, loading, error, quantity = 1, from, note 
           </div>
           <div className="mt-4 pt-4 border-t border-obsidian-700/30 text-xs text-obsidian-500 flex items-center gap-2">
             <Sparkles size={10} className="text-gold-500" />
-            Price follows today's {quote.ratePerGram ? `rate (₹${Math.round(quote.ratePerGram).toLocaleString('en-IN')}/g for this purity)` : 'metal rate'}
+            Price follows today's {quote.ratePerGram ? `rate (${inr(quote.ratePerGram)}/g for this purity)` : 'metal rate'}
           </div>
         </>
       )}

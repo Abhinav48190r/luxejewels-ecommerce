@@ -54,7 +54,7 @@ const ProductDetailPage = () => {
   const availability = product?.isActive === false ? 'Discontinued'
     : stockLevels.some((n) => n > 0 && n < MADE_TO_ORDER_STOCK) ? 'InStock'
       : stockLevels.some((n) => n >= MADE_TO_ORDER_STOCK) ? 'MadeToOrder' : 'OutOfStock';
-  const seoPrice = product ? Math.round(Number(product.pricing?.quote?.total || product.pricing?.from || product.displayPrice || product.basePrice) || 0) : 0;
+  const seoPrice = product ? Number(product.pricing?.quote?.total || product.pricing?.from || product.displayPrice || product.basePrice) || 0 : 0;
   useSeo(product ? {
     title: product.name,
     description: product.shortDescription || product.description,
@@ -965,7 +965,7 @@ const ProductDetailPage = () => {
                   <div className="min-w-0">
                     <p className="text-xs uppercase tracking-[0.08em] text-obsidian-400">Set</p>
                     <p className="font-medium text-obsidian-50 group-hover:text-gold-500 transition-colors line-clamp-2">{k.name}</p>
-                    {k.fromPrice > 0 && <p className="text-sm tabular-nums text-obsidian-300 mt-0.5">From {inr(Math.round(k.fromPrice))}</p>}
+                    {k.fromPrice > 0 && <p className="text-sm tabular-nums text-obsidian-300 mt-0.5">From {inr(k.fromPrice)}</p>}
                   </div>
                 </Link>
               ))}
@@ -1040,7 +1040,7 @@ const ProductDetailPage = () => {
         <div className="min-w-0 flex-1">
           <p className="text-xs uppercase tracking-[0.2em] text-obsidian-400 truncate">{product.name}</p>
           <p className="font-serif text-xl text-gold-400 tabular-nums">
-            ₹{Math.round(product.pricing ? (live.quote?.total || 0) * quantity : activeBreakdown?.lineTotal || 0).toLocaleString('en-IN')}
+            {inr(product.pricing ? (live.quote?.total || 0) * quantity : activeBreakdown?.lineTotal || 0)}
           </p>
         </div>
         <button

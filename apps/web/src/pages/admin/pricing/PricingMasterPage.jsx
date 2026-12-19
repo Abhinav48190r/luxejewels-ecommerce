@@ -13,7 +13,9 @@ import { MetalsSection, SizesSection, TypesSection, ListsSection, TaxSection } f
 import { StonesSection, StonePricesSection, MakingSection } from '../../../components/admin/pricing/StoneMakingSections';
 
 // ------------------------------------------------------------ price check
-function PriceCheck({ M }) {
+const ROUND_L = { 1: 'to ₹1', 10: 'to ₹10', 100: 'to ₹100', 99: 'ends in 99' };
+const Money = ({ v, className = '' }) => <td className={`text-right tabular-nums whitespace-nowrap ${className}`}>{inr(v, 2)}</td>;
+function PriceCheck({ M, setMaster }) {
   const firstCat = M.cats[0];
   const [pc, setPc] = useState({ cat: 'ring', metal: 'gold', pur: '18K', col: '', size: '', w: 3, wPur: '18K', complexity: 'Standard', stone: '', q: '', mm: 5.2, pcs: 1, disc: 0 });
   const [res, setRes] = useState(null);
@@ -64,25 +66,26 @@ function PriceCheck({ M }) {
       <Card title="Result">
         {!p ? <Loader /> : p.error ? <Note tone="bad">{p.error}</Note> : (
           <>
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-              <div className="glass-card p-4"><div className="text-xs text-obsidian-400">Customer pays</div><div className="font-serif text-2xl text-gold-300 tabular-nums">{inr(p.total)}</div></div>
-              <div className="glass-card p-4"><div className="text-xs text-obsidian-400">Margin before GST</div><div className={`font-serif text-2xl tabular-nums ${p.belowFloor ? 'text-ruby-400' : 'text-jade-400'}`}>{p.marginPct}%</div><div className="text-xs text-obsidian-500">floor {p.floorPct}%</div></div>
-              <div className="glass-card p-4"><div className="text-xs text-obsidian-400">Net weight</div><div className="font-serif text-2xl tabular-nums text-obsidian-50">{p.weight} g</div></div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="glass-card p-4"><div className="text-xs text-obsidian-400">Customer pays</div><div className="font-serif text-2xl text-gold-300 tabular-nums">{inr(p.total, 2)}</div><div className="text-xs text-obsidian-500">Net weight {p.weight} g</div></div>
+              <div className="glass-card p-4"><div className="text-xs text-obsidian-400">Margin before GST</div><div className={`font-serif text-2xl tabular-nums ${p.belowFloor ? 'text-ruby-400' : 'text-jade-400'}`}>{inr(p.margin, 2)}</div><div className="text-xs text-obsidian-500">{p.marginPct}% of price before GST · lowest allowed {p.floorPct}%</div></div>
             </div>
             {(res.errors || []).concat(p.warnings || []).map((w, i) => <Note key={i} tone="warn">{w}</Note>)}
-            <Table head={['Line (admin view)', { t: 'Price', r: 1 }]}>
-              {p.lines.map((l, i) => (<tr key={i}><td className="whitespace-normal"><b className="text-obsidian-100">{l.label}</b>{l.how && <div className="text-xs text-obsidian-500">{l.how}</div>}</td><td className="text-right tabular-nums">{inr(l.value)}</td></tr>))}
-              <tr><td className="font-semibold">Price before discount</td><td className="text-right font-semibold tabular-nums">{inr(p.pre)}</td></tr>
-              {p.discount > 0 && <tr><td>Discount on making{p.discountNote && <div className="text-xs text-amber-400">{p.discountNote}</div>}</td><td className="text-right tabular-nums">− {inr(p.discount)}</td></tr>}
-              <tr><td>GST {p.gstPct}% on {inr(p.taxable)}</td><td className="text-right tabular-nums">{inr(p.gst)}</td></tr>
-              <tr><td>Rounding</td><td className="text-right tabular-nums">{p.rounding >= 0 ? '+' : ''}{inr(p.rounding, 2)}</td></tr>
-              <tr><td className="font-semibold">Customer pays</td><td className="text-right font-semibold text-gold-300 tabular-nums">{inr(p.total)}</td></tr>
+            <Table head={['Line (admin view)', { t: 'Price', r: 1 }, { t: 'Your cost', r: 1 }, { t: 'Margin', r: 1 }]}>
+              {p.lines.map((l, i) => (<tr key={i}><td className="whitespace-normal"><b className="text-obsidian-100">{l.label}</b>{l.how && <div className="text-xs text-obsidian-500">{l.how}</div>}</td><Money v={l.value} /><Money v={l.cost} /><Money v={l.value - l.cost} /></tr>))}
+              {p.ownCosts.map((l) => (<tr key={l.label}><td className="whitespace-normal"><b className="text-obsidian-100">{l.label}</b></td><Money v={0} /><Money v={l.cost} /><Money v={-l.cost} /></tr>))}
+              {p.discount > 0 && <tr><td className="whitespace-normal">Discount on making{p.discountNote && <div className="text-xs text-amber-400">{p.discountNote}</div>}</td><Money v={-p.discount} /><td /><Money v={-p.discount} /></tr>}
+              <tr className="font-semibold"><td>Before GST</td><Money v={p.taxable} /><Money v={p.cost} /><Money v={p.margin} className={p.belowFloor ? 'text-ruby-400' : 'text-jade-400'} /></tr>
+              <tr><td>GST {p.gstPct}%</td><Money v={p.gst} /><td colSpan={2} /></tr>
+              {p.rounding !== 0 && <tr><td className="whitespace-normal">Rounding ({ROUND_L[M.settings.rounding] || 'on'})<button type="button" className="block text-xs text-gold-400 underline underline-offset-4" onClick={() => setMaster(['settings', 'rounding'], 'exact')}>Charge the exact price instead</button></td><Money v={p.rounding} /><td colSpan={2} /></tr>}
+              <tr className="font-semibold"><td>Customer pays</td><Money v={p.total} className="text-gold-300" /><td colSpan={2} /></tr>
             </Table>
             <h3 className="text-sm text-obsidian-200 mt-5">What the customer sees</h3>
             <Table head={['', { t: '', r: 1 }]}>
-              {p.customer.map((l) => (<tr key={l.label}><td>{l.label}</td><td className="text-right tabular-nums">{inr(l.value)}</td></tr>))}
-              <tr><td>GST</td><td className="text-right tabular-nums">{inr(p.gst)}</td></tr>
-              <tr><td className="font-semibold">Total</td><td className="text-right font-semibold tabular-nums">{inr(p.total)}</td></tr>
+              {p.customer.map((l) => (<tr key={l.label}><td>{l.label}</td><td className="text-right tabular-nums">{inr(l.value, 2)}</td></tr>))}
+              <tr><td>GST</td><td className="text-right tabular-nums">{inr(p.gst, 2)}</td></tr>
+              {p.rounding !== 0 && <tr><td>Rounding</td><td className="text-right tabular-nums">{inr(p.rounding, 2)}</td></tr>}
+              <tr><td className="font-semibold">Total</td><td className="text-right font-semibold tabular-nums">{inr(p.total, 2)}</td></tr>
             </Table>
           </>
         )}
@@ -161,7 +164,7 @@ export default function PricingMasterPage() {
     rates: <RatesSection M={M} set={set} reload={() => load(true)} />, metals: <MetalsSection M={M} set={set} />, stones: <StonesSection M={M} set={set} part={part?.key} />,
     prices: <StonePricesSection M={M} set={set} />, making: <MakingSection M={M} set={set} part={part?.key} />, sizes: <SizesSection M={M} set={set} />,
     types: <TypesSection M={M} set={set} />, lists: <ListsSection M={M} set={set} />, tax: <TaxSection M={M} set={set} />,
-    check: <PriceCheck M={M} />, history: <RateHistory />,
+    check: <PriceCheck M={M} setMaster={set} />, history: <RateHistory />,
   }[tab];
 
   return (

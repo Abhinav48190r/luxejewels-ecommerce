@@ -227,7 +227,7 @@ export function TaxSection({ M, set }) {
       </Card>
       <Card title="Prices">
         <Grid cols="md:grid-cols-4">
-          <Field label="Round final prices to"><Sel value={st.rounding} onChange={(v) => set(['settings', 'rounding'], v)} options={[['1', 'Nearest ₹1'], ['10', 'Nearest ₹10'], ['100', 'Nearest ₹100'], ['99', 'End in 99']]} /></Field>
+          <Field label="Round final prices to"><Sel value={st.rounding} onChange={(v) => set(['settings', 'rounding'], v)} options={[['exact', 'Exact, to the paisa'], ['1', 'Nearest ₹1'], ['10', 'Nearest ₹10'], ['100', 'Nearest ₹100'], ['99', 'End in 99']]} /></Field>
           <Field label="Hold price at checkout (minutes)"><NumIn value={st.priceLock} onChange={(v) => set(['settings', 'priceLock'], v)} /></Field>
           <Field label="Weight decimals"><Sel value={String(st.weightDp)} onChange={(v) => set(['settings', 'weightDp'], Number(v))} options={['2', '3']} /></Field>
           <Field label="1 ratti = carats"><NumIn value={st.ratti} onChange={(v) => set(['settings', 'ratti'], v)} /></Field>

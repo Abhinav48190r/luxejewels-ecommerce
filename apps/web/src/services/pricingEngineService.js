@@ -17,7 +17,8 @@ export const pricingEngineService = {
   preview: async (body) => (await api.post("/pricing/admin/preview", body)).data,
 };
 
-export const inr = (v, d = 0) =>
+// paise are shown only when there are any, unless a fixed number of decimals is asked for
+export const inr = (v, d = Math.round((Number(v) || 0) * 100) % 100 ? 2 : 0) =>
   (v < 0 ? "−" : "") + "₹" + Math.abs(Number(v) || 0).toLocaleString("en-IN", { maximumFractionDigits: d, minimumFractionDigits: d });
 
 export default pricingEngineService;

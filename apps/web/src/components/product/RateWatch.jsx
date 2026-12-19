@@ -44,7 +44,7 @@ export default function RateWatch({ product, quote, metalId = 'gold' }) {
     return () => { alive = false; };
   }, [metalId]);
 
-  const price = Math.round(Number(quote?.total) || 0);
+  const price = Number(quote?.total) || 0;
   useEffect(() => { if (price) setTarget(String(Math.floor((price * 0.95) / 100) * 100)); }, [price]);
 
   const submit = async (e) => {
