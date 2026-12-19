@@ -110,10 +110,11 @@ function RateHistory() {
 
 // ------------------------------------------------------------ page
 export default function PricingMasterPage() {
-  // the section is picked in the sidebar (/admin/pricing?tab=…); all sections edit one draft
+  // the section is picked in the sidebar (/admin/pricing?tab=…&part=…); all sections edit one draft
   const { search } = useLocation();
-  const { key: tab, label } = masterPanelSection(search);
-  useEffect(() => { window.scrollTo({ top: 0, behavior: 'instant' }); }, [tab]);
+  const { section, part } = masterPanelSection(search);
+  const tab = section.key;
+  useEffect(() => { window.scrollTo({ top: 0, behavior: 'instant' }); }, [tab, part?.key]);
   const [state, setState] = useState(null); // { version, data, updatedAt }
   const [draft, setDraft] = useState(null);
   const [saving, setSaving] = useState(false);
@@ -157,7 +158,7 @@ export default function PricingMasterPage() {
   const gold = M.metals.find((m) => m.id === 'gold') || M.metals[0];
   const stale = M.metals.filter((m) => !(m.updated && String(m.updated).slice(0, 10) === new Date().toISOString().slice(0, 10)));
   const body = {
-    rates: <RatesSection M={M} set={set} reload={() => load(true)} />, metals: <MetalsSection M={M} set={set} />, stones: <StonesSection M={M} set={set} />,
+    rates: <RatesSection M={M} set={set} reload={() => load(true)} />, metals: <MetalsSection M={M} set={set} />, stones: <StonesSection M={M} set={set} part={part?.key} />,
     prices: <StonePricesSection M={M} set={set} />, making: <MakingSection M={M} set={set} />, sizes: <SizesSection M={M} set={set} />,
     types: <TypesSection M={M} set={set} />, lists: <ListsSection M={M} set={set} />, tax: <TaxSection M={M} set={set} />,
     check: <PriceCheck M={M} />, history: <RateHistory />,
@@ -167,8 +168,8 @@ export default function PricingMasterPage() {
     <div className="p-6 lg:p-10 max-w-[1400px] mx-auto">
       <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-5 mb-6">
         <div>
-          <p className="eyebrow mb-3">Master Panel</p>
-          <h1 className="font-serif text-4xl lg:text-5xl font-bold text-obsidian-50">{label}</h1>
+          <p className="eyebrow mb-3">Master Panel{part && ` · ${section.label}`}</p>
+          <h1 className="font-serif text-4xl lg:text-5xl font-bold text-obsidian-50">{(part || section).label}</h1>
           <p className="text-obsidian-400 mt-2 max-w-2xl">Every number a price depends on. The product form, set form, storefront, cart and orders all read from here.</p>
         </div>
         <div className="flex gap-3 flex-wrap items-center">

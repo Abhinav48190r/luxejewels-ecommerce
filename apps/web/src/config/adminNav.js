@@ -3,7 +3,7 @@
 // The Configuration section also shows the Master Panel and store lists to pricing staff.
 import {
   LayoutDashboard, BarChart3, Package, Layers, Boxes, Tag, FolderOpen, Image as ImageIcon, ShoppingCart, Truck, Ticket, Users, ShoppingBag, Star, MessageSquare, Shield, KeyRound, Activity, Mail, Settings, Newspaper, FileText, Inbox,
-  IndianRupee, Coins, Gem, Diamond, Hammer, Ruler, Shapes, ListTree, Percent, Calculator, History,
+  IndianRupee, Coins, Gem, Diamond, Hammer, Ruler, Shapes, ListTree, Percent, Calculator, History, Sparkles, Pentagon, Award, Scaling, Wrench, BadgeCheck, SpellCheck,
 } from 'lucide-react';
 
 export const NAV_SECTIONS = [
@@ -43,11 +43,23 @@ export const NAV_SECTIONS = [
   ] },
 ];
 
-/** The Master Panel's sections: sidebar sub-items, each opening /admin/pricing?tab=<key>. The first is the default. */
+/**
+ * The Master Panel's sections: sidebar sub-items, each opening /admin/pricing?tab=<key>. A section with
+ * `parts` opens a second list instead, each opening ?tab=<key>&part=<part>. The first is always the default.
+ */
 export const MASTER_PANEL_SECTIONS = [
   { key: 'rates', label: "Today's rates", icon: IndianRupee },
   { key: 'metals', label: 'Metals & purities', icon: Coins },
-  { key: 'stones', label: 'Stones', icon: Gem },
+  { key: 'stones', label: 'Gemstone Master', icon: Gem, parts: [
+    { key: 'types', icon: Sparkles, label: 'Stone types' },
+    { key: 'shapes', icon: Pentagon, label: 'Shapes' },
+    { key: 'grades', icon: Award, label: 'Quality grades' },
+    { key: 'groups', icon: Layers, label: 'Size groups' },
+    { key: 'mm', icon: Scaling, label: 'mm to carat' },
+    { key: 'settings', icon: Wrench, label: 'Setting styles and charges', short: 'Setting styles' },
+    { key: 'labs', icon: BadgeCheck, label: 'Certificate labs' },
+    { key: 'naming', icon: SpellCheck, label: 'Naming rules' },
+  ] },
   { key: 'prices', label: 'Stone prices', icon: Diamond },
   { key: 'making', label: 'Making & charges', icon: Hammer },
   { key: 'sizes', label: 'Sizes', icon: Ruler },
@@ -58,8 +70,10 @@ export const MASTER_PANEL_SECTIONS = [
   { key: 'history', label: 'Rate history', icon: History },
 ];
 export const masterPanelSection = (search) => {
-  const tab = new URLSearchParams(search).get('tab');
-  return MASTER_PANEL_SECTIONS.find((s) => s.key === tab) || MASTER_PANEL_SECTIONS[0];
+  const q = new URLSearchParams(search);
+  const section = MASTER_PANEL_SECTIONS.find((s) => s.key === q.get('tab')) || MASTER_PANEL_SECTIONS[0];
+  const part = section.parts ? section.parts.find((x) => x.key === q.get('part')) || section.parts[0] : null;
+  return { section, part };
 };
 
 /** First page the staff member may open, for when the dashboard is not part of their role. */

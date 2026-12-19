@@ -19,8 +19,9 @@ const MASTER_ICONS = {
   Ruler, Scale, Gift, RotateCcw, Users, LayoutGrid,
 };
 
-// A sidebar heading that opens and closes its own list of links. It opens by itself while one of its pages is open.
-const NavGroup = ({ icon: Icon, label, items, current, onNavigate }) => {
+// A sidebar heading that opens and closes its own list of links; an item with its own `items` is a nested
+// heading. It opens by itself while one of its pages is open.
+const NavGroup = ({ icon: Icon, label, items, current, onNavigate, nested = false }) => {
   const [open, setOpen] = useState(current);
   const listId = useId();
   useEffect(() => { if (current) setOpen(true); }, [current]);
@@ -31,32 +32,36 @@ const NavGroup = ({ icon: Icon, label, items, current, onNavigate }) => {
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}
         aria-controls={listId}
-        className={`relative w-full mt-1 flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all duration-300 ${
+        className={nested ? `relative w-full flex items-center gap-3 pl-9 pr-3 py-2 rounded-lg text-[13px] font-medium transition-all duration-200 ${
+          current ? 'text-gold-600' : 'text-obsidian-400 hover:bg-obsidian-700/40 hover:text-obsidian-100'
+        }` : `relative w-full mt-1 flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all duration-300 ${
           current
             ? 'bg-gold-500/10 text-gold-600 border border-gold-400/40'
             : 'text-obsidian-300 hover:bg-obsidian-700/40 hover:text-obsidian-100 border border-transparent'
         }`}
       >
-        {current && <span className="absolute left-0 top-1/2 -translate-y-1/2 w-1 h-6 bg-gold-500 rounded-r-full shadow-gold-glow" />}
-        <Icon size={17} strokeWidth={current ? 2 : 1.75} className={current ? 'text-gold-500' : 'text-obsidian-400'} />
+        {current && !nested && <span className="absolute left-0 top-1/2 -translate-y-1/2 w-1 h-6 bg-gold-500 rounded-r-full shadow-gold-glow" />}
+        <Icon size={nested ? 14 : 17} strokeWidth={current ? 2 : 1.75} className={current ? 'text-gold-500' : nested ? 'text-obsidian-500' : 'text-obsidian-400'} />
         <span className="flex-1 text-left">{label}</span>
         <ChevronDown size={14} className={`text-obsidian-400 transition-transform duration-300 ${open ? 'rotate-180' : ''}`} />
       </button>
-      <div id={listId} hidden={!open} className="mt-1 space-y-0.5">
-        {items.map(({ key, to, label: text, icon: ItemIcon, active }) => (
+      <div id={listId} hidden={!open} className={nested ? 'ml-[43px] my-1 border-l border-obsidian-700/60 space-y-0.5' : 'mt-1 space-y-0.5'}>
+        {items.map(({ key, to, label: text, icon: ItemIcon, active, items: inner }) => (inner ? (
+          <NavGroup key={key} nested icon={ItemIcon} label={text} items={inner} current={active} onNavigate={onNavigate} />
+        ) : (
           <Link
             key={key}
             to={to}
             onClick={onNavigate}
             aria-current={active ? 'page' : undefined}
-            className={`relative flex items-center gap-3 pl-9 pr-3 py-2 rounded-lg text-[13px] font-medium transition-all duration-200 ${
+            className={`relative flex items-center gap-3 ${nested ? 'ml-1.5 pl-2.5 !gap-2.5' : 'pl-9'} pr-3 py-2 rounded-lg text-[13px] font-medium transition-all duration-200 ${
               active ? 'bg-gold-400/10 text-gold-500' : 'text-obsidian-400 hover:bg-obsidian-700/40 hover:text-obsidian-100'
             }`}
           >
-            <ItemIcon size={14} strokeWidth={active ? 2 : 1.75} className={active ? 'text-gold-500' : 'text-obsidian-500'} />
+            <ItemIcon size={14} strokeWidth={active ? 2 : 1.75} className={`shrink-0 ${active ? 'text-gold-500' : 'text-obsidian-500'}`} />
             <span className="truncate">{text}</span>
           </Link>
-        ))}
+        )))}
       </div>
     </>
   );
@@ -74,7 +79,12 @@ const AdminLayout = () => {
 
   const isMasterRoute = location.pathname.startsWith('/admin/master');
   const isPricingRoute = location.pathname.startsWith('/admin/pricing');
-  const openSection = masterPanelSection(location.search).key;
+  const opened = masterPanelSection(location.search);
+  const pricingItems = MASTER_PANEL_SECTIONS.map((x) => {
+    const to = `/admin/pricing?tab=${x.key}`;
+    const active = isPricingRoute && x.key === opened.section.key;
+    return { ...x, to, active, items: x.parts?.map((y) => ({ ...y, label: y.short || y.label, to: `${to}&part=${y.key}`, active: active && y.key === opened.part?.key })) };
+  });
 
   // desktop shows the sidebar always; on phones it's a drawer
   const [isDesktop, setIsDesktop] = useState(() => typeof window !== 'undefined' && window.matchMedia('(min-width: 1024px)').matches);
@@ -180,7 +190,7 @@ const AdminLayout = () => {
                   <>
                     {/* single source of every price; each section is its own link */}
                     <NavGroup icon={IndianRupee} label="Master Panel" current={isPricingRoute}
-                      items={MASTER_PANEL_SECTIONS.map((x) => ({ ...x, to: `/admin/pricing?tab=${x.key}`, active: isPricingRoute && x.key === openSection }))}
+                      items={pricingItems}
                       onNavigate={() => setSidebarOpen(false)} />
                     {/* the lists that are not part of pricing */}
                     <NavGroup icon={LayoutGrid} label="Store lists" current={isMasterRoute}

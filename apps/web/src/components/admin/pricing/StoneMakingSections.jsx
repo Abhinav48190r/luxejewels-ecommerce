@@ -28,8 +28,13 @@ function nameIssues(M, t) {
   return out;
 }
 
-// ============================================================ Stones setup
-export function StonesSection({ M, set }) {
+// ============================================================ Gemstone Master
+// One section of the Gemstone Master; the sidebar picks which one is open (?part=…).
+function Part({ id, open, hint, children }) {
+  if (id !== open) return null;
+  return <section className="glass-panel mt-4 p-5 lg:p-6">{hint && <p className="text-sm text-obsidian-400 mb-3">{hint}</p>}{children}</section>;
+}
+export function StonesSection({ M, set, part }) {
   const G = M.stones;
   const [mmShape, setMmShape] = useState('Round');
   const mms = G.mm.map((r, i) => ({ r, i })).filter((x) => x.r.shape === mmShape).sort((a, b) => num(a.r.mm) - num(b.r.mm));
@@ -53,7 +58,7 @@ export function StonesSection({ M, set }) {
   return (
     <>
       <Note>Stones are sold only set in jewellery. Certified stones are attached to a product with a fixed or rate-list price.</Note>
-      <Acc title="Stone types" hint="Diamonds, simulants and gemstones you set in jewellery" badge={<Tag>{G.types.length}</Tag>} defaultOpen>
+      <Part id="types" open={part} hint="Diamonds, simulants and gemstones you set in jewellery">
         {G.types.map((t, i) => {
           const b = ['stones', 'types', i], iss = nameIssues(M, t), isGem = t.family === 'gemstone';
           const orig = (k) => (
@@ -97,35 +102,35 @@ export function StonesSection({ M, set }) {
           );
         })}
         <AddBtn onClick={() => set(['stones', 'types'], [...G.types, { id: uid('st'), name: 'New stone', pub: '', family: 'gemstone', nature: 'natural', per: 'ct', markup: 40, certFrom: '', clarity: [], colour: [], parcel: [], grades: ['AAA', 'AA', 'A'], origins: [], treat: [], steps: { cl: {}, co: {} }, on: true }])}>Add stone type</AddBtn>
-      </Acc>
+      </Part>
 
-      <Acc title="Shapes" hint="Price % is used when a shape has no own rate (Round = 100%)">
+      <Part id="shapes" open={part} hint="Price % is used when a shape has no own rate (Round = 100%)">
         <Table head={['Shape', 'Code', 'Price % of Round', '']}>
           {G.shapes.map((s, i) => (
             <tr key={i}><td><TextIn value={s.name} onChange={(v) => set(['stones', 'shapes', i, 'name'], v)} /></td><td><TextIn className="!w-20" value={s.code} onChange={(v) => set(['stones', 'shapes', i, 'code'], v)} /></td><td><NumIn className="!w-24" value={s.pct} onChange={(v) => set(['stones', 'shapes', i, 'pct'], v)} /></td><td>{i ? <DelBtn onClick={() => set(['stones', 'shapes'], G.shapes.filter((_, x) => x !== i))} /> : <Tag tone="gold">Base</Tag>}</td></tr>
           ))}
         </Table>
         <AddBtn onClick={() => set(['stones', 'shapes'], [...G.shapes, { name: 'New shape', code: '', pct: 100 }])}>Add shape</AddBtn>
-      </Acc>
+      </Part>
 
-      <Acc title="Quality grades" hint="Clarity and colour are fixed scales; parcel and gemstone grades are yours">
+      <Part id="grades" open={part} hint="Clarity and colour are fixed scales; parcel and gemstone grades are yours">
         <h3 className="text-sm text-obsidian-200 mt-2">Parcel grades for small diamonds</h3><ListEditor items={G.parcel} onChange={(v) => set(['stones', 'parcel'], v)} placeholder="e.g. VVS-FG" />
         <h3 className="text-sm text-obsidian-200 mt-4">Gemstone grades</h3><ListEditor items={G.grades} onChange={(v) => set(['stones', 'grades'], v)} placeholder="e.g. Commercial" />
-      </Acc>
+      </Part>
 
-      <Acc title="Size groups" hint="Stone prices jump between these carat bands; match them to your supplier list">
+      <Part id="groups" open={part} hint="Stone prices jump between these carat bands; match them to your supplier list">
         <div className="grid lg:grid-cols-2 gap-6"><div><h3 className="text-sm text-obsidian-200">Diamonds and simulants</h3>{grp('diamond')}</div><div><h3 className="text-sm text-obsidian-200">Gemstones</h3>{grp('gemstone')}</div></div>
-      </Acc>
+      </Part>
 
-      <Acc title="mm to carat" hint="Pick a stone size in mm on a product and the carat fills itself">
+      <Part id="mm" open={part} hint="Pick a stone size in mm on a product and the carat fills itself">
         <div className="max-w-xs"><Field label="Shape"><Sel value={mmShape} onChange={setMmShape} options={G.shapes.map((s) => s.name)} /></Field></div>
         <Table head={['Size (mm)', 'Carat per stone', '']}>
           {mms.map((x) => (<tr key={x.i}><td><NumIn className="!w-24" value={x.r.mm} onChange={(v) => set(['stones', 'mm', x.i, 'mm'], v)} /></td><td><NumIn className="!w-24" value={x.r.ct} onChange={(v) => set(['stones', 'mm', x.i, 'ct'], v)} /></td><td><DelBtn onClick={() => set(['stones', 'mm'], G.mm.filter((_, j) => j !== x.i))} /></td></tr>))}
         </Table>
         <AddBtn onClick={() => set(['stones', 'mm'], [...G.mm, { shape: mmShape, mm: 0, ct: 0 }])}>Add size for {mmShape}</AddBtn>
-      </Acc>
+      </Part>
 
-      <Acc title="Setting styles and charges" hint="Charge and your cost, by stone size">
+      <Part id="settings" open={part} hint="Charge and your cost, by stone size">
         {G.settings.map((s, i) => { const b = ['stones', 'settings', i]; return (
           <div key={i} className="mt-3 p-4 rounded-xl border border-white/10">
             <div className="flex justify-between"><b className="text-obsidian-100">{s.name}</b><DelBtn onClick={() => set(['stones', 'settings'], G.settings.filter((_, x) => x !== i))} /></div>
@@ -136,20 +141,20 @@ export function StonesSection({ M, set }) {
             <AddBtn onClick={() => set([...b, 'bands'], [...s.bands, { to: 99, charge: 0, cost: 0 }])}>Add size band</AddBtn>
           </div>); })}
         <AddBtn onClick={() => set(['stones', 'settings'], [...G.settings, { name: 'New setting', per: 'stone', desc: '', bands: [{ to: 99, charge: 0, cost: 0 }] }])}>Add setting style</AddBtn>
-      </Acc>
+      </Part>
 
-      <Acc title="Certificate labs" hint="Charge added when a product carries the certificate">
+      <Part id="labs" open={part} hint="Charge added when a product carries the certificate">
         <Table head={['Lab', 'Charge ₹', 'For', '']}>
           {G.labs.map((l, i) => (<tr key={i}><td><TextIn className="!w-28" value={l.name} onChange={(v) => set(['stones', 'labs', i, 'name'], v)} /></td><td><NumIn className="!w-24" value={l.charge} onChange={(v) => set(['stones', 'labs', i, 'charge'], v)} /></td><td><Chips all={Object.entries(FAM_L)} on={l.fams} onChange={(v) => set(['stones', 'labs', i, 'fams'], v)} /></td><td><DelBtn onClick={() => set(['stones', 'labs'], G.labs.filter((_, x) => x !== i))} /></td></tr>))}
         </Table>
         <AddBtn onClick={() => set(['stones', 'labs'], [...G.labs, { name: 'New lab', charge: 0, fams: ['diamond'] }])}>Add lab</AddBtn>
-      </Acc>
+      </Part>
 
-      <Acc title="Naming rules" hint="Checked on every laboratory-grown diamond name">
+      <Part id="naming" open={part} hint="Checked on every laboratory-grown diamond name">
         <Field label="Words not allowed in laboratory-grown diamond names (comma separated)" hint='IS 19469:2025: "diamond" alone means natural. Confirm the list with your compliance adviser.'>
           <textarea className="input-glass min-h-[80px]" value={M.settings.banned || ''} onChange={(e) => set(['settings', 'banned'], e.target.value)} />
         </Field>
-      </Acc>
+      </Part>
     </>
   );
 }
@@ -165,7 +170,7 @@ export function StonePricesSection({ M, set }) {
   if (!t) return <Note tone="warn">Add a stone type first.</Note>;
   const gs = groupsOf(M, t.family);
   const g = gs.find((x) => x.id === U.g) || gs[Math.min(5, gs.length - 1)];
-  if (!g) return <Note tone="warn">There are no size groups for {t.family === 'gemstone' ? 'gemstones' : 'this stone family'} yet. Add them under Stones → “Size groups”, then come back to set prices.</Note>;
+  if (!g) return <Note tone="warn">There are no size groups for {t.family === 'gemstone' ? 'gemstones' : 'this stone family'} yet. Add them under Gemstone Master → “Size groups”, then come back to set prices.</Note>;
   const combos = t.family !== 'gemstone' && !g.melee, mk = num(t.markup);
   const rowIdx = (q, shape = U.shape, gid = g.id) => G.rows.findIndex((r) => r.st === t.id && r.shape === shape && r.q === q && r.g === gid);
   const rowOf = (q, shape, gid) => { const i = rowIdx(q, shape, gid); return i >= 0 ? G.rows[i] : null; };
