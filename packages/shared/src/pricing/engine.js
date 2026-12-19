@@ -105,11 +105,13 @@ export function createEngine(M) {
   }
   function ruleFor(catId, mid, k) {
     const c = catById(catId), R = M.making.rules;
-    if (c && c.rule) { const r = R.find((x) => x.id === c.rule); if (r && r.on !== false) return { r, why: `set on ${c.name}` }; }
+    if (c && c.rule) { const r = R.find((x) => x.id === c.rule); if (r && r.on !== false) return { r, why: `set on ${c.name}`, tied: [] }; }
     const L = R.filter((r) => ruleOk(r, mid, k, catId));
     const sc = (r) => (r.purities.length ? 1000 : 0) + (r.types.length ? 500 : 0) + (r.metals.length ? 1 : 0);
     L.sort((a, b) => sc(b) - sc(a) || num(b.tie) - num(a.tie));
-    return L[0] ? { r: L[0], why: L.length > 1 ? `most specific of ${L.length} matching rules` : "only matching rule" } : { r: null, why: "no rule matches" };
+    // rules that match just as well; only their order in the list decided it
+    const tied = L.slice(1).filter((r) => sc(r) === sc(L[0]) && num(r.tie) === num(L[0].tie));
+    return L[0] ? { r: L[0], why: L.length > 1 ? `most specific of ${L.length} matching rules` : "only matching rule", tied } : { r: null, why: "no rule matches", tied };
   }
   function slabRate(r, w) {
     const L = (r.slabs || []).slice().sort((a, b) => num(a.upto) - num(b.upto));

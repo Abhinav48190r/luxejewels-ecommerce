@@ -3,6 +3,7 @@ import toast from 'react-hot-toast';
 import { inr } from '../../../services/pricingEngineService';
 import { Card, Grid, Field, TextIn, NumIn, Sel, Check, Chips, ListEditor, AddBtn, DelBtn, Table, Tag, Note, uid, num } from './ui';
 import { FAM_L } from './CatalogSections';
+import MakingRules from './MakingRules';
 
 const CLAR = ['FL', 'IF', 'VVS1', 'VVS2', 'VS1', 'VS2', 'SI1', 'SI2', 'I1', 'I2', 'I3'];
 const COLR = ['D', 'E', 'F', 'G', 'H', 'I', 'J', 'K', 'L', 'M'];
@@ -287,40 +288,9 @@ export function StonePricesSection({ M, set }) {
 // ============================================================ Making & charges
 export function MakingSection({ M, set, part }) {
   const K = M.making, st = M.settings;
-  const allPur = M.metals.flatMap((m) => m.purities.filter((p) => p.use === 'jewellery').map((p) => [`${m.id}:${p.k}`, `${m.name} ${p.k}`]));
   return (
     <>
-      <Note>Making is charged on metal weight. The most specific active rule wins: a purity rule beats a jewellery-type rule, which beats a metal rule. A jewellery type can also name its own rule.</Note>
-      <Part id="rules" open={part} hint="Matched to every product and set component automatically">
-        {K.rules.map((r, i) => { const b = ['making', 'rules', i]; return (
-          <div key={r.id} className="mt-3 p-4 rounded-xl border border-white/10">
-            <div className="flex flex-wrap justify-between items-center gap-2"><b className="text-obsidian-100">{r.name}</b><span className="flex items-center gap-2"><Tag>{r.purities.length ? 'Purity rule' : r.types.length ? 'Type rule' : r.metals.length ? 'Metal rule' : 'Catch-all'}</Tag>{r.on === false && <Tag tone="warn">Off</Tag>}<DelBtn onClick={() => set(['making', 'rules'], K.rules.filter((_, x) => x !== i))} /></span></div>
-            <Grid cols="md:grid-cols-4">
-              <Field label="Rule name"><TextIn value={r.name} onChange={(v) => set([...b, 'name'], v)} /></Field>
-              <Field label="How making is charged"><Sel value={r.method} onChange={(v) => set([...b, 'method'], v)} options={[['slab', 'Weight slabs (₹ per g)'], ['perG', '₹ per gram of metal'], ['pct', '% of metal value'], ['flat', 'Flat per piece']]} /></Field>
-              {r.method === 'perG' && <Field label="Making ₹ per gram"><NumIn value={r.perG} onChange={(v) => set([...b, 'perG'], v)} /></Field>}
-              {r.method === 'pct' && <Field label="Making % of metal value"><NumIn value={r.pct} onChange={(v) => set([...b, 'pct'], v)} /></Field>}
-              {r.method === 'flat' && <Field label="Flat ₹ per piece"><NumIn value={r.flat} onChange={(v) => set([...b, 'flat'], v)} /></Field>}
-              <Field label="Minimum making ₹"><NumIn value={r.min} onChange={(v) => set([...b, 'min'], v)} /></Field>
-              <Field label="Wastage / VA % of metal value"><NumIn value={r.wastage} placeholder={`Default ${st.wastage}%`} onChange={(v) => set([...b, 'wastage'], v)} /></Field>
-              <Field label="Your labour cost (% of making)"><NumIn value={r.labour} onChange={(v) => set([...b, 'labour'], v)} /></Field>
-              <Field label="Tie-breaker" hint="Higher wins between equally specific rules"><NumIn value={r.tie} onChange={(v) => set([...b, 'tie'], v)} /></Field>
-              <Field label="Status"><Check checked={r.on !== false} onChange={(v) => set([...b, 'on'], v)} label="Active" /></Field>
-            </Grid>
-            {r.method === 'slab' && (
-              <>
-                <Table head={['Piece weight up to (g)', 'Making ₹ per g', '']}>
-                  {r.slabs.map((s, j) => (<tr key={j}><td><NumIn className="!w-28" value={s.upto} onChange={(v) => set([...b, 'slabs', j, 'upto'], v)} /></td><td><NumIn className="!w-28" value={s.rate} onChange={(v) => set([...b, 'slabs', j, 'rate'], v)} /></td><td><DelBtn onClick={() => set([...b, 'slabs'], r.slabs.filter((_, x) => x !== j))} /></td></tr>))}
-                </Table>
-                <AddBtn onClick={() => set([...b, 'slabs'], [...r.slabs, { upto: 9999, rate: 0 }])}>Add weight slab</AddBtn>
-              </>
-            )}
-            <div className="text-xs text-obsidian-400 mt-4">Applies to metals (none = all)</div><Chips all={M.metals.map((m) => [m.id, m.name])} on={r.metals} onChange={(v) => set([...b, 'metals'], v)} />
-            <div className="text-xs text-obsidian-400 mt-3">Applies to purities (none = all)</div><Chips all={allPur} on={r.purities} onChange={(v) => set([...b, 'purities'], v)} />
-            <div className="text-xs text-obsidian-400 mt-3">Applies to jewellery types (none = all)</div><Chips all={M.cats.map((c) => [c.id, c.name])} on={r.types} onChange={(v) => set([...b, 'types'], v)} />
-          </div>); })}
-        <AddBtn onClick={() => set(['making', 'rules'], [...K.rules, { id: uid('mk'), name: 'New making rule', metals: [], purities: [], types: [], method: 'perG', slabs: [], perG: 0, pct: 0, flat: 0, min: 0, wastage: '', labour: 55, tie: 0, on: true }])}>Add making rule</AddBtn>
-      </Part>
+      <Part id="rules" open={part}><MakingRules M={M} set={set} /></Part>
       <Part id="complexity" open={part} hint="Picked on each product; raises making for detailed or handmade designs">
         <Table head={['Level', 'Extra on making %', '']}>
           {K.complexity.map((x, i) => (<tr key={i}><td><TextIn value={x.name} onChange={(v) => set(['making', 'complexity', i, 'name'], v)} /></td><td><NumIn className="!w-24" value={x.pct} onChange={(v) => set(['making', 'complexity', i, 'pct'], v)} /></td><td>{i ? <DelBtn onClick={() => set(['making', 'complexity'], K.complexity.filter((_, j) => j !== i))} /> : <Tag tone="gold">Default</Tag>}</td></tr>))}
