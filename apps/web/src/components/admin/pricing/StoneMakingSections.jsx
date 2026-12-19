@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import toast from 'react-hot-toast';
 import { inr } from '../../../services/pricingEngineService';
-import { Card, Acc, Grid, Field, TextIn, NumIn, Sel, Check, Chips, ListEditor, AddBtn, DelBtn, Table, Tag, Note, uid, num } from './ui';
+import { Card, Grid, Field, TextIn, NumIn, Sel, Check, Chips, ListEditor, AddBtn, DelBtn, Table, Tag, Note, uid, num } from './ui';
 import { FAM_L } from './CatalogSections';
 
 const CLAR = ['FL', 'IF', 'VVS1', 'VVS2', 'VS1', 'VS2', 'SI1', 'SI2', 'I1', 'I2', 'I3'];
@@ -29,7 +29,7 @@ function nameIssues(M, t) {
 }
 
 // ============================================================ Gemstone Master
-// One section of the Gemstone Master; the sidebar picks which one is open (?part=…).
+// One section of the Gemstone Master or Making & charges; the sidebar picks which one is open (?part=…).
 function Part({ id, open, hint, children }) {
   if (id !== open) return null;
   return <section className="glass-panel mt-4 p-5 lg:p-6">{hint && <p className="text-sm text-obsidian-400 mb-3">{hint}</p>}{children}</section>;
@@ -285,13 +285,13 @@ export function StonePricesSection({ M, set }) {
 }
 
 // ============================================================ Making & charges
-export function MakingSection({ M, set }) {
+export function MakingSection({ M, set, part }) {
   const K = M.making, st = M.settings;
   const allPur = M.metals.flatMap((m) => m.purities.filter((p) => p.use === 'jewellery').map((p) => [`${m.id}:${p.k}`, `${m.name} ${p.k}`]));
   return (
     <>
       <Note>Making is charged on metal weight. The most specific active rule wins: a purity rule beats a jewellery-type rule, which beats a metal rule. A jewellery type can also name its own rule.</Note>
-      <Acc title="Making charge rules" hint="Matched to every product and set component automatically" badge={<Tag>{K.rules.length}</Tag>} defaultOpen>
+      <Part id="rules" open={part} hint="Matched to every product and set component automatically">
         {K.rules.map((r, i) => { const b = ['making', 'rules', i]; return (
           <div key={r.id} className="mt-3 p-4 rounded-xl border border-white/10">
             <div className="flex flex-wrap justify-between items-center gap-2"><b className="text-obsidian-100">{r.name}</b><span className="flex items-center gap-2"><Tag>{r.purities.length ? 'Purity rule' : r.types.length ? 'Type rule' : r.metals.length ? 'Metal rule' : 'Catch-all'}</Tag>{r.on === false && <Tag tone="warn">Off</Tag>}<DelBtn onClick={() => set(['making', 'rules'], K.rules.filter((_, x) => x !== i))} /></span></div>
@@ -320,20 +320,20 @@ export function MakingSection({ M, set }) {
             <div className="text-xs text-obsidian-400 mt-3">Applies to jewellery types (none = all)</div><Chips all={M.cats.map((c) => [c.id, c.name])} on={r.types} onChange={(v) => set([...b, 'types'], v)} />
           </div>); })}
         <AddBtn onClick={() => set(['making', 'rules'], [...K.rules, { id: uid('mk'), name: 'New making rule', metals: [], purities: [], types: [], method: 'perG', slabs: [], perG: 0, pct: 0, flat: 0, min: 0, wastage: '', labour: 55, tie: 0, on: true }])}>Add making rule</AddBtn>
-      </Acc>
-      <Acc title="Design complexity" hint="Picked on each product; raises making for detailed or handmade designs">
+      </Part>
+      <Part id="complexity" open={part} hint="Picked on each product; raises making for detailed or handmade designs">
         <Table head={['Level', 'Extra on making %', '']}>
           {K.complexity.map((x, i) => (<tr key={i}><td><TextIn value={x.name} onChange={(v) => set(['making', 'complexity', i, 'name'], v)} /></td><td><NumIn className="!w-24" value={x.pct} onChange={(v) => set(['making', 'complexity', i, 'pct'], v)} /></td><td>{i ? <DelBtn onClick={() => set(['making', 'complexity'], K.complexity.filter((_, j) => j !== i))} /> : <Tag tone="gold">Default</Tag>}</td></tr>))}
         </Table>
         <AddBtn onClick={() => set(['making', 'complexity'], [...K.complexity, { name: 'New level', pct: 0 }])}>Add level</AddBtn>
-      </Acc>
-      <Acc title="Extra work" hint="Enamel, filigree and other work picked on a product">
+      </Part>
+      <Part id="work" open={part} hint="Enamel, filigree and other work picked on a product">
         <Table head={['Work', 'Charged as', 'Amount', 'Your cost % of charge', '']}>
           {K.extras.map((x, i) => (<tr key={i}><td><TextIn value={x.name} onChange={(v) => set(['making', 'extras', i, 'name'], v)} /></td><td><Sel value={x.type} onChange={(v) => set(['making', 'extras', i, 'type'], v)} options={[['pct', '% of making'], ['flat', 'Flat ₹']]} /></td><td><NumIn className="!w-24" value={x.value} onChange={(v) => set(['making', 'extras', i, 'value'], v)} /></td><td><NumIn className="!w-24" value={x.cost} onChange={(v) => set(['making', 'extras', i, 'cost'], v)} /></td><td><DelBtn onClick={() => set(['making', 'extras'], K.extras.filter((_, j) => j !== i))} /></td></tr>))}
         </Table>
         <AddBtn onClick={() => set(['making', 'extras'], [...K.extras, { name: 'New work', type: 'pct', value: 0, cost: 50 }])}>Add extra work</AddBtn>
-      </Acc>
-      <Acc title="Wastage and hallmarking" hint="Defaults used when a rule has none">
+      </Part>
+      <Part id="wastage" open={part} hint="Defaults used when a rule has none">
         <Grid>
           <Field label="Default wastage / VA (% of metal value)"><NumIn value={st.wastage} onChange={(v) => set(['settings', 'wastage'], v)} /></Field>
           <Field label="Metal you really lose (% of metal value)" hint="Counted as cost; wastage above this is margin"><NumIn value={st.realLoss} onChange={(v) => set(['settings', 'realLoss'], v)} /></Field>
@@ -341,13 +341,13 @@ export function MakingSection({ M, set }) {
           <Field label="Hallmarking fee per piece ₹"><NumIn value={st.hallmarkFee} onChange={(v) => set(['settings', 'hallmarkFee'], v)} /></Field>
           <Field label="Hallmarking fee is"><Sel value={st.hallmarkIn} onChange={(v) => set(['settings', 'hallmarkIn'], v)} options={[['cost', 'Your cost only'], ['price', 'Added to the price']]} /></Field>
         </Grid>
-      </Acc>
-      <Acc title="Add-ons" hint="Paid extras the customer can pick">
+      </Part>
+      <Part id="addons" open={part} hint="Paid extras the customer can pick">
         <Table head={['Add-on', 'Price ₹', 'Your cost ₹', 'Extra days', '']}>
           {K.addons.map((x, i) => (<tr key={i}><td><TextIn value={x.name} onChange={(v) => set(['making', 'addons', i, 'name'], v)} /></td><td><NumIn className="!w-24" value={x.price} onChange={(v) => set(['making', 'addons', i, 'price'], v)} /></td><td><NumIn className="!w-24" value={x.cost} onChange={(v) => set(['making', 'addons', i, 'cost'], v)} /></td><td><NumIn className="!w-20" value={x.days} onChange={(v) => set(['making', 'addons', i, 'days'], v)} /></td><td><DelBtn onClick={() => set(['making', 'addons'], K.addons.filter((_, j) => j !== i))} /></td></tr>))}
         </Table>
         <AddBtn onClick={() => set(['making', 'addons'], [...K.addons, { name: 'New add-on', price: 0, cost: 0, days: 0 }])}>Add add-on</AddBtn>
-      </Acc>
+      </Part>
     </>
   );
 }

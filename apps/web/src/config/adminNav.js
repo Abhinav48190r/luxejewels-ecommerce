@@ -4,6 +4,7 @@
 import {
   LayoutDashboard, BarChart3, Package, Layers, Boxes, Tag, FolderOpen, Image as ImageIcon, ShoppingCart, Truck, Ticket, Users, ShoppingBag, Star, MessageSquare, Shield, KeyRound, Activity, Mail, Settings, Newspaper, FileText, Inbox,
   IndianRupee, Coins, Gem, Diamond, Hammer, Ruler, Shapes, ListTree, Percent, Calculator, History, Sparkles, Pentagon, Award, Scaling, Wrench, BadgeCheck, SpellCheck,
+  Scale, PenTool, Brush, Stamp, Gift,
 } from 'lucide-react';
 
 export const NAV_SECTIONS = [
@@ -61,7 +62,13 @@ export const MASTER_PANEL_SECTIONS = [
     { key: 'naming', icon: SpellCheck, label: 'Naming rules' },
   ] },
   { key: 'prices', label: 'Stone prices', icon: Diamond },
-  { key: 'making', label: 'Making & charges', icon: Hammer },
+  { key: 'making', label: 'Making & charges', icon: Hammer, parts: [
+    { key: 'rules', icon: Scale, label: 'Making charge rules', short: 'Charge rules' },
+    { key: 'complexity', icon: PenTool, label: 'Design complexity' },
+    { key: 'work', icon: Brush, label: 'Extra work' },
+    { key: 'wastage', icon: Stamp, label: 'Wastage and hallmarking', short: 'Wastage & hallmark' },
+    { key: 'addons', icon: Gift, label: 'Add-ons' },
+  ] },
   { key: 'sizes', label: 'Sizes', icon: Ruler },
   { key: 'types', label: 'Jewellery types', icon: Shapes },
   { key: 'lists', label: 'Catalogue lists', icon: ListTree },

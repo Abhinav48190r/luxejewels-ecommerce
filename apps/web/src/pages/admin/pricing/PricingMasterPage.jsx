@@ -159,7 +159,7 @@ export default function PricingMasterPage() {
   const stale = M.metals.filter((m) => !(m.updated && String(m.updated).slice(0, 10) === new Date().toISOString().slice(0, 10)));
   const body = {
     rates: <RatesSection M={M} set={set} reload={() => load(true)} />, metals: <MetalsSection M={M} set={set} />, stones: <StonesSection M={M} set={set} part={part?.key} />,
-    prices: <StonePricesSection M={M} set={set} />, making: <MakingSection M={M} set={set} />, sizes: <SizesSection M={M} set={set} />,
+    prices: <StonePricesSection M={M} set={set} />, making: <MakingSection M={M} set={set} part={part?.key} />, sizes: <SizesSection M={M} set={set} />,
     types: <TypesSection M={M} set={set} />, lists: <ListsSection M={M} set={set} />, tax: <TaxSection M={M} set={set} />,
     check: <PriceCheck M={M} />, history: <RateHistory />,
   }[tab];
