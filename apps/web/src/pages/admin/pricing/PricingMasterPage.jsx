@@ -10,7 +10,8 @@ import pricingEngineService, { inr } from '../../../services/pricingEngineServic
 import { setIn, Card, Grid, Field, NumIn, Sel, Table, Tag, Note } from '../../../components/admin/pricing/ui';
 import RatesSection from '../../../components/admin/pricing/RatesSection';
 import { MetalsSection, SizesSection, TypesSection, ListsSection, TaxSection } from '../../../components/admin/pricing/CatalogSections';
-import { StonesSection, StonePricesSection, MakingSection } from '../../../components/admin/pricing/StoneMakingSections';
+import { StonesSection, MakingSection } from '../../../components/admin/pricing/StoneMakingSections';
+import StonePrices from '../../../components/admin/pricing/StonePrices';
 
 // ------------------------------------------------------------ price check
 const ROUND_L = { 1: 'to ₹1', 10: 'to ₹10', 100: 'to ₹100', 99: 'ends in 99' };
@@ -162,7 +163,7 @@ export default function PricingMasterPage() {
   const stale = M.metals.filter((m) => !(m.updated && String(m.updated).slice(0, 10) === new Date().toISOString().slice(0, 10)));
   const body = {
     rates: <RatesSection M={M} set={set} reload={() => load(true)} />, metals: <MetalsSection M={M} set={set} />, stones: <StonesSection M={M} set={set} part={part?.key} />,
-    prices: <StonePricesSection M={M} set={set} />, making: <MakingSection M={M} set={set} part={part?.key} />, sizes: <SizesSection M={M} set={set} />,
+    prices: <StonePrices M={M} set={set} />, making: <MakingSection M={M} set={set} part={part?.key} />, sizes: <SizesSection M={M} set={set} />,
     types: <TypesSection M={M} set={set} />, lists: <ListsSection M={M} set={set} />, tax: <TaxSection M={M} set={set} />,
     check: <PriceCheck M={M} setMaster={set} />, history: <RateHistory />,
   }[tab];

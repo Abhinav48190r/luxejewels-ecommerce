@@ -218,7 +218,7 @@ export default function StoneTypes({ M, set }) {
                   <span className="w-full lg:w-auto text-obsidian-200">
                     <span className={t.on ? '' : 'opacity-60'}>{gradeText(M, t)}</span>
                     {out.map((x) => <span key={x} className="block mt-1"><Tag tone="warn">{x}</Tag></span>)}
-                    {missing > 0 && <Link to="/admin/pricing?tab=prices" className="block text-xs text-amber-400 underline underline-offset-2">{missing} {missing === 1 ? 'price' : 'prices'} not filled</Link>}
+                    {missing > 0 && <Link to={`/admin/pricing?tab=prices&stone=${t.id}`} className="block text-xs text-amber-400 underline underline-offset-2">{missing} {missing === 1 ? 'price' : 'prices'} not filled</Link>}
                   </span>
                   <span className="lg:text-right tabular-nums text-obsidian-200"><span className="lg:hidden text-obsidian-400">Markup </span>{num(t.markup)}%</span>
                   <label className="flex-1 lg:flex-none inline-flex items-center gap-2 min-h-[40px] cursor-pointer">

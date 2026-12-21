@@ -1,7 +1,5 @@
 import { useState } from 'react';
-import toast from 'react-hot-toast';
-import { inr } from '../../../services/pricingEngineService';
-import { Card, Grid, Field, TextIn, NumIn, Sel, Check, Chips, ListEditor, AddBtn, DelBtn, Table, Tag, Note, uid, num } from './ui';
+import { Grid, Field, TextIn, NumIn, Sel, Check, Chips, ListEditor, AddBtn, DelBtn, Table, Tag, Note, uid, num } from './ui';
 import { FAM_L } from './CatalogSections';
 import MakingRules from './MakingRules';
 import StoneTypes from './StoneTypes';
@@ -14,11 +12,6 @@ export function groupLabel(M, fam, g) {
   const hi = (num(nx.from) - 0.01).toFixed(2);
   return num(g.from) <= 0 ? `up to ${hi} ct` : `${num(g.from).toFixed(2)}–${hi} ct`;
 }
-const qualities = (t, g) => {
-  if (t.family === 'gemstone') return t.grades.slice();
-  if (g && g.melee) return t.parcel.slice();
-  const out = []; for (const c of t.clarity) for (const co of t.colour) out.push(`${c}-${co}`); return out;
-};
 
 // ============================================================ Gemstone Master
 // One section of the Gemstone Master or Making & charges; the sidebar picks which one is open (?part=…).
@@ -105,131 +98,6 @@ export function StonesSection({ M, set, part }) {
           <textarea className="input-glass min-h-[80px]" value={M.settings.banned || ''} onChange={(e) => set(['settings', 'banned'], e.target.value)} />
         </Field>
       </Part>
-    </>
-  );
-}
-
-// ============================================================ Stone prices
-export function StonePricesSection({ M, set }) {
-  const G = M.stones;
-  const [U, setU] = useState({ st: G.types[0]?.id, shape: 'Round', g: '' });
-  const [fill, setFill] = useState({ base: '', refC: 'VS1', refCo: 'G', mode: 'empty' });
-  const [copy, setCopy] = useState({ to: '', pct: 110 });
-  const [csv, setCsv] = useState('');
-  const t = G.types.find((x) => x.id === U.st) || G.types[0];
-  if (!t) return <Note tone="warn">Add a stone type first.</Note>;
-  const gs = groupsOf(M, t.family);
-  const g = gs.find((x) => x.id === U.g) || gs[Math.min(5, gs.length - 1)];
-  if (!g) return <Note tone="warn">There are no size groups for {t.family === 'gemstone' ? 'gemstones' : 'this stone family'} yet. Add them under Gemstone Master → “Size groups”, then come back to set prices.</Note>;
-  const combos = t.family !== 'gemstone' && !g.melee, mk = num(t.markup);
-  const rowIdx = (q, shape = U.shape, gid = g.id) => G.rows.findIndex((r) => r.st === t.id && r.shape === shape && r.q === q && r.g === gid);
-  const rowOf = (q, shape, gid) => { const i = rowIdx(q, shape, gid); return i >= 0 ? G.rows[i] : null; };
-  const sellOf = (row) => num(row.cost) * (1 + (row.mk === '' || row.mk == null ? mk : num(row.mk)) / 100);
-  const setCost = (q, v) => {
-    const i = rowIdx(q), rows = [...G.rows];
-    if (v === '' || v === null) { if (i >= 0) rows.splice(i, 1); }
-    else if (i >= 0) rows[i] = { ...rows[i], cost: num(v) };
-    else rows.push({ id: uid('r'), st: t.id, shape: U.shape, q, g: g.id, cost: num(v), mk: '' });
-    set(['stones', 'rows'], rows);
-  };
-  const cell = (q) => {
-    const r = rowOf(q, U.shape, g.id), shp = G.shapes.find((s) => s.name === U.shape);
-    const base = U.shape !== 'Round' && !(r && num(r.cost)) ? rowOf(q, 'Round', g.id) : null;
-    return (
-      <div className="min-w-[110px]">
-        <NumIn className="!w-[104px] text-right" value={r ? r.cost : ''} placeholder={base && num(base.cost) ? String(Math.round((num(base.cost) * num(shp?.pct)) / 100)) : '—'} onChange={(v) => setCost(q, v)} aria-label={`${q} cost`} />
-        <div className="text-xs text-obsidian-500 mt-0.5">{r && num(r.cost) ? 'sells ' + inr(sellOf(r)) : base && num(base.cost) ? 'from Round' : 'no price'}</div>
-      </div>
-    );
-  };
-  const doFill = () => {
-    const base = num(fill.base); if (!(base > 0)) return toast.error('Type the base cost first');
-    const rc = num(t.steps.cl[fill.refC]) || 100, ro = num(t.steps.co[fill.refCo]) || 100; let n = 0; const rows = [...G.rows];
-    for (const c of t.clarity) for (const co of t.colour) {
-      const q = `${c}-${co}`, v = Math.round((base * ((num(t.steps.cl[c]) || 100) / rc) * ((num(t.steps.co[co]) || 100) / ro)) / 100) * 100;
-      const i = rows.findIndex((r) => r.st === t.id && r.shape === U.shape && r.q === q && r.g === g.id);
-      if (i >= 0 && num(rows[i].cost) && fill.mode === 'empty') continue;
-      if (i >= 0) rows[i] = { ...rows[i], cost: v }; else rows.push({ id: uid('r'), st: t.id, shape: U.shape, q, g: g.id, cost: v, mk: '' }); n++;
-    }
-    set(['stones', 'rows'], rows); toast.success(`${n} prices filled — press Save to apply them`);
-  };
-  const others = gs.filter((x) => x.id !== g.id && !!x.melee === !!g.melee);
-  const doCopy = () => {
-    const to = copy.to || (others[0] || {}).id, k = num(copy.pct) / 100; if (!to || !k) return toast.error('Pick a size group and a %');
-    const rows = [...G.rows]; let n = 0;
-    for (const r of G.rows.filter((r) => r.st === t.id && r.shape === U.shape && r.g === g.id && num(r.cost))) {
-      const v = Math.round((num(r.cost) * k) / 100) * 100, i = rows.findIndex((x) => x.st === t.id && x.shape === U.shape && x.q === r.q && x.g === to);
-      if (i >= 0) rows[i] = { ...rows[i], cost: v }; else rows.push({ id: uid('r'), st: t.id, shape: U.shape, q: r.q, g: to, cost: v, mk: '' }); n++;
-    }
-    set(['stones', 'rows'], rows); toast.success(`${n} prices copied — press Save to apply them`);
-  };
-  const doImport = () => {
-    const lines = csv.split(/\r?\n/).map((l) => l.trim()).filter(Boolean); let n = 0, bad = 0; const rows = [...G.rows];
-    for (const l of lines) {
-      const c = l.split(',').map((x) => x.trim()); if (/^stone$/i.test(c[0])) continue;
-      const tt = G.types.find((x) => x.name.toLowerCase() === (c[0] || '').toLowerCase() || x.id === c[0]);
-      const sh = G.shapes.find((x) => x.name.toLowerCase() === (c[1] || '').toLowerCase());
-      const gg = tt && groupsOf(M, tt.family).find((x) => Math.abs(num(x.from) - num(c[3])) < 1e-6);
-      if (!tt || !sh || !c[2] || !gg || !(num(c[4]) > 0)) { bad++; continue; }
-      const i = rows.findIndex((r) => r.st === tt.id && r.shape === sh.name && r.q === c[2] && r.g === gg.id);
-      if (i >= 0) rows[i] = { ...rows[i], cost: num(c[4]) }; else rows.push({ id: uid('r'), st: tt.id, shape: sh.name, q: c[2], g: gg.id, cost: num(c[4]), mk: '' }); n++;
-    }
-    set(['stones', 'rows'], rows); toast.success(`${n} prices imported${bad ? `, ${bad} rows skipped` : ''} — press Save to apply them`);
-  };
-  const exportCsv = () => setCsv('stone,shape,quality,group_from_ct,cost\n' + G.rows.filter((r) => r.st === t.id).map((r) => [t.name, r.shape, r.q, (gs.find((x) => x.id === r.g) || {}).from, r.cost].join(',')).join('\n'));
-
-  return (
-    <>
-      <Card>
-        <Grid cols="md:grid-cols-4">
-          <Field label="Stone"><Sel value={t.id} onChange={(v) => setU({ ...U, st: v, g: '' })} options={G.types.filter((x) => x.on).map((x) => [x.id, x.name])} /></Field>
-          <Field label="Shape"><Sel value={U.shape} onChange={(v) => setU({ ...U, shape: v })} options={G.shapes.map((s) => [s.name, s.name + (s.name === 'Round' ? '' : ` (${s.pct}% if no own price)`)])} /></Field>
-          <Field label="Size group"><Sel value={g.id} onChange={(v) => setU({ ...U, g: v })} options={gs.map((x) => [x.id, groupLabel(M, t.family, x)])} /></Field>
-          <Field label="Markup"><div className="py-2 text-obsidian-200"><b>{mk}%</b> <span className="text-xs text-obsidian-500">selling = cost × {(1 + mk / 100).toFixed(2)}</span></div></Field>
-        </Grid>
-        <h3 className="text-sm text-obsidian-200 mt-4">{t.name} · {U.shape} · {groupLabel(M, t.family, g)} — cost ₹/{t.per === 'piece' ? 'pc' : 'ct'}</h3>
-        {combos ? (
-          <Table head={['', ...t.colour.map((co) => ({ t: co, r: 1 }))]}>
-            {t.clarity.map((c) => (<tr key={c}><td className="font-semibold">{c}</td>{t.colour.map((co) => <td key={co} className="text-right">{cell(`${c}-${co}`)}</td>)}</tr>))}
-          </Table>
-        ) : (
-          <Table head={[t.family === 'gemstone' ? 'Grade' : 'Parcel grade', { t: 'Cost', r: 1 }]}>
-            {qualities(t, g).map((q) => (<tr key={q}><td className="font-semibold">{q}</td><td className="text-right">{cell(q)}</td></tr>))}
-          </Table>
-        )}
-      </Card>
-      <div className="grid lg:grid-cols-2 gap-5">
-        {combos && (
-          <Card title="Fill this size group from one cost" hint="Type the cost of one grade; every other clarity and colour is worked out from the grade steps.">
-            <Grid cols="md:grid-cols-2">
-              <Field label="Base clarity"><Sel value={fill.refC} onChange={(v) => setFill({ ...fill, refC: v })} options={t.clarity} /></Field>
-              <Field label="Base colour"><Sel value={fill.refCo} onChange={(v) => setFill({ ...fill, refCo: v })} options={t.colour} /></Field>
-              <Field label={`Cost ₹/ct for ${fill.refC}-${fill.refCo}`}><NumIn value={fill.base} onChange={(v) => setFill({ ...fill, base: v })} /></Field>
-              <Field label="Fill"><Sel value={fill.mode} onChange={(v) => setFill({ ...fill, mode: v })} options={[['empty', 'Only empty cells'], ['all', 'All cells (overwrite)']]} /></Field>
-            </Grid>
-            <button type="button" className="btn-liquid-gold !py-2 !px-4 text-xs mt-4" onClick={doFill}>Fill {groupLabel(M, t.family, g)}</button>
-          </Card>
-        )}
-        {others.length > 0 && (
-          <Card title="Copy these prices to another size group" hint="Overwrites the target group's prices for the same grades and shape.">
-            <Grid cols="md:grid-cols-2">
-              <Field label="To size group"><Sel value={copy.to || others[0].id} onChange={(v) => setCopy({ ...copy, to: v })} options={others.map((x) => [x.id, groupLabel(M, t.family, x)])} /></Field>
-              <Field label="At (%) of these costs"><NumIn value={copy.pct} onChange={(v) => setCopy({ ...copy, pct: v })} /></Field>
-            </Grid>
-            <button type="button" className="btn-glass !py-2 !px-4 text-xs mt-4" onClick={doCopy}>Copy prices</button>
-          </Card>
-        )}
-      </div>
-      <Card title={`Coverage for ${t.name} (Round)`}>
-        <Table head={['Size group', 'Priced by', { t: 'Priced', r: 1 }, '', '']}>
-          {gs.map((x) => { const qs = qualities(t, x), n = qs.filter((q) => { const r = rowOf(q, 'Round', x.id); return r && num(r.cost); }).length; return (
-            <tr key={x.id} className={x.id === g.id ? 'bg-gold-400/5' : ''}><td>{groupLabel(M, t.family, x)}</td><td className="text-xs">{x.melee ? 'Parcel grade' : t.family === 'gemstone' ? 'Grade' : 'Clarity × colour'}</td><td className="text-right tabular-nums">{n} / {qs.length}</td><td>{n === qs.length && qs.length ? <Tag tone="ok">Complete</Tag> : n ? <Tag tone="warn">Part</Tag> : <Tag tone="bad">Empty</Tag>}</td><td><button type="button" className="text-xs text-gold-400 hover:underline" onClick={() => setU({ ...U, g: x.id, shape: 'Round' })}>Open</button></td></tr>); })}
-        </Table>
-      </Card>
-      <Card title="Import or export a supplier price list (CSV)" hint="Columns: stone, shape, quality, group_from_ct, cost. Rows replace matching prices.">
-        <textarea className="input-glass min-h-[120px] font-mono text-xs" placeholder="stone,shape,quality,group_from_ct,cost" value={csv} onChange={(e) => setCsv(e.target.value)} />
-        <div className="flex gap-2 mt-3"><button type="button" className="btn-liquid-gold !py-2 !px-4 text-xs" onClick={doImport}>Import rows</button><button type="button" className="btn-glass !py-2 !px-4 text-xs" onClick={exportCsv}>Show {t.name} as CSV</button></div>
-      </Card>
     </>
   );
 }
