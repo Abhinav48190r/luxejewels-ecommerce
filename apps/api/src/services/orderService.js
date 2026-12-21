@@ -9,7 +9,7 @@ import settingsService from "./settingsService.js";
 import { codLimit, beforeCodOrder } from "./codRules.js";
 import { panRequired, panInputSchema, maskPan } from "@luxe/shared/pan";
 import { encryptPan } from "../lib/panCrypto.ts";
-import { AppError } from "../lib/errors.ts";
+import { AppError, conflict } from "../lib/errors.ts";
 
 const httpErr = (m, status) => { const e = new Error(m); e.statusCode = status; return e; };
 
@@ -51,6 +51,8 @@ class OrderService {
       throw httpErr("Online payment isn't available right now — please choose cash on delivery", 400);
     }
     const unavailable = cart.items.filter((i) => i.available === false);
+    const short = unavailable.find((i) => i.problem);
+    if (short) throw conflict(`${short.product.name}: ${short.problem}. Please update your bag.`, { code: "OUT_OF_STOCK" });
     if (unavailable.length) {
       const e = new Error(`Some items are no longer available with the chosen options: ${unavailable.map((i) => i.product?.name || i.kit?.name).join(", ")}. Please update your cart.`);
       e.statusCode = 409;
@@ -139,10 +141,11 @@ class OrderService {
     // 6. Create order + history + stock + coupon use + empty bag, in one transaction
     const stockLines = cart.items
       .filter((i) => i.type === "PRODUCT" && i.variantId)
-      .map((i) => ({ variantId: i.variantId, quantity: i.quantity, name: i.product?.name }));
+      .map((i) => ({ variantId: i.variantId, quantity: i.quantity, name: i.product?.name, makeDays: i.delivery?.makeDays || 0 }));
     const placeWith = async (orderNumber) => repo.place({
       userId,
       stock: stockLines,
+      shipDays: shipping.deliveryDaysMax,
       couponCode: appliedCoupon,
       couponPerUserLimit: cart.coupon?.perUserLimit ?? null,
       pan: panRecord,
@@ -164,8 +167,6 @@ class OrderService {
         tax: gst,
         shippingFee: round2(shippingFee),
         total,
-        // made to order: latest expected date from Settings, refined when it ships
-        estimatedDelivery: new Date(Date.now() + shipping.deliveryDaysMax * 86400000),
 
         shippingAddress: JSON.stringify(shippingAddress),
         billingAddress: JSON.stringify(billingAddress),

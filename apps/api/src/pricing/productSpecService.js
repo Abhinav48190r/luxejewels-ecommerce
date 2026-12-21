@@ -10,7 +10,7 @@ import { invalidateProductCache } from "../utils/cache.js";
 import { getEngine } from "./masterStore.js";
 import { num } from "@luxe/shared/pricing/engine";
 import { galleryProblem, cleanGallery } from "@luxe/shared/images";
-import { MADE_TO_ORDER_STOCK } from "@luxe/shared/catalogue";
+import { MADE_TO_ORDER_STOCK, MAKE_DAYS_MAX, SELL_MODES } from "@luxe/shared/catalogue";
 
 const MTO_STOCK = MADE_TO_ORDER_STOCK; // made-to-order: never blocks checkout
 
@@ -23,9 +23,47 @@ export function variantSku(code, v) {
   return [code, clean(v.k), clean(v.col).slice(0, 3), v.sz === "—" ? "" : clean(v.sz)].filter(Boolean).join("-");
 }
 
+/** Which stock row belongs to each metal|colour|size of a product: { "gold:18K|Yellow|12": row }. */
+export function rowsByKey(E, product) {
+  const code = productCode(E, product.pricingSpec, product.name);
+  const bySku = new Map((product.variants || []).map((v) => [v.sku, v]));
+  return Object.fromEntries(E.physVariants(product.pricingSpec).map((v) => [v.key, bySku.get(variantSku(code, v))]).filter(([, row]) => row));
+}
+
+/** For the product form: stock now and how each variant is sold, by variant key. */
+export async function formStock(product) {
+  if (!product?.pricingSpec) return {};
+  const E = await getEngine();
+  return Object.fromEntries(Object.entries(rowsByKey(E, product)).map(([key, row]) => [key, { stockQuantity: row.inventory?.stockQuantity ?? 0, madeToOrder: !!row.madeToOrder }]));
+}
+
+/** Days a piece takes to make before it can ship (0 when not set). */
+export const makeDaysOf = (spec) => Math.max(0, Math.round(num(spec?.sell?.makeDays)));
+
+// "How is this sold?" from the form. Older specs have none: their stock is left exactly as it is.
+function readSell(spec) {
+  const sell = spec.sell;
+  if (!sell || sell.mode === undefined) return null;
+  if (!SELL_MODES.includes(sell.mode)) throw httpError("Choose how this product is sold", 400);
+  const days = sell.makeDays;
+  if (days !== "" && days !== undefined && days !== null && !(Number.isInteger(Number(days)) && Number(days) >= 0 && Number(days) <= MAKE_DAYS_MAX)) {
+    throw httpError(`Making time must be a whole number of days, up to ${MAKE_DAYS_MAX}`, 400);
+  }
+  return sell.mode;
+}
+const readChange = (v) => {
+  if (v === undefined || v === null) return 0;
+  if (!Number.isInteger(v) || Math.abs(v) >= MADE_TO_ORDER_STOCK) throw httpError("Ready pieces must be a whole number", 400);
+  return v;
+};
+
 function httpError(msg, status) { const e = new Error(msg); e.statusCode = status; return e; }
 
-export async function saveSpecProduct(id, body) {
+/**
+ * body.readyChanges: { variantKey: +2 | -1 } pieces added or removed in the form. A change, not a
+ * new total, so an order placed while the form was open is not undone.
+ */
+export async function saveSpecProduct(id, body, staffId = null) {
   const E = await getEngine();
   const spec = body.pricingSpec;
   if (!spec || typeof spec !== "object" || !spec.cat) throw httpError("pricingSpec is required", 400);
@@ -35,6 +73,9 @@ export async function saveSpecProduct(id, body) {
   if (!(await repo.categoryExists(body.categoryId))) throw httpError("Category not found", 400);
   const imageProblem = galleryProblem(body.images);
   if (imageProblem) throw httpError(imageProblem, 400);
+
+  const sellMode = readSell(spec);
+  const readyChanges = body.readyChanges && typeof body.readyChanges === "object" ? body.readyChanges : {};
 
   const existing = id ? await repo.findWithImageIds(id) : null;
   if (id && !existing) throw httpError("Product not found", 404);
@@ -62,14 +103,16 @@ export async function saveSpecProduct(id, body) {
       const r = E.priceProduct(spec, { v: `${v.mid}:${v.k}`, col: v.col, sz: v.sz, opt: o.key });
       if (!q || (!r.missing && (q.missing || r.total < q.total))) q = r;
     }
-    const ready = v.stock === "ready";
+    const readyChange = readChange(readyChanges[v.key]);
+    const startsReady = sellMode ? sellMode !== "mto" : v.stock === "ready";
     return {
       sku: variantSku(code, v), key: v.key,
       price: q.total || 0, size: v.sz === "—" ? null : v.sz,
       metalType: E.metalById(v.mid)?.name || v.mid, metalPurity: v.k, metalColor: v.col,
       metalNetWeight: q.weight || null, weight: q.weight || null,
       isActive: !v.off,
-      stock: ready ? v.inStock : MTO_STOCK,
+      stock: startsReady ? (sellMode ? Math.max(0, readyChange) : v.inStock) : MTO_STOCK,
+      readyChange,
     };
   });
   const skus = rows.map((r) => r.sku);
@@ -103,7 +146,7 @@ export async function saveSpecProduct(id, body) {
   const images = cleanGallery(body.images);
   const collectionIds = Array.isArray(body.collectionIds) ? body.collectionIds : [];
 
-  const product = await repo.saveFromSpec({ id: id || null, fields: { ...fields, slug }, rows, images, collectionIds });
+  const product = await repo.saveFromSpec({ id: id || null, fields: { ...fields, slug }, rows, images, collectionIds, sellMode, staffId });
 
   // clean up Cloudinary images that were removed
   if (existing) {
@@ -112,5 +155,5 @@ export async function saveSpecProduct(id, body) {
     repo.unusedImageIds(drop).then((ids) => Promise.all(ids.map((pid) => deleteFromCloudinary(pid)))).catch((e) => console.error("Cloudinary cleanup:", e.message));
   }
   invalidateProductCache();
-  return { product, warnings, errors };
+  return { product: { ...product, formStock: await formStock(product) }, warnings, errors };
 }

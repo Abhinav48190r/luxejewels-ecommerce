@@ -25,7 +25,7 @@ export const pricingRepository = {
   rateLog: (take: number) => prisma.pricingRateLog.findMany({ orderBy: { createdAt: "desc" }, take }),
 
   /** Live product / set specs for a customer quote (inactive pieces are not quoted). */
-  activeProductSpec: (id: string) => prisma.product.findFirst({ where: { id, isActive: true }, select: { id: true, pricingSpec: true } }),
+  activeProductSpec: (id: string) => prisma.product.findFirst({ where: { id, isActive: true }, select: { id: true, name: true, pricingSpec: true } }),
   activeKitSpec: (id: string) => prisma.productKit.findFirst({ where: { id, isActive: true }, select: { id: true, setSpec: true } }),
 
   // ---- re-pricing of stored listing prices

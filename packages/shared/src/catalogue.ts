@@ -44,3 +44,28 @@ export const CART_MAX_QTY = 10;
 
 /** Stock written on a made-to-order variant so it never blocks checkout. Real (ready) stock is always below it. */
 export const MADE_TO_ORDER_STOCK = 9999;
+
+/** How a product is sold: only made on request, only from ready pieces, or ready pieces first and then made. */
+export const SELL_MODES = ["mto", "ready", "both"] as const;
+export type SellMode = (typeof SELL_MODES)[number];
+/** Longest making time the product form accepts. */
+export const MAKE_DAYS_MAX = 180;
+
+export type StockState = "ready" | "made-to-order" | "out";
+export interface StockLevel {
+  stockQuantity: number;
+  /** can be made once the ready pieces run out */
+  madeToOrder?: boolean;
+}
+
+/** Ready pieces of a variant (0 for one that is only made to order). */
+export const readyPieces = (v: StockLevel) => (v.stockQuantity < MADE_TO_ORDER_STOCK ? Math.max(0, v.stockQuantity) : 0);
+
+/**
+ * How an order for `qty` pieces of a variant is met. All from ready stock, or all made to order:
+ * a line is never split. The order transaction (takeStock) follows the same rule.
+ */
+export function stockState(v: StockLevel, qty = 1): StockState {
+  if (qty > 0 && readyPieces(v) >= qty) return "ready";
+  return v.stockQuantity >= MADE_TO_ORDER_STOCK || v.madeToOrder ? "made-to-order" : "out";
+}

@@ -1,6 +1,7 @@
 import { useState, useEffect, useMemo, useRef } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
-import { MADE_TO_ORDER_STOCK } from '@luxe/shared/catalogue';
+import { stockState } from '@luxe/shared/catalogue';
+import { deliveryFor, maxQty } from '../../utils/delivery';
 import { imageUrl, imageSrcSet } from '../../lib/images';
 import { productService } from '../../services/productService';
 import { useCart } from '../../context/CartContext';
@@ -50,10 +51,10 @@ const ProductDetailPage = () => {
   const touchX = useRef(null);
   // products made with the new pricing engine: customer picks metal/colour/size/stone, server prices it
   // Product structured data from what the page actually shows (live price, stock, reviews)
-  const stockLevels = (product?.variants || []).filter((v) => v.isActive !== false).map((v) => Number(v.stockQuantity) || 0);
+  const stockStates = (product?.variants || []).filter((v) => v.isActive !== false).map((v) => stockState({ stockQuantity: v.inventory?.stockQuantity ?? v.stockQuantity ?? 0, madeToOrder: v.madeToOrder }));
   const availability = product?.isActive === false ? 'Discontinued'
-    : stockLevels.some((n) => n > 0 && n < MADE_TO_ORDER_STOCK) ? 'InStock'
-      : stockLevels.some((n) => n >= MADE_TO_ORDER_STOCK) ? 'MadeToOrder' : 'OutOfStock';
+    : stockStates.includes('ready') ? 'InStock'
+      : stockStates.includes('made-to-order') ? 'MadeToOrder' : 'OutOfStock';
   const seoPrice = product ? Number(product.pricing?.quote?.total || product.pricing?.from || product.displayPrice || product.basePrice) || 0 : 0;
   useSeo(product ? {
     title: product.name,
@@ -78,6 +79,11 @@ const ProductDetailPage = () => {
     ],
   } : { title: 'Jewellery' });
   const live = useLiveQuote({ productId: product?.pricing ? product.id : null, initialQuote: product?.pricing?.quote || null });
+  const delivery = product?.pricing ? deliveryFor(live.quote?.delivery, quantity) : null;
+  const soldOut = delivery?.state === 'out';
+  const cantBuy = product?.pricing
+    ? !live.quote || live.loading || live.quote.missing || live.quote.offered === false || soldOut
+    : selectedVariant?.stockQuantity === 0;
 
   useEffect(() => {
     loadProduct();
@@ -388,10 +394,10 @@ const ProductDetailPage = () => {
             {product.pricing && (
               <>
                 <div className="py-8">
-                  <LivePriceCard quote={live.quote} loading={live.loading} error={live.error} quantity={quantity} from={product.pricing.from} note={live.quote?.stock === 'ready' && live.quote?.inStock ? 'In stock' : 'Made to order'} />
+                  <LivePriceCard quote={live.quote} loading={live.loading} error={live.error} quantity={quantity} from={product.pricing.from} delivery={delivery} />
                 </div>
                 <div className="py-6 border-t border-obsidian-700/30">
-                  <ProductOptionPicker options={product.pricing.options} sel={live.sel} resolved={live.quote?.selection} onChange={live.setSel} onSizeGuide={guideKindFor(product.pricing.options.cat) ? () => setShowSizeGuide(true) : undefined} />
+                  <ProductOptionPicker options={product.pricing.options} soldOut={product.pricing.soldOut} sel={live.sel} resolved={live.quote?.selection} onChange={live.setSel} onSizeGuide={guideKindFor(product.pricing.options.cat) ? () => setShowSizeGuide(true) : undefined} />
                 </div>
                 {/* find my size + photo try-on */}
                 <div className="pb-6 flex flex-wrap gap-2">
@@ -603,7 +609,7 @@ const ProductDetailPage = () => {
                     aria-label="Increase quantity"
                     onClick={() => setQuantity(quantity + 1)}
                     disabled={
-                      product.pricing ? quantity >= 10 : selectedVariant?.stockQuantity != null &&
+                      product.pricing ? quantity >= maxQty(live.quote?.delivery) : selectedVariant?.stockQuantity != null &&
                       quantity >= selectedVariant.stockQuantity
                     }
                     className="w-12 h-12 flex items-center justify-center text-obsidian-200 hover:text-gold-500 transition-colors disabled:opacity-30"
@@ -634,19 +640,17 @@ const ProductDetailPage = () => {
             <div className="py-8 space-y-3">
               <button
                 onClick={() => handleAddToCart()}
-                disabled={
-                  isAddingToCart || (product.pricing ? !live.quote || live.loading || live.quote.missing || live.quote.offered === false : selectedVariant?.stockQuantity === 0)
-                }
+                disabled={isAddingToCart || cantBuy}
                 className="w-full btn-liquid-gold justify-center !py-4"
               >
                 <ShoppingBag size={18} />
-                {isAddingToCart ? 'Adding...' : 'Add to Bag'}
+                {isAddingToCart ? 'Adding...' : soldOut ? delivery.title : 'Add to Bag'}
               </button>
 
               <div className="flex gap-3">
                 <button
                   onClick={handleBuyNow}
-                  disabled={product.pricing ? !live.quote || live.loading || live.quote.missing || live.quote.offered === false : selectedVariant?.stockQuantity === 0}
+                  disabled={cantBuy}
                   className="flex-1 btn-glass justify-center !py-4"
                 >
                   Buy Now
@@ -769,7 +773,7 @@ const ProductDetailPage = () => {
                 )}
                 <SpecBlock title="Good to know">
                   <SpecRow label="Price" value="Live — follows today's metal rate" />
-                  <SpecRow label="Made" value={live.quote?.stock === 'ready' ? 'Ready to ship' : 'Made to order for you'} />
+                  <SpecRow label="Made" value={delivery?.title} />
                   <SpecRow label="Gender" value={product.gender} />
                 </SpecBlock>
               </div>
@@ -1046,10 +1050,10 @@ const ProductDetailPage = () => {
         <button
           type="button"
           onClick={() => handleAddToCart()}
-          disabled={isAddingToCart || (product.pricing ? !live.quote || live.loading || live.quote.missing || live.quote.offered === false : selectedVariant?.stockQuantity === 0)}
+          disabled={isAddingToCart || cantBuy}
           className="btn-liquid-gold !py-3 !px-5 shrink-0"
         >
-          <ShoppingBag size={16} /> {isAddingToCart ? 'Adding…' : 'Add to Bag'}
+          <ShoppingBag size={16} /> {isAddingToCart ? 'Adding…' : soldOut ? delivery.title : 'Add to Bag'}
         </button>
       </div>
 

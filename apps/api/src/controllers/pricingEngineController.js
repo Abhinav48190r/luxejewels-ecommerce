@@ -2,6 +2,7 @@ import { pricingRepository } from "../repositories/pricingRepository.ts";
 import { sendSuccess, sendError } from "../utils/response.js";
 import { loadMaster, saveMaster, proposeRate, approvePending, rejectPending, rateHistory, getEngine } from "../pricing/masterStore.js";
 import { createEngine, publicQuote } from "@luxe/shared/pricing/engine";
+import { quoteDelivery } from "../services/deliveryService.js";
 
 const REQUIRED_KEYS = ["settings", "rates", "metals", "stones", "making", "sizes", "cats", "lists", "tax"];
 
@@ -44,7 +45,8 @@ class PricingEngineController {
         const p = await pricingRepository.activeProductSpec(productId);
         if (!p) return sendError(res, "Product not found", [], 404);
         if (!p.pricingSpec) return sendError(res, "This product is not set up for live pricing yet", [], 422);
-        return sendSuccess(res, "Quote", publicQuote(E.priceProduct(p.pricingSpec, selection)));
+        const q = E.priceProduct(p.pricingSpec, selection);
+        return sendSuccess(res, "Quote", { ...publicQuote(q), delivery: await quoteDelivery(E, p, q) });
       }
       if (kitId) {
         const k = await pricingRepository.activeKitSpec(kitId);
@@ -122,7 +124,7 @@ class PricingEngineController {
       }
       const variants = E.physVariants(spec).map((v) => {
         const r = E.priceProduct(spec, { v: `${v.mid}:${v.k}`, col: v.col, sz: v.sz, opt: selection.opt });
-        return { key: v.key, mid: v.mid, k: v.k, col: v.col, sz: v.sz, off: v.off, stock: v.stock, weight: r.weight, total: r.total, cost: r.cost, marginPct: r.marginPct, missing: r.missing };
+        return { key: v.key, mid: v.mid, k: v.k, col: v.col, sz: v.sz, off: v.off, weight: r.weight, total: r.total, cost: r.cost, marginPct: r.marginPct, missing: r.missing };
       });
       sendSuccess(res, "Preview", {
         price: E.priceProduct(spec, selection, { discount }), options: E.productOptions(spec), errors: E.validateProduct(spec),

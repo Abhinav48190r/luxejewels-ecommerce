@@ -23,6 +23,7 @@ export async function listInventory(query = {}) {
       variant: {
         id: inv.productVariant?.id,
         sku: inv.productVariant?.sku,
+        madeToOrder: !!inv.productVariant?.madeToOrder,
         size: inv.productVariant?.size,
         metalType: inv.productVariant?.metalType,
         metalPurity: inv.productVariant?.metalPurity,

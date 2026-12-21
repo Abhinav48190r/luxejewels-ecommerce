@@ -8,6 +8,7 @@ import Breadcrumb from '../../components/common/Breadcrumb';
 import { uploadService } from '../../services/uploadService';
 import FreeShippingProgress from '../../components/cart/FreeShippingProgress';
 import { inr } from '../../utils/format';
+import { bagDelivery, byDate, maxQty } from '../../utils/delivery';
 import {
   ShoppingBag, Trash2, Minus, Plus, ArrowRight, ArrowLeft,
   Layers, Package, Shield, Truck, Award, Tag, Info, Heart,
@@ -190,8 +191,9 @@ const CartPage = () => {
 
                     {item.configLabel && <p className="text-xs text-obsidian-300 mb-2 leading-relaxed">{item.configLabel}</p>}
                     {item.available === false && (
-                      <p className="text-xs text-ruby-400 mb-2" role="alert">These options are no longer available. Please remove this item and choose again.</p>
+                      <p className="text-xs text-ruby-400 mb-2" role="alert">{item.problem ? `${item.problem}. ${item.delivery?.left > 0 ? 'Please lower the quantity.' : 'Please remove this item or choose other options.'}` : 'These options are no longer available. Please remove this item and choose again.'}</p>
                     )}
+                    {bagDelivery(item.delivery) && <p className="text-xs text-obsidian-300 mb-2">{bagDelivery(item.delivery)}</p>}
                     <p className="text-xs text-obsidian-400 mb-3 tabular-nums">{inr(bd.unitTotal)} each</p>
 
                     <div className="flex items-center justify-between gap-3">
@@ -203,7 +205,7 @@ const CartPage = () => {
                         </button>
                         <span className="text-sm text-obsidian-50 tabular-nums min-w-[28px] text-center font-semibold" aria-live="polite">{item.quantity}</span>
                         <button type="button" onClick={() => handleQuantityChange(item.id, item.quantity + 1)}
-                          disabled={item.quantity >= MAX_QTY || busy || item.available === false} aria-label="Increase quantity"
+                          disabled={item.quantity >= (item.type === 'KIT' ? MAX_QTY : maxQty(item.delivery)) || busy || item.available === false} aria-label="Increase quantity"
                           className="w-11 h-11 inline-flex items-center justify-center text-obsidian-300 hover:text-gold-500 transition-colors disabled:opacity-30">
                           <Plus size={13} />
                         </button>
@@ -289,12 +291,14 @@ const CartPage = () => {
               </div>
             </div>
 
+            {cart.delivery && <p className="mt-5 text-sm text-obsidian-300 flex items-center gap-2"><Truck size={15} className="text-gold-500 shrink-0" /> {byDate(cart.delivery.maxDays)}</p>}
+
             <button type="button" onClick={() => navigate('/checkout')} disabled={!canCheckout}
               className="hidden lg:inline-flex btn-liquid-gold w-full justify-center mt-6 disabled:opacity-50">
               Proceed to Checkout <ArrowRight size={16} />
             </button>
             {unavailable > 0 && (
-              <p className="text-xs text-ruby-400 mt-3 text-center" role="alert">Remove the item(s) marked unavailable to continue.</p>
+              <p className="text-xs text-ruby-400 mt-3 text-center" role="alert">Fix or remove the item(s) marked above to continue.</p>
             )}
 
             <div className="mt-6 pt-6 border-t border-white/5 grid grid-cols-3 gap-3">

@@ -1,7 +1,7 @@
 // Live, server-priced choices for products and sets made with the new pricing engine.
 // The browser only sends choices; every number shown comes from POST /pricing/quote.
 import { useEffect, useRef, useState } from 'react';
-import { Sparkles } from 'lucide-react';
+import { Sparkles, Truck, Hammer, CircleSlash } from 'lucide-react';
 import pricingEngineService from '../../services/pricingEngineService';
 import { inr } from '../../utils/format';
 
@@ -51,10 +51,10 @@ export function useLiveQuote({ productId, kitId, initialQuote }) {
   return { sel, setSel, quote, loading, error };
 }
 
-const Pill = ({ on, onClick, children }) => (
-  <button type="button" onClick={onClick} aria-pressed={on}
-    className={`min-h-[44px] px-5 rounded-xl border text-sm font-medium transition-all ${on ? 'border-gold-400 bg-gold-400/15 text-gold-600 shadow-gold-glow' : 'border-obsidian-700/40 text-obsidian-200 hover:border-gold-400/60 hover:bg-gold-400/5'}`}>
-    {children}
+const Pill = ({ on, onClick, soldOut, children }) => (
+  <button type="button" onClick={onClick} aria-pressed={on} title={soldOut ? 'Sold out' : undefined}
+    className={`min-h-[44px] px-5 rounded-xl border text-sm font-medium transition-all ${on ? 'border-gold-400 bg-gold-400/15 text-gold-600 shadow-gold-glow' : 'border-obsidian-700/40 text-obsidian-200 hover:border-gold-400/60 hover:bg-gold-400/5'} ${soldOut ? 'line-through opacity-60' : ''}`}>
+    {children}{soldOut && <span className="sr-only"> (sold out)</span>}
   </button>
 );
 const Label = ({ children, right }) => (
@@ -65,7 +65,7 @@ const Label = ({ children, right }) => (
 );
 
 // include: which groups to show — the Quick Add popup shows only metal, colour and size
-export function ProductOptionPicker({ options, sel, resolved, onChange, onSizeGuide, include = ['metal', 'colour', 'size', 'stone'] }) {
+export function ProductOptionPicker({ options, sel, resolved, onChange, onSizeGuide, include = ['metal', 'colour', 'size', 'stone'], soldOut = [] }) {
   const cur = resolved || sel || {};
   const show = (k) => include.includes(k);
   const metal = options.metals.find((m) => m.value === cur.v) || options.metals[0];
@@ -85,7 +85,7 @@ export function ProductOptionPicker({ options, sel, resolved, onChange, onSizeGu
         <div>
           <Label right={onSizeGuide ? <button type="button" onClick={onSizeGuide} className="text-xs uppercase tracking-[0.2em] text-gold-500 hover:text-gold-400 font-semibold underline-offset-4 hover:underline">Size guide</button> : null}>{options.sizeLabel}</Label>
           <div className="flex flex-wrap gap-2">
-            {options.sizes.map((s) => <Pill key={s} on={String(s) === String(cur.sz)} onClick={() => onChange({ ...cur, sz: s })}>{s}</Pill>)}
+            {options.sizes.map((s) => <Pill key={s} soldOut={soldOut.includes(`${cur.v}|${cur.col}|${s}`)} on={String(s) === String(cur.sz)} onClick={() => onChange({ ...cur, sz: s })}>{s}</Pill>)}
           </div>
         </div>
       )}
@@ -98,7 +98,19 @@ export function ProductOptionPicker({ options, sel, resolved, onChange, onSizeGu
   );
 }
 
-export function LivePriceCard({ quote, loading, error, quantity = 1, from, note }) {
+const DELIVERY_ICON = { ready: Truck, 'made-to-order': Hammer, out: CircleSlash };
+export function DeliveryLine({ delivery, className = '' }) {
+  if (!delivery) return null;
+  const Icon = DELIVERY_ICON[delivery.state];
+  return (
+    <p className={`flex items-start gap-2 text-sm ${className}`} data-testid="delivery">
+      <Icon size={16} className={`mt-0.5 shrink-0 ${delivery.state === 'out' ? 'text-ruby-500' : 'text-gold-500'}`} aria-hidden="true" />
+      <span><b className="text-obsidian-50">{delivery.title}</b>{delivery.detail && <span className="text-obsidian-300"> · {delivery.detail}</span>}</span>
+    </p>
+  );
+}
+
+export function LivePriceCard({ quote, loading, error, quantity = 1, from, delivery }) {
   if (!quote) return null;
   const unavailable = quote.missing || quote.error || quote.offered === false;
   return (
@@ -112,7 +124,8 @@ export function LivePriceCard({ quote, loading, error, quantity = 1, from, note 
             <span className={`font-serif text-4xl md:text-5xl font-bold text-gradient-gold tabular-nums transition-opacity ${loading ? 'animate-pulse opacity-50' : ''}`} data-testid="live-price">{inr(quote.total)}</span>
             {from && from < quote.total && <span className="text-xs text-obsidian-500">from {inr(from)}</span>}
           </div>
-          <p className="text-xs text-obsidian-500 mt-2">Inclusive of {quote.gstPct}% GST{note ? ` · ${note}` : ''}</p>
+          <p className="text-xs text-obsidian-500 mt-2">Inclusive of {quote.gstPct}% GST</p>
+          <DeliveryLine delivery={delivery} className="mt-4" />
           <div className="mt-6 pt-4 border-t border-obsidian-700/30 space-y-2 text-xs text-obsidian-400">
             {(quote.customer || []).map((l) => (
               <div key={l.label} className="flex justify-between"><span>{l.label === 'Other' ? 'Hallmarking & certificate' : l.label === 'Metal' ? `Metal${quote.weight ? ` (${quote.weight} g)` : ''}` : l.label}</span><span className="text-obsidian-100 tabular-nums">{inr(l.value)}</span></div>

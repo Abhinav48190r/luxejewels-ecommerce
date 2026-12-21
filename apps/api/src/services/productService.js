@@ -4,6 +4,10 @@ import { cache, cacheKeys } from "../utils/cache.js";
 import { deleteFromCloudinary } from "../middleware/upload.js";
 import { getEngine } from "../pricing/masterStore.js";
 import { publicQuote } from "@luxe/shared/pricing/engine";
+import { stockState } from "@luxe/shared/catalogue";
+import { formStock, rowsByKey } from "../pricing/productSpecService.js";
+import { deliveryOf, levelOf } from "./deliveryService.js";
+import settingsService from "./settingsService.js";
 
 const round2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
 const num = (v, fallback = 0) => {
@@ -123,7 +127,23 @@ class ProductService {
       const E = await getEngine();
       const sp = product.pricingSpec;
       const from = E.fromPriceProduct(sp);
-      pricing = { options: E.productOptions(sp), from: from ? from.total : null, quote: publicQuote(E.priceProduct(sp, {})) };
+      const { shipping } = await settingsService.get();
+      const rows = rowsByKey(E, product);
+      const levels = E.physVariants(sp).filter((v) => !v.off).map((v) => ({ ...v, level: levelOf(rows[v.key]) }));
+      const soldOut = levels.filter((v) => stockState(v.level) === "out").map((v) => v.key);
+      let q = E.priceProduct(sp, {});
+      // open on a ready piece if there is one (the listing card says "Ready to ship"), in the usual
+      // metal and colour when possible; otherwise on one that can be ordered
+      const isReady = (v) => stockState(v.level) === "ready";
+      const usual = q.selection || {};
+      const inUsual = (v) => `${v.mid}:${v.k}` === usual.v && v.col === usual.col;
+      const current = levels.find((v) => v.key === q.variantKey);
+      const open = (current && isReady(current) && current)
+        || levels.find((v) => isReady(v) && inUsual(v)) || levels.find(isReady)
+        || (!soldOut.includes(q.variantKey) && current) || levels.find((v) => !soldOut.includes(v.key));
+      if (open && open.key !== q.variantKey) q = E.priceProduct(sp, { v: `${open.mid}:${open.k}`, col: open.col, sz: open.sz });
+      const delivery = q.error ? null : deliveryOf(levelOf(rows[q.variantKey]), sp, shipping);
+      pricing = { options: E.productOptions(sp), from: from ? from.total : null, soldOut, quote: { ...publicQuote(q), delivery } };
     }
 
     const result = {
@@ -146,7 +166,7 @@ class ProductService {
   async getProductById(id) {
     const product = await repo.findForEditor(id);
     if (!product) throw new Error("Product not found");
-    return product;
+    return { ...product, formStock: await formStock(product) };
   }
 
   async getFeaturedProducts(limit = 8) {

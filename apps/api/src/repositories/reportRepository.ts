@@ -25,7 +25,7 @@ export const reportRepository = {
       prisma.order.findMany({ take: 8, orderBy: { createdAt: "desc" }, include: { user: { select: { name: true, email: true } } } }),
       // same source and threshold as the Inventory page (orders decrement the Inventory table)
       prisma.inventory.findMany({
-        where: { stockQuantity: { lte: 10 }, productVariant: { isActive: true, product: { isActive: true } } },
+        where: { stockQuantity: { lte: 10 }, productVariant: { isActive: true, product: { isActive: true } }, NOT: { stockQuantity: 0, productVariant: { madeToOrder: true } } },
         take: 6,
         include: { productVariant: { select: { id: true, sku: true, product: { select: { name: true, slug: true } } } } },
         orderBy: { stockQuantity: "asc" },

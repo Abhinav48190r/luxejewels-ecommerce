@@ -16,6 +16,7 @@ export type ErrorCode =
   | "INTERNAL"
   // checkout reasons the storefront can act on
   | "OUT_OF_STOCK"
+  | "STOCK_CHANGED"
   | "COUPON_INVALID"
   | "COUPON_NOT_STARTED"
   | "COUPON_EXPIRED"

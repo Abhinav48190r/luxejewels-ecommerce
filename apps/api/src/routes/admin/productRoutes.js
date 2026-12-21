@@ -16,7 +16,7 @@ router.get("/kits", kitController.getAllKits); // admin list: may include inacti
 
 // 6-step product form (pricing engine spec)
 const specSave = (getId) => h(async (req, res) => {
-  const out = await saveSpecProduct(getId(req), req.body || {});
+  const out = await saveSpecProduct(getId(req), req.body || {}, req.user?.id || null);
   res.status(getId(req) ? 200 : 201).json({
     success: true,
     message: out.warnings.length ? out.warnings[0] : "Product saved",

@@ -22,6 +22,8 @@ export interface StockLine {
   quantity: number;
   /** for the "no longer in stock" message */
   name?: string | null;
+  /** days this piece takes to make when it isn't taken from ready stock */
+  makeDays?: number;
 }
 
 export interface AdminOrderFilter {
@@ -54,10 +56,13 @@ function adminWhere(f: AdminOrderFilter): Prisma.OrderWhereInput {
 
 /**
  * Takes the stock for an order. The check and the write are one statement per line, so two orders
- * can never both take the last piece. Made-to-order variants keep their stock marker and only count
- * the sale. Every line is written to the StockMove ledger, which is what a cancel gives back.
+ * can never both take the last piece. A line that ready stock can't cover is made to order when the
+ * variant allows it: its stock stays as it is and only the sale is counted (same rule as stockState).
+ * Every line is written to the StockMove ledger, which is what a cancel gives back.
+ * Returns the longest making time among the lines that have to be made.
  */
-async function takeStock(tx: Tx, orderId: string, lines: StockLine[]) {
+async function takeStock(tx: Tx, orderId: string, lines: StockLine[]): Promise<number> {
+  let makeDays = 0;
   for (const line of lines) {
     if (!line.variantId) continue;
     const q = line.quantity;
@@ -68,14 +73,16 @@ async function takeStock(tx: Tx, orderId: string, lines: StockLine[]) {
     let madeToOrder = false;
     if (real.count === 0) {
       const made = await tx.inventory.updateMany({
-        where: { productVariantId: line.variantId, stockQuantity: { gte: MADE_TO_ORDER_STOCK } },
+        where: { productVariantId: line.variantId, OR: [{ stockQuantity: { gte: MADE_TO_ORDER_STOCK } }, { productVariant: { madeToOrder: true } }] },
         data: { soldQuantity: { increment: q } },
       });
       if (made.count === 0) throw conflict(`${line.name || "A piece in your bag"} is no longer in stock in that quantity. Please update your bag.`, { code: "OUT_OF_STOCK" });
       madeToOrder = true;
+      makeDays = Math.max(makeDays, line.makeDays || 0);
     }
     await tx.stockMove.create({ data: { variantId: line.variantId, orderId, quantity: -q, reason: "ORDER", madeToOrder } });
   }
+  return makeDays;
 }
 
 /** Gives back exactly what the order took (from the ledger). Orders placed before the ledger use their items. */
@@ -113,6 +120,8 @@ export const orderRepository = {
     userId: string;
     data: Omit<Prisma.OrderUncheckedCreateInput, "userId">;
     stock: StockLine[];
+    /** days shipping takes at most; making time is added for pieces that have to be made */
+    shipDays: number;
     couponCode: string | null;
     couponPerUserLimit?: number | null;
     /** PAN / Form 60 for orders above ₹2,00,000 (already encrypted) */
@@ -121,7 +130,10 @@ export const orderRepository = {
     prisma.$transaction(async (tx) => {
       const order = await tx.order.create({ data: { ...input.data, userId: input.userId }, include: { orderItems: true } });
       await tx.orderStatusHistory.create({ data: { orderId: order.id, status: "PENDING", note: "Order placed successfully" } });
-      await takeStock(tx, order.id, input.stock);
+      // the date is set once it is certain which pieces come from stock
+      const makeDays = await takeStock(tx, order.id, input.stock);
+      const estimatedDelivery = new Date(Date.now() + (input.shipDays + makeDays) * 86400000);
+      await tx.order.update({ where: { id: order.id }, data: { estimatedDelivery } });
       if (input.pan) await tx.orderPan.create({ data: { orderId: order.id, ...input.pan } });
       if (input.couponCode) {
         // counted only while uses are left, in the same statement as the check
@@ -133,7 +145,7 @@ export const orderRepository = {
         }
       }
       await tx.cartItem.deleteMany({ where: { userId: input.userId } });
-      return order;
+      return { ...order, estimatedDelivery };
     }),
 
   pageForUser: (userId: string, skip: number, take: number) =>

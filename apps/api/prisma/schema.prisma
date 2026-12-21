@@ -329,6 +329,8 @@ model ProductVariant {
   price          Decimal  @db.Decimal(10, 2)
   compareAtPrice Decimal? @db.Decimal(10, 2)
   stockQuantity  Int      @default(0)
+  /// also made on request once the ready pieces run out
+  madeToOrder    Boolean  @default(false)
   size           String?
   metalType      String?
   metalPurity    String?

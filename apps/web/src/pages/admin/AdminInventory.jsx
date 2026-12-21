@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { MADE_TO_ORDER_STOCK } from '@luxe/shared/catalogue';
 import { adminService } from '../../services/adminService';
 import Loader from '../../components/common/Loader';
 import Modal from '../../components/common/Modal';
@@ -104,19 +105,20 @@ const AdminInventory = () => {
 
   const openUpdateModal = (item) => {
     setSelectedItem(item);
-    setNewStock(item.stockQuantity);
+    setNewStock(item.stockQuantity >= MADE_TO_ORDER_STOCK ? '' : item.stockQuantity);
     setThreshold(item.lowStockThreshold || 10);
     setShowModal(true);
   };
 
   const handleUpdateStock = async () => {
     const whole = (v) => /^\d{1,6}$/.test(String(v).trim());
-    if (!whole(newStock)) return toast.error('Stock must be a whole number (0 or more)');
+    const onlyMade = selectedItem.stockQuantity >= MADE_TO_ORDER_STOCK;
+    if (!(onlyMade && String(newStock).trim() === '') && !whole(newStock)) return toast.error('Stock must be a whole number (0 or more)');
     if (!whole(threshold)) return toast.error('Low-stock alert must be a whole number');
     setSaving(true);
     try {
       const response = await adminService.updateInventory(selectedItem.id, {
-        stockQuantity: parseInt(newStock),
+        ...(String(newStock).trim() === '' ? {} : { stockQuantity: parseInt(newStock) }),
         lowStockThreshold: parseInt(threshold),
       });
       if (response.success) {
@@ -321,7 +323,8 @@ const AdminInventory = () => {
                 {inventory.map((item) => {
                   const t = item.lowStockThreshold || 10;
                   const isLow = item.stockQuantity > 0 && item.stockQuantity <= t;
-                  const isOut = item.stockQuantity === 0;
+                  const onlyMade = item.stockQuantity >= MADE_TO_ORDER_STOCK; // no ready pieces to count
+                  const isOut = item.stockQuantity === 0 && !item.variant?.madeToOrder;
 
                   return (
                     <tr key={item.id} className="hover:bg-white/[0.02] transition-colors">
@@ -339,7 +342,7 @@ const AdminInventory = () => {
                         </code>
                       </td>
                       <td className="px-5 py-4">
-                        <div className="flex items-center gap-2">
+                        {onlyMade ? <span className="text-sm text-obsidian-300">Made to order</span> : <div className="flex items-center gap-2">
                           <button
                             onClick={() => handleQuickAdjust(item, -1)}
                             disabled={item.stockQuantity === 0}
@@ -366,7 +369,7 @@ const AdminInventory = () => {
                           >
                             <Plus size={11} />
                           </button>
-                        </div>
+                        </div>}
                       </td>
                       <td className="px-5 py-4 text-sm text-obsidian-400 tabular-nums">
                         {item.reservedQuantity || 0}
@@ -380,7 +383,7 @@ const AdminInventory = () => {
                             isOut ? 'badge-ruby' : isLow ? 'badge-gold' : 'badge-jade'
                           }
                         >
-                          {isOut ? 'Out of Stock' : isLow ? 'Low Stock' : 'In Stock'}
+                          {onlyMade || (item.stockQuantity === 0 && !isOut) ? 'Made to order' : isOut ? 'Out of Stock' : isLow ? 'Low Stock' : 'In Stock'}
                         </span>
                       </td>
                       <td className="px-5 py-4 text-right">
@@ -456,6 +459,9 @@ const AdminInventory = () => {
                 min="0"
                 className="input-glass !text-2xl font-sans tabular-nums"
               />
+              {selectedItem.stockQuantity >= MADE_TO_ORDER_STOCK && (
+                <p className="text-xs text-obsidian-400 mt-2">This piece is made to order. Leave it empty to keep it so. If you type a number, only that many can be sold. To sell ready pieces and still make more, choose &ldquo;Both&rdquo; in the product form.</p>
+              )}
             </div>
 
             <div>

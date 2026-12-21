@@ -82,7 +82,7 @@ export default function MiniBag() {
                 <div className="min-w-0 flex-1">
                   <Link to={href} className="text-sm font-semibold text-obsidian-50 hover:underline underline-offset-4 line-clamp-2">{name}</Link>
                   {it.configLabel && <p className="text-xs text-obsidian-400 mt-1 line-clamp-2">{it.configLabel}</p>}
-                  {it.available === false && <p className="text-xs text-ruby-600 mt-1" role="alert">No longer available — please remove</p>}
+                  {it.available === false && <p className="text-xs text-ruby-600 mt-1" role="alert">{it.problem || 'No longer available — please remove'}</p>}
                   <div className="flex items-center justify-between mt-2">
                     <span className="text-xs text-obsidian-400 tabular-nums">Qty {it.quantity}</span>
                     <span className="text-sm font-bold text-obsidian-50 tabular-nums">{inr(it.priceBreakdown?.lineTotal ?? it.total)}</span>
@@ -109,7 +109,7 @@ export default function MiniBag() {
               Checkout <ArrowRight size={16} />
             </button>
             <Link to="/cart" onClick={closeBag} className="btn-glass w-full">View bag</Link>
-            {blocked && <p className="text-xs text-ruby-600 text-center" role="alert">Remove the unavailable item to continue.</p>}
+            {blocked && <p className="text-xs text-ruby-600 text-center" role="alert">Open your bag to fix the marked item.</p>}
           </footer>
         )}
       </aside>

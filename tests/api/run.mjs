@@ -30,6 +30,7 @@ const SUITES = [
   { name: "wishlist-reviews", file: "wishlist-reviews.mjs" },
   { name: "content-contact", file: "content-contact.mjs" },
   { name: "order-safety", file: "order-safety.mjs" },
+  { name: "ready-stock", file: "ready-stock.mjs" },
   { name: "payments", file: "payments.mjs" },
   { name: "bag-checkout", file: "bag-checkout.mjs" },
   { name: "orders-invoices", file: "orders-invoices.mjs" },

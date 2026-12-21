@@ -1,9 +1,10 @@
 import { cartRepository as repo, NO_CONFIG } from "../repositories/cartRepository.ts";
 import { getEngine } from "../pricing/masterStore.js";
-import { productCode, variantSku } from "../pricing/productSpecService.js";
+import { stockRepository } from "../repositories/stockRepository.ts";
+import { deliveryOf, levelOf, skuOfSelection } from "./deliveryService.js";
 import settingsService from "./settingsService.js";
 import { couponProblem, couponError } from "./couponRules.ts";
-import { CART_MAX_QTY } from "@luxe/shared/catalogue";
+import { CART_MAX_QTY, MADE_TO_ORDER_STOCK, readyPieces, stockState } from "@luxe/shared/catalogue";
 
 const round2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
 const GST_RATE = 0.03;
@@ -11,6 +12,9 @@ const DEFAULT_MAKING_PERCENT = 10;
 // shipping fee + free-shipping limit come from Admin → Settings (settingsService)
 
 const httpErr = (m, status) => { const e = new Error(m); e.statusCode = status; return e; };
+
+const soldOutMessage = (left) => (left > 0 ? `Only ${left} left in stock` : "This piece is sold out in these options");
+const soldOut = (left) => Object.assign(httpErr(soldOutMessage(left), 409), { code: "OUT_OF_STOCK" });
 
 // The engine falls back to defaults for unknown options. For the cart we refuse instead,
 // so a customer never silently gets a different size / metal / stone than they picked.
@@ -139,6 +143,8 @@ class CartService {
       }
     }
 
+    await this.#addDelivery(E, lines);
+
     // ---------- coupon: making charges only ----------
     const unitMaking = (l) => (l.engine ? Number(l.q.makingV) || 0 : Number(l.bd.making) || 0);
     const preTotal = lines.filter((l) => l.available).reduce((a, l) => a + (l.engine ? l.q.total : l.bd.unitTotal) * l.qty, 0);
@@ -184,7 +190,7 @@ class CartService {
       }
       if (coupon) coupon.discount += bd.discount * qty;
 
-      const base = { id: item.id, quantity: qty, price: bd.unitTotal, total: bd.lineTotal, priceBreakdown: bd, customConfiguration: item.customConfiguration, configLabel: label, snapshot, available: l.available };
+      const base = { id: item.id, quantity: qty, price: bd.unitTotal, total: bd.lineTotal, priceBreakdown: bd, customConfiguration: item.customConfiguration, configLabel: label, snapshot, available: l.available, delivery: l.delivery || null, ...(l.stockProblem ? { problem: l.stockProblem } : {}) };
       if (l.kind === "KIT") {
         items.push({ ...base, type: "KIT", kitId: item.kitId, productId: null, variantId: null, product: null, variant: null,
           kit: { id: item.kit.id, name: item.kit.name, slug: item.kit.slug, image: item.kit.images?.[0]?.url || null, kitType: item.kit.kitType, componentCount: l.engine ? (l.q.components || []).filter((c) => c.included).length : item.kit.components?.length || 0 } });
@@ -205,12 +211,15 @@ class CartService {
     if (coupon) { coupon.discount = round2(coupon.discount); if (!coupon.note && coupon.discount + 0.5 < coupon.requested) coupon.note = "Discount limited to protect the minimum margin"; }
 
     // free shipping is judged on what the customer pays for the goods, after any coupon
+    const timed = lines.filter((l) => l.available && l.delivery);
     const { fee: shippingFee, freeAbove } = await settingsService.shippingFor(Math.max(0, totals.subtotal - totals.discount));
     return {
       items,
       subtotal: round2(totals.subtotal),
       itemCount: items.reduce((s, i) => s + i.quantity, 0),
       unavailableCount: items.filter((i) => !i.available).length,
+      // everything ships together, so the slowest line sets the date
+      delivery: timed.length ? { minDays: Math.max(...timed.map((l) => l.delivery.minDays)), maxDays: Math.max(...timed.map((l) => l.delivery.maxDays)) } : null,
       coupon,
       totals: {
         metal: round2(totals.metal), making: round2(totals.making), stones: round2(totals.stones), hallmarking: round2(totals.hallmarking),
@@ -219,6 +228,42 @@ class CartService {
         finalTotal: round2(totals.grandTotal + shippingFee),
       },
     };
+  }
+
+  /**
+   * Ready to ship, made to order or sold out for every line, in bag order: two lines of the same
+   * piece (say, with different stones) share its ready stock, as they do when the order is placed.
+   */
+  async #addDelivery(E, lines) {
+    const { shipping } = await settingsService.get();
+    const pieces = lines.filter((l) => l.engine === "product" && l.available);
+    for (const l of pieces) l.sku = skuOfSelection(E, l.spec, l.item.product.name, l.sel);
+    const [byId, bySku] = await Promise.all([
+      stockRepository.byIds(pieces.map((l) => l.item.variantId).filter(Boolean)),
+      stockRepository.bySkus(pieces.filter((l) => !l.item.variantId).map((l) => l.sku)),
+    ]);
+    const taken = new Map();
+    for (const l of pieces) {
+      const row = l.item.variantId ? byId.find((v) => v.id === l.item.variantId) : bySku.find((v) => v.sku === l.sku);
+      const level = levelOf(row);
+      if (row && level.stockQuantity < MADE_TO_ORDER_STOCK) level.stockQuantity = Math.max(0, level.stockQuantity - (taken.get(row.id) || 0));
+      l.delivery = deliveryOf(level, l.spec, shipping, l.qty);
+      if (row && l.delivery.state === "ready") taken.set(row.id, (taken.get(row.id) || 0) + l.qty);
+      if (l.delivery.state === "out") {
+        l.available = false;
+        l.stockProblem = soldOutMessage(l.delivery.left);
+      }
+    }
+    // sets are put together to order; they have no making time of their own yet
+    for (const l of lines) if (l.engine === "set" && l.available) l.delivery = deliveryOf({ stockQuantity: MADE_TO_ORDER_STOCK }, null, shipping);
+  }
+
+  /** Refuses more ready pieces than there are, unless the piece can also be made. */
+  async #checkStock(variantId, quantity) {
+    if (!variantId) return;
+    const [row] = await stockRepository.byIds([variantId]);
+    const level = levelOf(row);
+    if (stockState(level, quantity) === "out") throw soldOut(readyPieces(level));
   }
 
   // ============================================================
@@ -250,9 +295,7 @@ class CartService {
         if (q.error || q.missing) throw httpErr("This product can't be ordered with these options right now", 400); assertSameChoice(selection || {}, q.selection);
         if (q.offered === false) throw httpErr("This combination is not available", 400);
         const s = q.selection;
-        const [, k] = s.v.split(":");
-        const sku = variantSku(productCode(E, product.pricingSpec, product.name), { k, col: s.col, sz: s.sz });
-        const v = await repo.variantBySku(productId, sku);
+        const v = await repo.variantBySku(productId, skuOfSelection(E, product.pricingSpec, product.name, s));
         configKey = `p:${productId}:${s.v}|${s.col}|${s.sz}|${s.opt}`;
         data = { productId, variantId: v?.id || null, kitId: null, customConfiguration: s };
       } else {
@@ -267,8 +310,10 @@ class CartService {
 
     // the same piece with the same choices is one line, never more than CART_MAX_QTY
     const existing = await repo.findByConfig(userId, configKey);
-    if (existing) return repo.setQuantity(existing.id, Math.min(CART_MAX_QTY, existing.quantity + quantity));
-    return repo.createLine(userId, Math.min(CART_MAX_QTY, quantity), configKey, data);
+    const total = Math.min(CART_MAX_QTY, (existing?.quantity || 0) + quantity);
+    await this.#checkStock(data.variantId, total);
+    if (existing) return repo.setQuantity(existing.id, total);
+    return repo.createLine(userId, total, configKey, data);
   }
 
   async updateCartItem(userId, itemId, quantity) {
@@ -278,7 +323,9 @@ class CartService {
       await repo.removeLine(item.id);
       return { message: "Item removed from cart" };
     }
-    return repo.setQuantity(item.id, Math.min(CART_MAX_QTY, quantity));
+    const total = Math.min(CART_MAX_QTY, quantity);
+    if (total > item.quantity) await this.#checkStock(item.variantId, total); // fewer is always fine
+    return repo.setQuantity(item.id, total);
   }
 
   /**

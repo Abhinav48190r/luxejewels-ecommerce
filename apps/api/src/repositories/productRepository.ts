@@ -3,7 +3,8 @@ import { Prisma } from "@prisma/client";
 import prisma from "../config/database.js";
 import { generateUniqueSlug } from "../utils/slug.js";
 import type { GalleryImage } from "@luxe/shared/images";
-import { MADE_TO_ORDER_STOCK } from "@luxe/shared/catalogue";
+import { MADE_TO_ORDER_STOCK, readyPieces, stockState, type SellMode, type StockState } from "@luxe/shared/catalogue";
+import { conflict } from "../lib/errors.ts";
 
 /** One engine-priced variant row, as the 6-step product form saves it. */
 export interface SpecVariantRow {
@@ -16,7 +17,10 @@ export interface SpecVariantRow {
   metalNetWeight: number | null;
   weight: number | null;
   isActive: boolean;
+  /** stock a variant starts with; an existing one keeps its own count unless `readyChange` or the mode changes it */
   stock: number;
+  /** pieces added or removed in the form since it was opened */
+  readyChange: number;
 }
 
 export type ProductFlags = Partial<Record<"isActive" | "isFeatured" | "isBestSeller" | "isNewArrival", boolean>>;
@@ -292,24 +296,21 @@ async function listWhere(q: ProductListQuery): Promise<{ where: Prisma.ProductWh
 
 type VariantFacet = "metalType" | "metalPurity" | "metalColor";
 
-export type StockState = "ready" | "made-to-order" | "out";
-
 export const productRepository = {
   /**
-   * For listing cards: "ready" when a live variant has real stock, "made-to-order" when one is
-   * made on demand (stock set to MADE_TO_ORDER_STOCK), otherwise "out".
+   * For listing cards: "ready" when a live variant has real stock, "made-to-order" when one can be
+   * made on request, otherwise "out".
    */
   stockStates: async (ids: string[]): Promise<Record<string, StockState>> => {
     if (!ids.length) return {};
     const rows = await prisma.productVariant.findMany({
       where: { productId: { in: ids }, isActive: true },
-      select: { productId: true, inventory: { select: { stockQuantity: true } } },
+      select: { productId: true, madeToOrder: true, inventory: { select: { stockQuantity: true } } },
     });
     const out: Record<string, StockState> = Object.fromEntries(ids.map((id) => [id, "out" as StockState]));
     for (const r of rows) {
-      const n = r.inventory?.stockQuantity ?? 0;
-      if (n > 0 && n < MADE_TO_ORDER_STOCK) out[r.productId] = "ready";
-      else if (n >= MADE_TO_ORDER_STOCK && out[r.productId] !== "ready") out[r.productId] = "made-to-order";
+      const state = stockState({ stockQuantity: r.inventory?.stockQuantity ?? 0, madeToOrder: r.madeToOrder });
+      if (state === "ready" || (state === "made-to-order" && out[r.productId] !== "ready")) out[r.productId] = state;
     }
     return out;
   },
@@ -511,6 +512,10 @@ export const productRepository = {
    * Creates or updates the product with its variants (upserted by SKU, never hard-deleted because
    * orders and bags point at them; ones no longer offered are switched off), stock rows, gallery
    * and collections, in one transaction.
+   *
+   * Stock belongs to Inventory: a save leaves the count alone, so pieces sold since the form was
+   * opened stay sold. It moves only by `readyChange`, or when `sellMode` changes how the piece is
+   * sold; each move is written to the ledger. Without a `sellMode` existing stock is not touched.
    */
   saveFromSpec: (input: {
     id: string | null;
@@ -518,10 +523,12 @@ export const productRepository = {
     rows: SpecVariantRow[];
     images: GalleryImage[];
     collectionIds: string[];
+    sellMode: SellMode | null;
+    staffId: string | null;
   }) =>
     prisma.$transaction(
       async (tx) => {
-        const { id, fields, rows, images, collectionIds } = input;
+        const { id, fields, rows, images, collectionIds, sellMode, staffId } = input;
         const p = id ? await tx.product.update({ where: { id }, data: fields }) : await tx.product.create({ data: fields });
 
         const current = await tx.productVariant.findMany({ where: { productId: p.id }, include: { inventory: true } });
@@ -534,12 +541,12 @@ export const productRepository = {
           metalNetWeight: r.metalNetWeight,
           weight: r.weight,
           isActive: r.isActive,
-          stockQuantity: r.stock,
+          ...(sellMode ? { madeToOrder: sellMode === "both" } : {}),
         });
         // new variants in one batch (a ring can have 50+ metal x colour x size variants)
         const fresh = rows.filter((r) => !current.some((c) => c.sku === r.sku));
         if (fresh.length) {
-          await tx.productVariant.createMany({ data: fresh.map((r) => ({ productId: p.id, sku: r.sku, ...dataOf(r) })) });
+          await tx.productVariant.createMany({ data: fresh.map((r) => ({ productId: p.id, sku: r.sku, stockQuantity: r.stock, ...dataOf(r) })) });
           const made = await tx.productVariant.findMany({ where: { productId: p.id, sku: { in: fresh.map((r) => r.sku) } }, select: { id: true, sku: true } });
           await tx.inventory.createMany({
             data: made.map((v) => ({ productVariantId: v.id, stockQuantity: fresh.find((r) => r.sku === v.sku)!.stock, lowStockThreshold: 5 })),
@@ -549,8 +556,20 @@ export const productRepository = {
           const ex = current.find((c) => c.sku === r.sku);
           if (!ex) continue;
           await tx.productVariant.update({ where: { id: ex.id }, data: dataOf(r) });
-          if (ex.inventory) await tx.inventory.update({ where: { id: ex.inventory.id }, data: { stockQuantity: r.stock } });
-          else await tx.inventory.create({ data: { productVariantId: ex.id, stockQuantity: r.stock } });
+          if (!ex.inventory) {
+            await tx.inventory.create({ data: { productVariantId: ex.id, stockQuantity: r.stock } });
+            continue;
+          }
+          if (!sellMode) continue;
+          const now = ex.inventory.stockQuantity;
+          const next = sellMode === "mto" ? Math.max(now, MADE_TO_ORDER_STOCK) : Math.max(0, readyPieces(ex.inventory) + r.readyChange);
+          if (next === now) continue;
+          // only if no order took a piece in this same moment
+          const moved = await tx.inventory.updateMany({ where: { id: ex.inventory.id, stockQuantity: now }, data: { stockQuantity: next } });
+          if (moved.count === 0) throw conflict("Stock of this product changed while you were saving. Please save again.", { code: "STOCK_CHANGED" });
+          await tx.stockMove.create({
+            data: { variantId: ex.id, quantity: next - now, reason: "ADJUST", note: "Product form", madeToOrder: next >= MADE_TO_ORDER_STOCK || now >= MADE_TO_ORDER_STOCK, createdById: staffId },
+          });
         }
         const keep = new Set(rows.map((r) => r.sku));
         const gone = current.filter((c) => !keep.has(c.sku)).map((c) => c.id);
@@ -574,7 +593,7 @@ export const productRepository = {
 
         return tx.product.findUnique({
           where: { id: p.id },
-          include: { images: { orderBy: { sortOrder: "asc" } }, collections: true, variants: true, category: true },
+          include: { images: { orderBy: { sortOrder: "asc" } }, collections: true, variants: { include: { inventory: true } }, category: true },
         });
       },
       { timeout: 60000, maxWait: 10000 }, // remote DB + many variants: the 5 s default is too short

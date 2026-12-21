@@ -7,6 +7,7 @@ import { orderService } from '../../services/orderService';
 import { authService } from '../../services/authService';
 import { payForOrder } from '../../utils/razorpay';
 import { inr } from '../../utils/format';
+import { bagDelivery, byDate } from '../../utils/delivery';
 import { useStoreSettings } from '../../hooks/useStoreSettings';
 import CouponInput from '../../components/checkout/CouponInput';
 import PanSection, { EMPTY_PAN } from '../../components/checkout/PanSection';
@@ -523,6 +524,8 @@ const CheckoutPage = () => {
                           {item.configLabel && (
                             <p className="text-xs text-obsidian-400 mt-0.5 line-clamp-2">{item.configLabel}</p>
                           )}
+                          {item.problem ? <p className="text-xs text-ruby-400 mt-0.5" role="alert">{item.problem}</p>
+                            : bagDelivery(item.delivery) && <p className="text-xs text-obsidian-300 mt-0.5">{bagDelivery(item.delivery)}</p>}
                           <div className="flex justify-between gap-2 mt-1 text-xs tabular-nums">
                             <span className="text-obsidian-400">Qty {item.quantity}</span>
                             <span className="text-gold-500 font-medium">{inr(item.total)}</span>
@@ -602,6 +605,13 @@ const CheckoutPage = () => {
                     {inr(total)}
                   </span>
                 </div>
+
+                {cart.delivery && (
+                  <p className="mt-4 text-sm text-obsidian-200" data-testid="checkout-delivery">
+                    {byDate(cart.delivery.maxDays)}
+                    {cart.items.length > 1 && <span className="text-xs text-obsidian-400"> · everything ships together</span>}
+                  </p>
+                )}
 
                 <button
                   type="button"

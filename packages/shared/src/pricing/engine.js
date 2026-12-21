@@ -443,7 +443,6 @@ export function createEngine(M) {
     const vkey = `${s.mid}:${s.k}|${s.col}|${s.sz}`, vv = physVariants(p).find((x) => x.key === vkey) || {};
     return {
       selection: { v: s.v, col: s.col, sz: s.sz, opt: s.opt.key }, variantKey: vkey, offered: !vv.off,
-      stock: vv.stock || "mto", inStock: vv.inStock || 0,
       weight: rw(parts.w), weightHow: parts.wHow, rateHow: parts.rateHow, ratePerGram: r2(parts.rate),
       lines: [
         { k: "metal", label: "Metal", value: r2(parts.metalBase), cost: parts.metalCost, how: `${fx(parts.w, 3)} g × ${inr(parts.rate, 2)}/g · ${parts.rateHow}` },
@@ -678,7 +677,7 @@ export function publicQuote(q) {
     weight: q.weight, metalV: q.metalV, makingV: q.makingV, stoneV: q.stoneV, customer: q.customer, missing: !!q.missing,
     lines: (q.lines || []).map((l) => ({ k: l.k, label: l.label, value: l.value })),
   };
-  if (q.variantKey !== undefined) Object.assign(out, { variantKey: q.variantKey, offered: q.offered, stock: q.stock, inStock: q.inStock, ratePerGram: q.ratePerGram });
+  if (q.variantKey !== undefined) Object.assign(out, { variantKey: q.variantKey, offered: q.offered, ratePerGram: q.ratePerGram });
   if (q.components) out.components = q.components.map((c) => ({ id: c.id, name: c.name, included: c.included, count: c.count, value: c.value, weight: c.weight, units: c.units }));
   return out;
 }

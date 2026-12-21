@@ -143,8 +143,8 @@ const ShippingPage = () => {
           </p>
           <BulletList
             items={[
-              'Standard products: dispatched within 24–48 hours of order confirmation',
-              'Custom or engraved pieces: 5–7 business days for production before dispatch',
+              'Pieces marked "Ready to ship": dispatched within 24–48 hours of order confirmation',
+              'Made-to-order pieces: made for you first. The making time is on the product page, and the expected delivery date is shown before you pay',
               'Orders placed on weekends or public holidays are processed on the next business day',
               'High-value orders (above ₹1,00,000) may require additional verification and take up to 3 business days to dispatch',
             ]}

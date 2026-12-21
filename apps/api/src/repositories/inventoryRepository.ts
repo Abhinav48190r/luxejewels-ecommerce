@@ -10,6 +10,9 @@ export interface InventoryFilter {
 }
 
 const BASE = { productVariant: { isActive: true } };
+// no pieces and nobody can make one; "ready, then made to order" items are never out
+const OUT = { stockQuantity: 0, productVariant: { isActive: true, madeToOrder: false } };
+const healthy = (lowIds: string[]) => ({ OR: [{ stockQuantity: { gt: 0 } }, { productVariant: { madeToOrder: true } }], id: { notIn: lowIds } });
 
 function whereOf({ search, filter, lowIds }: InventoryFilter) {
   const where: Record<string, unknown> = { ...BASE };
@@ -21,15 +24,15 @@ function whereOf({ search, filter, lowIds }: InventoryFilter) {
   }
   // "low" = at or below each item's own alert level
   if (filter === "low") where.id = { in: lowIds };
-  else if (filter === "out") where.stockQuantity = 0;
-  else if (filter === "healthy") Object.assign(where, { stockQuantity: { gt: 0 }, id: { notIn: lowIds } });
+  else if (filter === "out") where.AND = [OUT];
+  else if (filter === "healthy") where.AND = [healthy(lowIds)];
   return where;
 }
 
 export const inventoryRepository = {
   async page(f: InventoryFilter, skip: number, take: number) {
     const where = whereOf(f);
-    const [rows, total, healthy, out] = await Promise.all([
+    const [rows, total, healthyCount, out] = await Promise.all([
       prisma.inventory.findMany({
         where,
         include: { productVariant: { include: { product: { select: { id: true, name: true, slug: true } } } } },
@@ -38,10 +41,10 @@ export const inventoryRepository = {
         take,
       }),
       prisma.inventory.count({ where }),
-      prisma.inventory.count({ where: { ...BASE, stockQuantity: { gt: 0 }, id: { notIn: f.lowIds } } }),
-      prisma.inventory.count({ where: { ...BASE, stockQuantity: 0 } }),
+      prisma.inventory.count({ where: { ...BASE, ...healthy(f.lowIds) } }),
+      prisma.inventory.count({ where: OUT }),
     ]);
-    return { rows, total, healthy, low: f.lowIds.length, out };
+    return { rows, total, healthy: healthyCount, low: f.lowIds.length, out };
   },
 
   exists: async (id: string) => (await prisma.inventory.count({ where: { id } })) > 0,
@@ -77,7 +80,7 @@ export const inventoryRepository = {
   forVariants: (variantIds: string[]) =>
     prisma.inventory.findMany({
       where: { productVariantId: { in: variantIds } },
-      include: { productVariant: { select: { sku: true, product: { select: { name: true } } } } },
+      include: { productVariant: { select: { sku: true, madeToOrder: true, product: { select: { name: true } } } } },
     }),
 
   /** Every active item, by product name then SKU (for the CSV / Excel export). */

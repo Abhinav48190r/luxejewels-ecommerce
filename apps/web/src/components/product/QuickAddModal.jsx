@@ -9,10 +9,9 @@ import Loader from '../common/Loader';
 import OptimizedImage from '../common/OptimizedImage';
 import { productService } from '../../services/productService';
 import { useCart } from '../../context/CartContext';
-import { useLiveQuote, ProductOptionPicker } from './LivePricing';
+import { useLiveQuote, ProductOptionPicker, DeliveryLine } from './LivePricing';
+import { deliveryFor, maxQty } from '../../utils/delivery';
 import { inr } from '../../utils/format';
-
-const MAX_QTY = 10;
 
 export default function QuickAddModal({ slug, isOpen, onClose }) {
   const navigate = useNavigate();
@@ -37,6 +36,8 @@ export default function QuickAddModal({ slug, isOpen, onClose }) {
   const live = useLiveQuote({ productId: product?.id, initialQuote: pricing?.quote });
   const q = live.quote;
   const unavailable = !q || q.missing || q.error || q.offered === false;
+  const delivery = unavailable ? null : deliveryFor(q.delivery, qty);
+  const cantBuy = unavailable || delivery?.state === 'out';
   const stone = pricing?.options?.stones?.find((s) => s.key === (q?.selection || live.sel)?.opt);
 
   const add = async (thenCheckout) => {
@@ -81,6 +82,7 @@ export default function QuickAddModal({ slug, isOpen, onClose }) {
               sel={live.sel}
               resolved={q?.selection}
               onChange={live.setSel}
+              soldOut={pricing.soldOut}
               include={['metal', 'colour', 'size']}
             />
 
@@ -95,17 +97,19 @@ export default function QuickAddModal({ slug, isOpen, onClose }) {
               <div className="inline-flex items-center border border-obsidian-600" style={{ borderRadius: 'var(--radius-control)' }} role="group" aria-label="Quantity">
                 <button type="button" aria-label="One less" disabled={qty <= 1} onClick={() => setQty((n) => n - 1)} className="w-11 h-11 inline-flex items-center justify-center disabled:opacity-30"><Minus size={14} /></button>
                 <span className="w-10 text-center font-semibold tabular-nums text-obsidian-50" aria-live="polite">{qty}</span>
-                <button type="button" aria-label="One more" disabled={qty >= MAX_QTY} onClick={() => setQty((n) => n + 1)} className="w-11 h-11 inline-flex items-center justify-center disabled:opacity-30"><Plus size={14} /></button>
+                <button type="button" aria-label="One more" disabled={qty >= maxQty(q?.delivery)} onClick={() => setQty((n) => n + 1)} className="w-11 h-11 inline-flex items-center justify-center disabled:opacity-30"><Plus size={14} /></button>
               </div>
             </div>
+
+            <DeliveryLine delivery={delivery} />
 
             {live.error && <p className="text-xs text-ruby-400" role="alert">{live.error}</p>}
 
             <div className="grid grid-cols-2 gap-3 pt-2">
-              <button type="button" className="btn-glass" disabled={unavailable || live.loading || !!busy} onClick={() => add(false)}>
+              <button type="button" className="btn-glass" disabled={cantBuy || live.loading || !!busy} onClick={() => add(false)}>
                 <ShoppingBag size={16} /> {busy === 'add' ? 'Adding…' : 'Add to bag'}
               </button>
-              <button type="button" className="btn-liquid-gold" disabled={unavailable || live.loading || !!busy} onClick={() => add(true)}>
+              <button type="button" className="btn-liquid-gold" disabled={cantBuy || live.loading || !!busy} onClick={() => add(true)}>
                 <Zap size={16} /> {busy === 'buy' ? 'One moment…' : 'Buy now'}
               </button>
             </div>

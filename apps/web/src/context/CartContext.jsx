@@ -41,13 +41,14 @@ const hash = (str) => {
 };
 const lineKey = ({ productId, kitId, selection }) => `${kitId ? `k:${kitId}` : `p:${productId}`}:${hash(stable(selection || {}))}`;
 
-const EMPTY = { items: [], subtotal: 0, itemCount: 0, totals: null, unavailableCount: 0 };
+const EMPTY = { items: [], subtotal: 0, itemCount: 0, totals: null, unavailableCount: 0, delivery: null };
 const toCart = (d) => ({
   items: d?.items || [],
   subtotal: d?.subtotal || 0,
   itemCount: d?.itemCount || 0,
   totals: d?.totals || null,
   unavailableCount: d?.unavailableCount || 0,
+  delivery: d?.delivery || null, // { minDays, maxDays } for the whole bag
 });
 
 const CartContext = createContext();
@@ -144,7 +145,7 @@ export const CartProvider = ({ children }) => {
           writeGuest(prev);
           await priceGuest(prev);
           setBagOpen(false);
-          return { success: false, message: 'These options are not available right now' };
+          return { success: false, message: line?.problem || 'These options are not available right now' };
         }
         writeGuest(next);
       }

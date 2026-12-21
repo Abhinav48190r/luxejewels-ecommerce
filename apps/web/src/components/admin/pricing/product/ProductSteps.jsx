@@ -25,10 +25,41 @@ export const groupFromPos = (M, x, price) => ({
 });
 
 // ============================================================ 1. Basics
-export function StepBasics({ show, M, form, setForm, spec, setSpec, categories, collections }) {
+const SELL = [
+  ['mto', 'Made to order', 'Made after the customer orders. Never sells out.'],
+  ['ready', 'Ready to ship', 'Only the pieces you have. Shows "Sold out" when they are gone.'],
+  ['both', 'Both', 'Ready pieces go first. When they run out, it is made to order.'],
+];
+function SellCard({ spec, setSpec, readyTotal, setStep }) {
+  const mode = spec.sell?.mode || 'mto';
+  return (
+    <Card title="How is this sold?">
+      <div className="grid sm:grid-cols-3 gap-3" role="radiogroup" aria-label="How is this sold?">
+        {SELL.map(([id, label, text]) => (
+          <label key={id} className={`p-4 rounded-xl border cursor-pointer has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-gold-400 ${mode === id ? 'border-gold-400 bg-gold-400/10' : 'border-white/10 hover:border-white/25'}`}>
+            <span className="flex items-center gap-2 text-sm font-semibold text-obsidian-50">
+              <input type="radio" name="sell-mode" className="w-4 h-4 accent-gold-600" checked={mode === id} onChange={() => setSpec(['sell', 'mode'], id)} /> {label}
+            </span>
+            <span className="block text-xs text-obsidian-400 mt-1.5">{text}</span>
+          </label>
+        ))}
+      </div>
+      {mode !== 'ready' && (
+        <div className="max-w-xs mt-4"><Field label="Days to make" hint="Added to the delivery date the customer sees"><NumIn value={spec.sell?.makeDays ?? ''} placeholder="0" onChange={(v) => setSpec(['sell', 'makeDays'], v)} /></Field></div>
+      )}
+      {mode !== 'mto' && (
+        <p className="text-sm text-obsidian-300 mt-4">Ready pieces: <b>{readyTotal}</b> · <button type="button" className="underline" onClick={() => setStep(5)}>set how many for each size in step 5</button></p>
+      )}
+      {mode === 'mto' && readyTotal > 0 && <Note tone="warn">You have {readyTotal} ready {readyTotal === 1 ? 'piece' : 'pieces'} counted. Saving as made to order clears that count. Choose &ldquo;Both&rdquo; to keep it.</Note>}
+    </Card>
+  );
+}
+
+export function StepBasics({ show, M, form, setForm, spec, setSpec, categories, collections, readyTotal, setStep }) {
   const c = catOf(M, spec.cat);
   const lists = M.lists || {};
   return (
+    <>
     <Card title="Basics" hint="Only the name is typed. Everything else is picked from lists set in the Master Panel.">
       <Grid cols="md:grid-cols-2">
         <Field label="Product name *" error={show && !form.name.trim() ? 'Required' : ''}><TextIn value={form.name} placeholder="e.g. Solitaire Halo Ring" onChange={(v) => setForm({ ...form, name: v })} /></Field>
@@ -47,6 +78,8 @@ export function StepBasics({ show, M, form, setForm, spec, setSpec, categories, 
       <h3 className="text-sm text-obsidian-200 mt-4">For</h3><Chips all={lists.genders || []} on={spec.gender || []} onChange={(v) => setSpec(['gender'], v)} />
       <div className="mt-5"><Field label="Description"><textarea className="input-glass min-h-[100px]" value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} placeholder="What makes this piece special" /></Field></div>
     </Card>
+    <SellCard spec={spec} setSpec={setSpec} readyTotal={readyTotal} setStep={setStep} />
+    </>
   );
 }
 
@@ -291,7 +324,8 @@ export function StepStones({ M, spec, setSpec, preview, errors }) {
 }
 
 // ============================================================ 5. Variants & pricing
-export function StepPricing({ M, spec, setSpec, preview, calc, setCalc }) {
+export function StepPricing({ M, spec, setSpec, preview, calc, setCalc, readyOf, setReady }) {
+  const counted = (spec.sell?.mode || 'mto') !== 'mto';
   const c = catOf(M, spec.cat);
   const tax = (id) => M.tax.find((t) => t.id === id) || M.tax[0];
   const variants = preview?.variants || [];
@@ -340,7 +374,7 @@ export function StepPricing({ M, spec, setSpec, preview, calc, setCalc }) {
       <Card title="Physical variants" hint="Metal × colour × size. Untick a row to stop selling it. Prices are for the stone picked in the calculator."
         right={<><button type="button" className="btn-glass !py-1.5 !px-3 text-xs" onClick={() => { const next = { ...(spec.variants || {}) }; for (const v of variants) next[v.key] = { ...(next[v.key] || {}), off: false }; setSpec(['variants'], next); }}>Offer all</button></>}>
         {variants.length ? (
-          <Table head={['On', 'Metal', 'Colour', c.sizeLabel || 'Size', { t: 'Weight', r: 1 }, { t: 'Price incl. GST', r: 1 }, { t: 'Margin', r: 1 }, 'Stock']}>
+          <Table head={['On', 'Metal', 'Colour', c.sizeLabel || 'Size', { t: 'Weight', r: 1 }, { t: 'Price incl. GST', r: 1 }, { t: 'Margin', r: 1 }, ...(counted ? ['Ready pieces'] : [])]}>
             {variants.map((v) => (
               <tr key={v.key} className={v.off ? 'opacity-50' : ''}>
                 <td><input type="checkbox" className="w-4 h-4 accent-gold-600" checked={!v.off} onChange={(e) => setVar(v.key, { off: !e.target.checked })} aria-label={`Offer ${v.key}`} /></td>
@@ -350,30 +384,19 @@ export function StepPricing({ M, spec, setSpec, preview, calc, setCalc }) {
                 <td className="text-right tabular-nums">{v.weight} g</td>
                 <td className="text-right tabular-nums font-semibold">{v.missing ? <Tag tone="bad">Incomplete</Tag> : inr(v.total)}</td>
                 <td className={`text-right tabular-nums ${v.marginPct < (p?.floorPct || 0) ? 'text-ruby-400' : 'text-obsidian-300'}`}>{v.marginPct}%</td>
-                <td><Sel value={v.stock || 'mto'} onChange={(x) => setVar(v.key, { stock: x, pieces: x === 'ready' && !(spec.variants?.[v.key]?.pieces || []).length ? [{ id: uid('pc'), huid: '', status: 'in' }] : spec.variants?.[v.key]?.pieces })} options={[['mto', 'Made to order'], ['ready', 'Ready stock']]} /></td>
+                {counted && <td className="w-28"><input type="number" min="0" step="1" inputMode="numeric" className="input-glass !py-1.5 !px-2 w-20 tabular-nums" value={readyOf(v.key)} disabled={v.off} onChange={(e) => setReady(v.key, e.target.value)} aria-label={`Ready pieces, ${metalName(M, v.mid)} ${v.k} ${v.col} ${v.sz}`} /></td>}
               </tr>
             ))}
           </Table>
         ) : <Note tone="warn">Finish Steps 2 and 3 to generate variants.</Note>}
       </Card>
-      {variants.some((v) => v.stock === 'ready') && (
-        <Card title="Ready stock pieces" hint="Every physical piece gets its own HUID. Sold pieces stay listed for the record.">
-          {variants.filter((v) => v.stock === 'ready').map((v) => {
-            const pieces = spec.variants?.[v.key]?.pieces || [];
-            return (
-              <div key={v.key} className="mt-3 p-4 rounded-xl border border-white/10">
-                <b className="text-obsidian-100">{metalName(M, v.mid)} {v.k} · {v.col}{v.sz !== '—' ? ` · ${v.sz}` : ''}</b>
-                {pieces.map((pc, i) => (
-                  <Grid key={pc.id} cols="md:grid-cols-3">
-                    <Field label={`Piece ${i + 1} HUID`}><TextIn value={pc.huid} placeholder="6-character HUID" onChange={(x) => setVar(v.key, { pieces: pieces.map((q, j) => (j === i ? { ...q, huid: x.toUpperCase() } : q)) })} /></Field>
-                    <Field label="Status"><Sel value={pc.status} onChange={(x) => setVar(v.key, { pieces: pieces.map((q, j) => (j === i ? { ...q, status: x } : q)) })} options={[['in', 'In stock'], ['reserved', 'Reserved'], ['sold', 'Sold']]} /></Field>
-                    <div className="flex items-end"><button type="button" className="text-xs text-ruby-400 hover:underline" onClick={() => setVar(v.key, { pieces: pieces.filter((_, j) => j !== i) })}>Remove piece</button></div>
-                  </Grid>
-                ))}
-                <AddBtn onClick={() => setVar(v.key, { pieces: [...pieces, { id: uid('pc'), huid: '', status: 'in' }] })}>Add piece</AddBtn>
-              </div>
-            );
-          })}
+      {counted && variants.some((v) => !v.off && Number(readyOf(v.key)) > 0) && (
+        <Card title="HUID numbers (optional)" hint="For your own record. Separate several with a comma.">
+          {variants.filter((v) => !v.off && Number(readyOf(v.key)) > 0).map((v) => (
+            <div key={v.key} className="mt-3"><Field label={`${metalName(M, v.mid)} ${v.k} · ${v.col}${v.sz !== '—' ? ` · ${v.sz}` : ''}`}>
+              <TextIn value={spec.variants?.[v.key]?.huid || ''} placeholder="e.g. AB12CD, EF34GH" onChange={(x) => setVar(v.key, { huid: x.toUpperCase() })} />
+            </Field></div>
+          ))}
         </Card>
       )}
     </>

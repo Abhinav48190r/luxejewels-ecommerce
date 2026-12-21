@@ -11,6 +11,7 @@ import pricingEngineService, { inr } from '../../../services/pricingEngineServic
 import { setIn, Note, Tag } from '../../../components/admin/pricing/ui';
 import { StepBasics, StepMetals, StepSizeWeight, StepStones, StepPricing, StepMedia, catOf, chartOf } from '../../../components/admin/pricing/product/ProductSteps';
 import { galleryProblem } from '@luxe/shared/images';
+import { MADE_TO_ORDER_STOCK, readyPieces } from '@luxe/shared/catalogue';
 
 const STEPS = ['Basics', 'Metal & colour', 'Size & weight', 'Gemstones', 'Variants & pricing', 'Media & publish'];
 // which step an engine error belongs to
@@ -19,12 +20,33 @@ const stepOfError = (e) => (/metal|purity|colour|rate|making rule/i.test(e) ? 2 
 function newSpec(M, catId) {
   const c = catOf(M, catId), ch = chartOf(M, c);
   return {
+    sell: { mode: 'mto', makeDays: 7 },
     cat: c.id, code: '', sub: '', complexity: 'Standard', extra: '', sections: [], occasions: [], gender: [],
     metals: {}, wt: {}, sizes: ch ? ch.sizes.map((s) => String(s.l)) : [], baseSize: ch ? ch.base : '', overrides: {},
     stones: { has: false, groups: [], offer: {}, natural: { on: false, list: [] } },
     variants: {}, makingRule: '', makingMode: '', makingOv: '', wastOv: '', gstOv: '', lab: '', extras: [],
   };
 }
+
+// How a saved product is sold, checked against Inventory: pieces counted there are never hidden by the form.
+function sellOf(spec, stock) {
+  const rows = Object.values(stock), makeDays = spec.sell?.makeDays ?? '';
+  const counted = rows.some((r) => r.stockQuantity < MADE_TO_ORDER_STOCK);
+  const pieces = rows.some((r) => readyPieces(r) > 0);
+  const made = rows.some((r) => r.madeToOrder || r.stockQuantity >= MADE_TO_ORDER_STOCK);
+  const saved = spec.sell?.mode;
+  const mode = saved ? (saved === 'mto' && pieces ? 'both' : saved) : !counted ? 'mto' : made ? 'both' : 'ready';
+  return { mode, makeDays };
+}
+// Old forms kept a HUID per piece; the form now keeps them as one line per variant.
+function tidyVariants(variants = {}) {
+  return Object.fromEntries(Object.entries(variants).map(([key, v]) => {
+    const { stock: _s, pieces, ...rest } = v || {};
+    const huid = rest.huid || (pieces || []).filter((p) => p.status === 'in' && p.huid).map((p) => p.huid).join(', ');
+    return [key, huid ? { ...rest, huid } : rest];
+  }));
+}
+const openSpec = (spec, stock) => ({ ...spec, sell: sellOf(spec, stock), variants: tidyVariants(spec.variants) });
 
 // A new product starting from an existing one. What belongs to that one piece is left behind:
 // its code, pieces in stock and one-of-a-kind certified stones.
@@ -44,6 +66,8 @@ export default function ProductEditorPage() {
   const [collections, setCollections] = useState([]);
   const [form, setForm] = useState({ name: '', categoryId: '', description: '', collectionIds: [], images: [], isActive: false, isFeatured: false });
   const [spec, setSpecState] = useState(null);
+  const [stock, setStock] = useState({}); // Inventory when the form was opened, by variant key
+  const [ready, setReadyState] = useState({}); // ready pieces typed since then
   const [legacy, setLegacy] = useState(false);
   const [step, setStepRaw] = useState(1);
   const [seen, setSeen] = useState([]); // steps the admin has moved on from
@@ -79,7 +103,12 @@ export default function ProductEditorPage() {
             ...(from ? { name: `${p.name} (copy)`, isActive: false, isFeatured: false, slug: undefined } : {}),
           });
           if (from) { setCopiedName(p.name); setStepRaw(1); setSeen([]); setTried(false); setCalc({ v: '', col: '', sz: '', opt: '', disc: '' }); setDirty(true); }
-          if (p.pricingSpec) setSpecState(from ? copySpec(p.pricingSpec) : p.pricingSpec);
+          if (p.pricingSpec) {
+            const now = p.formStock || {}, opened = openSpec(p.pricingSpec, now);
+            setStock(from ? {} : now);
+            setReadyState({});
+            setSpecState(from ? copySpec(opened) : opened);
+          }
           else { setLegacy(true); setSpecState(newSpec(master, 'ring')); }
         } else setSpecState(newSpec(master, 'ring'));
       } catch (e) {
@@ -102,6 +131,14 @@ export default function ProductEditorPage() {
     });
   }, [M]);
   const setFormD = useCallback((f) => { setDirty(true); setForm(f); }, []);
+
+  // ---------- ready pieces ----------
+  const readyOf = (key) => ready[key] ?? (stock[key] ? readyPieces(stock[key]) : 0);
+  const setReady = (key, v) => { if (/^\d{0,4}$/.test(v)) { setDirty(true); setReadyState((r) => ({ ...r, [key]: v })); } };
+  const readyTotal = (preview?.variants || []).filter((v) => !v.off).reduce((a, v) => a + (Number(readyOf(v.key)) || 0), 0);
+  // sent as a change, so a piece sold while the form was open stays sold
+  const readyChanges = () => Object.fromEntries(Object.entries(ready)
+    .map(([key, v]) => [key, Math.min(MADE_TO_ORDER_STOCK - 1, Number(v) || 0) - (stock[key] ? readyPieces(stock[key]) : 0)]).filter(([, d]) => d));
 
   // ---------- live preview (server) ----------
   useEffect(() => {
@@ -129,13 +166,15 @@ export default function ProductEditorPage() {
     if (imageProblem) { setStep(6); return toast.error(imageProblem); }
     setSaving(true);
     try {
-      const body = { ...form, pricingSpec: spec };
+      const body = { ...form, pricingSpec: spec, readyChanges: readyChanges() };
       const r = id ? await api.put(`/admin/products/${id}/spec`, body) : await api.post('/admin/products/spec', body);
       const warn = r.data.meta?.warnings || [];
       if (warn.length) toast(warn[0], { icon: '⚠️' }); else toast.success('Product saved');
       setDirty(false);
       setLegacy(false);
       setForm((f) => ({ ...f, isActive: r.data.data.isActive, slug: r.data.data.slug }));
+      setStock(r.data.data.formStock || {});
+      setReadyState({});
       setSpecState(r.data.data.pricingSpec);
       if (!id) navigate(`/admin/products/${r.data.data.id}/edit`, { replace: true });
     } catch (e) {
@@ -155,7 +194,7 @@ export default function ProductEditorPage() {
   if (!form.name.trim() || !form.categoryId) errCount[1] = (errCount[1] || 0) + (!form.name.trim() ? 1 : 0) + (!form.categoryId ? 1 : 0);
   const pvCount = (preview?.variants || []).filter((v) => !v.off).length;
   const stoneCount = (preview?.options?.stones || []).length;
-  const props = { show: showStep(step), M, spec, setSpec, preview, errors, form, setForm: setFormD, categories, collections, calc, setCalc };
+  const props = { show: showStep(step), M, spec, setSpec, preview, errors, form, setForm: setFormD, categories, collections, calc, setCalc, readyOf, setReady, readyTotal, setStep };
 
   return (
     <div className="p-6 lg:p-10 max-w-[1400px] mx-auto">
@@ -172,7 +211,7 @@ export default function ProductEditorPage() {
         </div>
       </div>
 
-      {copiedName && <Note>Copied from &ldquo;{copiedName}&rdquo;. Change the name, photos and whatever is different, then save. It stays a draft until you publish it. The product code, pieces in stock and certified stones were not copied.</Note>}
+      {copiedName && <Note>Copied from &ldquo;{copiedName}&rdquo;. Change the name, photos and whatever is different, then save. It stays a draft until you publish it. The product code, ready pieces and certified stones were not copied.</Note>}
 
       {legacy && <Note tone="warn">This product was made with the old form. Set up its metals, weight and stones below; saving switches it to live pricing.</Note>}
 
@@ -226,6 +265,7 @@ export default function ProductEditorPage() {
                 </ul>
               </Note>
             ) : <Note>Ready to publish.</Note>}
+            {spec.sell?.mode === 'ready' && preview && readyTotal === 0 && <Note tone="warn">No ready pieces counted yet, so customers will see &ldquo;Sold out&rdquo;. <button type="button" className="underline" onClick={() => setStep(5)}>Add them in step 5</button></Note>}
             {form.slug && <a className="btn-glass !py-2 !px-4 text-xs mt-4 w-full justify-center" href={`/products/${form.slug}`} target="_blank" rel="noreferrer"><Eye size={13} /> View on store</a>}
           </section>
         </aside>
