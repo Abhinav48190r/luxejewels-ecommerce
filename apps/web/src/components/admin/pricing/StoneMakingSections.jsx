@@ -4,10 +4,8 @@ import { inr } from '../../../services/pricingEngineService';
 import { Card, Grid, Field, TextIn, NumIn, Sel, Check, Chips, ListEditor, AddBtn, DelBtn, Table, Tag, Note, uid, num } from './ui';
 import { FAM_L } from './CatalogSections';
 import MakingRules from './MakingRules';
+import StoneTypes from './StoneTypes';
 
-const CLAR = ['FL', 'IF', 'VVS1', 'VVS2', 'VS1', 'VS2', 'SI1', 'SI2', 'I1', 'I2', 'I3'];
-const COLR = ['D', 'E', 'F', 'G', 'H', 'I', 'J', 'K', 'L', 'M'];
-const NAT_L = { natural: 'Natural', lab: 'Laboratory-grown / created', imitation: 'Imitation' };
 const famKey = (f) => (f === 'gemstone' ? 'gemstone' : 'diamond');
 const groupsOf = (M, fam) => (M.stones.groups[famKey(fam)] || []).slice().sort((a, b) => num(a.from) - num(b.from));
 export function groupLabel(M, fam, g) {
@@ -21,13 +19,6 @@ const qualities = (t, g) => {
   if (g && g.melee) return t.parcel.slice();
   const out = []; for (const c of t.clarity) for (const co of t.colour) out.push(`${c}-${co}`); return out;
 };
-function nameIssues(M, t) {
-  if (!t || t.nature !== 'lab' || t.family !== 'diamond') return [];
-  const n = String(t.pub || '').toLowerCase(), out = [];
-  if (!/laboratory-(grown|created) diamond/.test(n)) out.push('must say "laboratory-grown diamond" or "laboratory-created diamond"');
-  for (const w of String(M.settings.banned || '').split(',').map((x) => x.trim().toLowerCase()).filter(Boolean)) if (n.includes(w) && !/^laboratory/.test(w)) out.push(`contains "${w}"`);
-  return out;
-}
 
 // ============================================================ Gemstone Master
 // One section of the Gemstone Master or Making & charges; the sidebar picks which one is open (?part=…).
@@ -60,49 +51,7 @@ export function StonesSection({ M, set, part }) {
     <>
       <Note>Stones are sold only set in jewellery. Certified stones are attached to a product with a fixed or rate-list price.</Note>
       <Part id="types" open={part} hint="Diamonds, simulants and gemstones you set in jewellery">
-        {G.types.map((t, i) => {
-          const b = ['stones', 'types', i], iss = nameIssues(M, t), isGem = t.family === 'gemstone';
-          const orig = (k) => (
-            <>
-              <Table head={[k === 'origins' ? 'Origin' : 'Treatment', 'Price %', '']}>
-                {(t[k] || []).map((o, j) => (
-                  <tr key={j}><td><TextIn value={o.name} onChange={(v) => set([...b, k, j, 'name'], v)} /></td><td><NumIn className="!w-24" value={o.pct} onChange={(v) => set([...b, k, j, 'pct'], v)} /></td><td><DelBtn onClick={() => set([...b, k], t[k].filter((_, x) => x !== j))} /></td></tr>
-                ))}
-              </Table>
-              <AddBtn onClick={() => set([...b, k], [...(t[k] || []), { name: 'New', pct: 100 }])}>{k === 'origins' ? 'Add origin' : 'Add treatment'}</AddBtn>
-            </>
-          );
-          return (
-            <div key={t.id} className="mt-3 p-4 rounded-xl border border-white/10">
-              <div className="flex flex-wrap items-center justify-between gap-2"><b className="text-obsidian-100">{t.name}</b><span className="flex gap-2 items-center"><Tag>{FAM_L[t.family]}</Tag><Tag tone={t.nature === 'natural' ? 'ok' : 'gold'}>{NAT_L[t.nature]}</Tag><DelBtn confirm={false} onClick={() => window.confirm(`Remove ${t.name} and its prices?`) && set(['stones'], { ...G, types: G.types.filter((_, x) => x !== i), rows: G.rows.filter((r) => r.st !== t.id) })} /></span></div>
-              <Grid cols="md:grid-cols-4">
-                <Field label="Name for your team"><TextIn value={t.name} onChange={(v) => set([...b, 'name'], v)} /></Field>
-                <Field label="Name customers see"><TextIn value={t.pub} onChange={(v) => set([...b, 'pub'], v)} /></Field>
-                <Field label="Family"><Sel value={t.family} onChange={(v) => set([...b, 'family'], v)} options={Object.entries(FAM_L)} /></Field>
-                <Field label="Nature"><Sel value={t.nature} onChange={(v) => set([...b, 'nature'], v)} options={Object.entries(NAT_L)} /></Field>
-                <Field label="Priced per"><Sel value={t.per} onChange={(v) => set([...b, 'per'], v)} options={[['ct', 'Carat'], ['piece', 'Piece']]} /></Field>
-                <Field label="Your markup on cost (%)"><NumIn value={t.markup} onChange={(v) => set([...b, 'markup'], v)} /></Field>
-                <Field label="Certified stone needed from (ct each)"><NumIn value={t.certFrom} placeholder="No limit" onChange={(v) => set([...b, 'certFrom'], v)} /></Field>
-                <Field label="Status"><Check checked={t.on} onChange={(v) => set([...b, 'on'], v)} label="Offered" /></Field>
-              </Grid>
-              {iss.length > 0 && <Note tone="bad">Customer name {iss.join('; ')} (IS 19469:2025).</Note>}
-              {isGem ? (
-                <>
-                  <div className="text-xs text-obsidian-400 mt-3">Grades offered</div>
-                  <Chips all={G.grades} on={t.grades} onChange={(v) => set([...b, 'grades'], v)} />
-                  <div className="grid md:grid-cols-2 gap-4 mt-3"><div><div className="text-xs text-obsidian-400">Origins (price %)</div>{orig('origins')}</div><div><div className="text-xs text-obsidian-400">Treatments (price %)</div>{orig('treat')}</div></div>
-                </>
-              ) : (
-                <>
-                  <div className="text-xs text-obsidian-400 mt-3">Clarities offered</div><Chips all={CLAR} on={t.clarity} onChange={(v) => set([...b, 'clarity'], v)} />
-                  <div className="text-xs text-obsidian-400 mt-3">Colours offered</div><Chips all={COLR} on={t.colour} onChange={(v) => set([...b, 'colour'], v)} />
-                  <div className="text-xs text-obsidian-400 mt-3">Small-stone parcel grades offered</div><Chips all={G.parcel} on={t.parcel} onChange={(v) => set([...b, 'parcel'], v)} />
-                </>
-              )}
-            </div>
-          );
-        })}
-        <AddBtn onClick={() => set(['stones', 'types'], [...G.types, { id: uid('st'), name: 'New stone', pub: '', family: 'gemstone', nature: 'natural', per: 'ct', markup: 40, certFrom: '', clarity: [], colour: [], parcel: [], grades: ['AAA', 'AA', 'A'], origins: [], treat: [], steps: { cl: {}, co: {} }, on: true }])}>Add stone type</AddBtn>
+        <StoneTypes M={M} set={set} />
       </Part>
 
       <Part id="shapes" open={part} hint="Price % is used when a shape has no own rate (Round = 100%)">
