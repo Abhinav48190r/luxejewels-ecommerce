@@ -76,20 +76,6 @@ export function MetalsSection({ M, set }) {
   );
 }
 
-// ============================================================ Lists
-export function ListsSection({ M, set }) {
-  const N = { occasions: 'Occasions', genders: 'For whom' };
-  return (
-    <Card title="Catalogue lists" hint="The choices on the product and set forms, and the filters in the shop. Collections have their own page under Catalog.">
-      {Object.keys(N).map((k) => (
-        <div key={k} className="mt-4">
-          <h3 className="text-sm font-semibold text-obsidian-200">{N[k]}</h3>
-          <ListEditor items={M.lists[k] || []} onChange={(v) => set(['lists', k], v)} />
-        </div>
-      ))}
-    </Card>
-  );
-}
 
 // ============================================================ Tax & rules
 export function TaxSection({ M, set }) {

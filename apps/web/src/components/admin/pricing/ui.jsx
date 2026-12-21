@@ -148,6 +148,9 @@ export function Advanced({ title = 'Advanced', hint, filled, children }) {
   );
 }
 
+// A form's choices plus what this product already has, so a value deleted from the list can still be seen and taken off
+export const withPicked = (list, picked) => [...new Set([...(list || []), ...(picked || [])])];
+
 export function Chips({ all, on = [], onChange, render }) {
   const toggle = (v) => onChange(on.includes(v) ? on.filter((x) => x !== v) : [...on, v]);
   return (

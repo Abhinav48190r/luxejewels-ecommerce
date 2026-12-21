@@ -26,6 +26,10 @@ ok("search with a sort keeps that sort", p5.every((v, i) => i === 0 || p5[i - 1]
 const f = (await get("/products/facets")).j.data;
 ok("facets list stones with counts", Array.isArray(f.stones) && f.stones.length > 0 && f.stones.every((x) => x.value && x.label && x.count > 0), JSON.stringify(f.stones));
 ok("facets list occasions with counts", Array.isArray(f.occasions) && f.occasions.length > 0, JSON.stringify(f.occasions));
+// the Master Panel's catalogue lists decide the order (these are the default lists)
+const inOrder = (options, list) => { const at = options.map((x) => list.indexOf(x.value)).map((i) => (i < 0 ? list.length : i)); return at.length > 0 && at.every((v, i) => i === 0 || at[i - 1] <= v); };
+ok("occasions follow the Master Panel order", inOrder(f.occasions, ["Engagement", "Wedding", "Anniversary", "Birthday", "Daily wear", "Party", "Festive"]), f.occasions.map((o) => o.value).join(", "));
+ok("genders follow the Master Panel order", inOrder(f.genders, ["Women", "Men", "Unisex", "Kids"]), f.genders.map((g) => g.value).join(", "));
 ok("facets count ready to ship", typeof f.readyToShip === "number", String(f.readyToShip));
 for (const st of f.stones) {
   const r = await get(`/products?stone=${st.value}&limit=100`);

@@ -32,7 +32,6 @@ class ProductService {
       metals: (await withCounts("metalType", metals)).sort((a, b) => b.count - a.count),
       purities: (await withCounts("metalPurity", purities)).sort((a, b) => purityOrder(a.value) - purityOrder(b.value)),
       colours: (await withCounts("metalColor", colours)).sort((a, b) => b.count - a.count),
-      genders: (await repo.genderCounts()).map((g) => ({ value: g.gender, count: Number(g.count) })).sort((a, b) => b.count - a.count),
       price: { min: Math.floor(Number(price._min.basePrice) || 0), max: Math.ceil(Number(price._max.basePrice) || 0) },
       ...(await this.#specFacets()),
     };
@@ -47,13 +46,15 @@ class ProductService {
     const stones = (await Promise.all(stoneTypes.map(async (t) => ({ value: t.id, label: t.name, count: await repo.countMatching({ stone: t.id }) }))))
       .filter((x) => x.count > 0)
       .sort((a, b) => b.count - a.count);
-    const order = E.M.occasions || [];
-    const rank = (o) => (order.includes(o) ? order.indexOf(o) : order.length);
-    const occasions = (await repo.occasionCounts())
-      .map((r) => ({ value: r.occasion, count: Number(r.count) }))
-      .sort((a, b) => rank(a.value) - rank(b.value) || a.value.localeCompare(b.value));
+    // In the order of the Master Panel's catalogue lists; values no longer in the list come last
+    const inListOrder = (options, list = []) => {
+      const rank = (v) => (list.includes(v) ? list.indexOf(v) : list.length);
+      return options.sort((a, b) => rank(a.value) - rank(b.value) || a.value.localeCompare(b.value));
+    };
+    const occasions = inListOrder((await repo.occasionCounts()).map((r) => ({ value: r.occasion, count: Number(r.count) })), E.M.lists?.occasions);
+    const genders = inListOrder((await repo.genderCounts()).map((r) => ({ value: r.gender, count: Number(r.count) })), E.M.lists?.genders);
     const readyToShip = await repo.countMatching({ readyToShip: "true" });
-    return { stones, occasions, readyToShip };
+    return { stones, occasions, genders, readyToShip };
   }
 
   async getAllProducts(query) {

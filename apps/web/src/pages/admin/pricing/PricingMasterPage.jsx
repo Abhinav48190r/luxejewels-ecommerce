@@ -9,8 +9,9 @@ import ErrorState from '../../../components/common/ErrorState';
 import pricingEngineService, { inr } from '../../../services/pricingEngineService';
 import { setIn, Card, Grid, Field, NumIn, Sel, Table, Tag, Note } from '../../../components/admin/pricing/ui';
 import RatesSection from '../../../components/admin/pricing/RatesSection';
-import { MetalsSection, ListsSection, TaxSection } from '../../../components/admin/pricing/CatalogSections';
+import { MetalsSection, TaxSection } from '../../../components/admin/pricing/CatalogSections';
 import { StonesSection, MakingSection } from '../../../components/admin/pricing/StoneMakingSections';
+import CatalogueLists from '../../../components/admin/pricing/CatalogueLists';
 import JewelleryTypes from '../../../components/admin/pricing/JewelleryTypes';
 import SizeCharts from '../../../components/admin/pricing/SizeCharts';
 import StonePrices from '../../../components/admin/pricing/StonePrices';
@@ -166,7 +167,7 @@ export default function PricingMasterPage() {
   const body = {
     rates: <RatesSection M={M} set={set} reload={() => load(true)} />, metals: <MetalsSection M={M} set={set} />, stones: <StonesSection M={M} set={set} part={part?.key} />,
     prices: <StonePrices M={M} set={set} />, making: <MakingSection M={M} set={set} part={part?.key} />, sizes: <SizeCharts M={M} set={set} />,
-    types: <JewelleryTypes M={M} set={set} />, lists: <ListsSection M={M} set={set} />, tax: <TaxSection M={M} set={set} />,
+    types: <JewelleryTypes M={M} set={set} />, lists: <CatalogueLists M={M} set={set} />, tax: <TaxSection M={M} set={set} />,
     check: <PriceCheck M={M} setMaster={set} />, history: <RateHistory />,
   }[tab];
 
@@ -176,7 +177,7 @@ export default function PricingMasterPage() {
         <div>
           <p className="eyebrow mb-3">Master Panel{part && ` · ${section.label}`}</p>
           <h1 className="font-serif text-4xl lg:text-5xl font-bold text-obsidian-50">{(part || section).label}</h1>
-          <p className="text-obsidian-400 mt-2 max-w-2xl">Every number a price depends on. The product form, set form, storefront, cart and orders all read from here.</p>
+          {tab === 'rates' && <p className="text-obsidian-400 mt-2 max-w-2xl">Every number a price depends on. The product form, set form, storefront, cart and orders all read from here.</p>}
         </div>
         <div className="flex gap-3 flex-wrap items-center">
           {dirty && <Tag tone="warn">Unsaved changes</Tag>}
@@ -185,12 +186,12 @@ export default function PricingMasterPage() {
         </div>
       </div>
 
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-6">
+      {tab === 'rates' && <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-6">
         <div className="glass-card p-4"><div className="text-xs text-obsidian-400">{gold.name} {gold.base} rate</div><div className="font-serif text-2xl text-gold-300 tabular-nums">{inr(gold.rate)}</div><div className="text-xs text-obsidian-500">{gold.unit === '10g' ? 'per 10 g' : gold.unit === 'kg' ? 'per kg' : 'per g'} · {stale.length ? <span className="text-amber-400">{stale.length} metal(s) not updated today</span> : 'all updated today'}</div></div>
         <div className="glass-card p-4"><div className="text-xs text-obsidian-400">Stone prices</div><div className="font-serif text-2xl text-obsidian-50">{M.stones.rows.filter((r) => Number(r.cost)).length}</div><div className="text-xs text-obsidian-500">rate-list rows</div></div>
         <div className="glass-card p-4"><div className="text-xs text-obsidian-400">Making rules</div><div className="font-serif text-2xl text-obsidian-50">{M.making.rules.filter((r) => r.on !== false).length}</div><div className="text-xs text-obsidian-500">active</div></div>
         <div className="glass-card p-4"><div className="text-xs text-obsidian-400">Jewellery types</div><div className="font-serif text-2xl text-obsidian-50">{M.cats.length}</div><div className="text-xs text-obsidian-500">templates · v{state.version}</div></div>
-      </div>
+      </div>}
 
       {M.rates.pending && tab !== 'rates' && (
         <p className="mb-6 text-sm text-amber-500">A rate change is waiting for approval. <Link to="?tab=rates" className="underline underline-offset-4">Open Today&apos;s rates</Link></p>

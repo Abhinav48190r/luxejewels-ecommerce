@@ -1,7 +1,7 @@
 import { inr } from '../../../../services/pricingEngineService';
 import ImageUpload from '../../../common/ImageUpload';
 import SetConfigurator from '../../../kit/SetConfigurator';
-import { Card, Grid, Field, TextIn, NumIn, Sel, Check, Chips, Table, Tag, Note, DelBtn, num, uid } from '../ui';
+import { Card, Grid, Field, TextIn, NumIn, Sel, Check, Chips, withPicked, Table, Tag, Note, DelBtn, num, uid } from '../ui';
 import { catOf, chartOf, ctForMm, groupFromPos, metalName } from '../product/ProductSteps';
 
 export const KIT_TYPES = [
@@ -52,7 +52,7 @@ export function SetBasics({ show, M, form, setForm, spec, setSpec, categories, c
       )}
       <h3 className="text-sm text-obsidian-200 mt-5">Highlight in the shop</h3><Chips all={['Best sellers', 'New arrivals']} on={spec.sections || []} onChange={(v) => setSpec(['sections'], v)} />
       <h3 className="text-sm text-obsidian-200 mt-4">Collections</h3><Chips all={collections.map((x) => [x.id, x.name])} on={form.collectionIds} onChange={(v) => setForm({ ...form, collectionIds: v })} />
-      <h3 className="text-sm text-obsidian-200 mt-4">Occasion</h3><Chips all={lists.occasions || []} on={spec.occasions || []} onChange={(v) => setSpec(['occasions'], v)} />
+      <h3 className="text-sm text-obsidian-200 mt-4">Occasion</h3><Chips all={withPicked(lists.occasions, spec.occasions)} on={spec.occasions || []} onChange={(v) => setSpec(['occasions'], v)} />
       <div className="mt-5"><Field label="Description"><textarea className="input-glass min-h-[100px]" value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} /></Field></div>
     </Card>
   );

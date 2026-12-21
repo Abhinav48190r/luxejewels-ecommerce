@@ -1,7 +1,7 @@
 // The six steps of the product editor. All prices shown come from the server preview.
 import { inr } from '../../../../services/pricingEngineService';
 import ImageUpload from '../../../common/ImageUpload';
-import { Card, Grid, Field, TextIn, NumIn, Sel, Check, Chips, Advanced, Table, Tag, Note, DelBtn, AddBtn, num, uid } from '../ui';
+import { Card, Grid, Field, TextIn, NumIn, Sel, Check, Chips, withPicked, Advanced, Table, Tag, Note, DelBtn, AddBtn, num, uid } from '../ui';
 
 export const ROLE_L = { centre: 'Centre', side: 'Side', accent: 'Accent' };
 const MODES = [['choice', 'Customer picks the stone'], ['same', "Same stone as the customer's pick"], ['fixed', 'One fixed stone']];
@@ -79,8 +79,8 @@ export function StepBasics({ show, M, form, setForm, spec, setSpec, categories, 
         <h3 className="text-sm text-obsidian-200">Highlight on the homepage and in the shop</h3>
         <Chips all={places} on={places.map(([k]) => k).filter((k) => form[k])} onChange={(on) => setForm({ ...form, ...Object.fromEntries(places.map(([k]) => [k, on.includes(k)])) })} />
         <h3 className="text-sm text-obsidian-200 mt-4">Collections</h3><Chips all={collections.map((x) => [x.id, x.name])} on={form.collectionIds} onChange={(v) => setForm({ ...form, collectionIds: v })} />
-        <h3 className="text-sm text-obsidian-200 mt-4">Occasion</h3><Chips all={lists.occasions || []} on={spec.occasions || []} onChange={(v) => setSpec(['occasions'], v)} />
-        <h3 className="text-sm text-obsidian-200 mt-4">For</h3><Chips all={lists.genders || []} on={spec.gender || []} onChange={(v) => setSpec(['gender'], v)} />
+        <h3 className="text-sm text-obsidian-200 mt-4">Occasion</h3><Chips all={withPicked(lists.occasions, spec.occasions)} on={spec.occasions || []} onChange={(v) => setSpec(['occasions'], v)} />
+        <h3 className="text-sm text-obsidian-200 mt-4">For</h3><Chips all={withPicked(lists.genders, spec.gender)} on={spec.gender || []} onChange={(v) => setSpec(['gender'], v)} />
       </Card>
       <Advanced title="Product code" hint={spec.code ? `Used in every variant SKU: ${spec.code}` : 'Made from the name. Open to type your own.'}>
         <div className="max-w-sm"><Field label="Product code" hint="Used in every variant SKU"><TextIn value={spec.code || ''} placeholder={`${c.prefix}-${(form.name || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 4) || 'NEW'} (auto)`} onChange={(v) => setSpec(['code'], v.toUpperCase())} /></Field></div>
