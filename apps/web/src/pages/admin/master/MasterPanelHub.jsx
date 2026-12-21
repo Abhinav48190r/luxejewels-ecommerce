@@ -44,7 +44,7 @@ const MasterPanelHub = () => {
       <Breadcrumb
         items={[
           { label: 'Admin', link: '/admin' },
-          { label: 'Master Panel' },
+          { label: 'Store lists' },
         ]}
       />
 
@@ -56,10 +56,10 @@ const MasterPanelHub = () => {
             <span className="text-gradient-gold">lists</span>
           </h1>
           <p className="text-obsidian-400 mt-2 max-w-2xl">
-            Supporting lists for the catalogue — styles, occasions, certificates,
+            Supporting lists: styles, occasions, certificates,
             karigars and similar. Metals, purities, stones, making charges and sizes
-            (everything that sets a price) live in the{' '}
-            <Link to="/admin/pricing" className="text-gold-500 underline">Pricing Master</Link>.
+            (everything that sets a price), and the occasions shown on products, live in the{' '}
+            <Link to="/admin/pricing" className="text-gold-500 underline">Master Panel</Link>.
           </p>
         </div>
 

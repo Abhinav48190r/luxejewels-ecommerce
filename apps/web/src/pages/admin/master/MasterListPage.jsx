@@ -148,7 +148,7 @@ const MasterListPage = () => {
       <Breadcrumb
         items={[
           { label: 'Admin', link: '/admin' },
-          { label: 'Master Panel', link: '/admin/master' },
+          { label: 'Store lists', link: '/admin/master' },
           { label: config.title },
         ]}
       />
@@ -159,7 +159,7 @@ const MasterListPage = () => {
           className="group inline-flex items-center gap-2 min-h-[44px] text-xs uppercase tracking-[0.24em] font-semibold text-obsidian-400 hover:text-gold-500 transition-colors mb-4"
         >
           <ArrowLeft size={12} className="group-hover:-translate-x-1 transition-transform" />
-          Back to Master Panel
+          Back to Store lists
         </Link>
 
         <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-6">

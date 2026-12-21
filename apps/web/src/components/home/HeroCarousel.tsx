@@ -63,7 +63,7 @@ export default function HeroCarousel({ banners, ready }: { banners: HeroBanner[]
           key={b.id}
           src={b.image}
           alt=""
-          fetchPriority={i === 0 ? 'high' : 'low'}
+          {...{ fetchpriority: i === 0 ? 'high' : 'low' }}
           loading={i === 0 ? 'eager' : 'lazy'}
           decoding="async"
           aria-hidden="true"

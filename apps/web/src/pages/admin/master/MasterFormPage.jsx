@@ -124,7 +124,7 @@ const MasterFormPage = () => {
       <Breadcrumb
         items={[
           { label: 'Admin', link: '/admin' },
-          { label: 'Master Panel', link: '/admin/master' },
+          { label: 'Store lists', link: '/admin/master' },
           { label: config.title, link: `/admin/master/${masterKey}` },
           { label: isEdit ? 'Edit' : 'New' },
         ]}

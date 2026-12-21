@@ -123,7 +123,7 @@ const AdminSettings = () => {
               <Field id="st-state" label="Registered state"><input id="st-state" className="input-glass" value={text(s.state)} onChange={(e) => set('store', 'state', e.target.value)} maxLength={60} placeholder="Maharashtra" /></Field>
               <div className="sm:col-span-2"><Field id="st-address" label="Store address"><textarea id="st-address" rows={2} className="input-glass resize-y" value={text(s.address)} onChange={(e) => set('store', 'address', e.target.value)} /></Field></div>
             </div>
-            <p className="flex gap-2 text-xs text-obsidian-400"><Info size={14} className="shrink-0 text-gold-500" />GST and metal rates are set in the <Link to="/admin/pricing" className="text-gold-500 underline">Pricing Master</Link>; prices are always in Indian rupees.</p>
+            <p className="flex gap-2 text-xs text-obsidian-400"><Info size={14} className="shrink-0 text-gold-500" />GST and metal rates are set in the <Link to="/admin/pricing" className="text-gold-500 underline">Master Panel</Link>; prices are always in Indian rupees.</p>
           </>
         )}
 

@@ -266,7 +266,7 @@ const ProductDetailPage = () => {
                 srcSet={imageSrcSet(product.images?.[selectedImage]?.url)}
                 sizes="(max-width: 1024px) 100vw, 50vw"
                 alt={product.images?.[selectedImage]?.altText || product.name}
-                fetchPriority="high"
+                {...{ fetchpriority: 'high' }}
                 className="w-full h-full object-cover"
               />
 

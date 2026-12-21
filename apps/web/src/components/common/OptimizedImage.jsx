@@ -64,7 +64,7 @@ const OptimizedImage = ({
         alt={alt}
         loading={priority ? 'eager' : 'lazy'}
         decoding="async"
-        fetchPriority={priority ? 'high' : 'auto'}
+        {...{ fetchpriority: priority ? 'high' : 'auto' }} // React 18 only knows the lowercase name
         onLoad={() => setLoaded(true)}
         onError={() => setError(true)}
         className={cls.img}

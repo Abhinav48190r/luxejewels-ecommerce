@@ -15,7 +15,7 @@ export const NAV_SECTIONS = [
   { title: 'Configuration', config: true, items: [] },
   { title: 'Catalog', items: [
     { icon: Package, label: 'Products', path: '/admin/products', module: 'catalogue' },
-    { icon: Layers, label: 'Kits', path: '/admin/kits', module: 'catalogue' },
+    { icon: Layers, label: 'Jewellery sets', path: '/admin/kits', module: 'catalogue' },
     { icon: Boxes, label: 'Inventory', path: '/admin/inventory', module: 'inventory' },
     { icon: Tag, label: 'Categories', path: '/admin/categories', module: 'catalogue' },
     { icon: FolderOpen, label: 'Collections', path: '/admin/collections', module: 'catalogue' },

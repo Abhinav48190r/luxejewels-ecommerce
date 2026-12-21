@@ -84,7 +84,7 @@ const AdminCustomers = () => {
       <div className="mb-10">
         <p className="eyebrow mb-3">Customers</p>
         <h1 className="font-serif text-4xl lg:text-5xl font-bold text-obsidian-50">
-          Clients
+          Customers
         </h1>
         <p className="text-obsidian-400 mt-2">
           Manage your customer base and their accounts
