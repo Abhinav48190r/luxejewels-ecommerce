@@ -62,7 +62,8 @@ function clearPriceCaches() {
 }
 
 // Optimistic concurrency: the editor sends back the version it loaded.
-export async function saveMaster(data, { version, userId }) {
+// `specs`: products and sets to update in the same step (after a rename).
+export async function saveMaster(data, { version, userId, specs }) {
   const row = await repo.master();
   if (row && version !== undefined && Number(version) !== row.version) {
     const err = new Error("The Master Panel was changed by someone else. Reload it and try again.");
@@ -70,7 +71,7 @@ export async function saveMaster(data, { version, userId }) {
     throw err;
   }
   const next = (row ? row.version : 0) + 1;
-  await repo.writeMaster(data, next, userId || null);
+  await repo.writeMaster(data, next, userId || null, specs);
   current = { version: next, master: data, engine: createEngine(data), loadedAt: Date.now() };
   clearPriceCaches();
   // prices moved: see whether any price alert is now due (loaded lazily to avoid an import cycle)

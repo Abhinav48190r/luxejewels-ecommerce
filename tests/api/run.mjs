@@ -31,6 +31,7 @@ const SUITES = [
   { name: "content-contact", file: "content-contact.mjs" },
   { name: "order-safety", file: "order-safety.mjs" },
   { name: "ready-stock", file: "ready-stock.mjs" },
+  { name: "master-panel", file: "master-panel.mjs" },
   { name: "payments", file: "payments.mjs" },
   { name: "bag-checkout", file: "bag-checkout.mjs" },
   { name: "orders-invoices", file: "orders-invoices.mjs" },

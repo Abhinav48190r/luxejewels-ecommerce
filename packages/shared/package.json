@@ -8,6 +8,7 @@
     ".": "./src/index.ts",
     "./pricing/engine": "./src/pricing/engine.js",
     "./pricing/defaults": "./src/pricing/defaults.js",
+    "./pricing/masterChanges": "./src/pricing/masterChanges.js",
     "./*": "./src/*.ts"
   },
   "scripts": {

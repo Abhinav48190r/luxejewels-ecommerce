@@ -2,6 +2,7 @@ import { pricingRepository } from "../repositories/pricingRepository.ts";
 import { sendSuccess, sendError } from "../utils/response.js";
 import { loadMaster, saveMaster, proposeRate, approvePending, rejectPending, rateHistory, getEngine } from "../pricing/masterStore.js";
 import { createEngine, publicQuote } from "@luxe/shared/pricing/engine";
+import { takeRenames, applyRenames, renameInSpec, brokenBy, doubleNames } from "@luxe/shared/pricing/masterChanges";
 import { quoteDelivery } from "../services/deliveryService.js";
 
 const REQUIRED_KEYS = ["settings", "rates", "metals", "stones", "making", "sizes", "cats", "lists", "tax"];
@@ -69,18 +70,31 @@ class PricingEngineController {
 
   async putMaster(req, res, next) {
     try {
-      const { data, version } = req.body || {};
-      const problem = checkMasterShape(data);
+      const { data: edited, version, confirm } = req.body || {};
+      const problem = checkMasterShape(edited);
       if (problem) return sendError(res, problem, [], 400);
       // rates are changed only through the rate endpoints (so they are logged and approved)
-      const { master: cur } = await loadMaster(true);
+      const { master: cur, version: curVersion } = await loadMaster(true);
+      const { M: data, renames } = takeRenames(edited, cur);
+      const known = doubleNames(cur), names = doubleNames(data).filter((x) => !known.includes(x));
+      if (names.length) return sendError(res, names[0], [], 400);
       for (const m of data.metals) {
         const old = cur.metals.find((x) => x.id === m.id);
         if (old) { m.rate = old.rate; m.updated = old.updated; }
       }
       data.rates.pending = cur.rates.pending || null;
-      const out = await saveMaster(data, { version, userId: req.user.id });
-      sendSuccess(res, "Master Panel saved", out);
+      // products and sets follow a rename; anything they would lose is shown before it is saved
+      const [products, kits] = await Promise.all([pricingRepository.specProducts(), pricingRepository.specKits()]);
+      const items = [...products.map((p) => ({ id: p.id, name: p.name, set: false, old: p.pricingSpec })), ...kits.map((k) => ({ id: k.id, name: k.name, set: true, old: k.setSpec }))]
+        .map((x) => ({ ...x, spec: renameInSpec(x.old, renames) }));
+      const stale = version !== undefined && Number(version) !== curVersion; // saveMaster refuses it
+      if (!stale && confirm !== true) {
+        const broken = brokenBy(applyRenames(cur, renames), data, items);
+        if (broken.length) return sendError(res, `${broken.length} product${broken.length === 1 ? "" : "s"} or sets still use what you removed`, broken, 409);
+      }
+      const specs = items.filter((x) => x.spec !== x.old).map(({ id, set, spec }) => ({ id, set, spec }));
+      const out = await saveMaster(data, { version, userId: req.user.id, specs });
+      sendSuccess(res, "Master Panel saved", { ...out, updated: specs.length });
     } catch (e) { next(e); }
   }
 
