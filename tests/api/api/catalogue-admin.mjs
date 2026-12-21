@@ -59,6 +59,20 @@ const altProduct = r.j.data;
 const saved = altProduct && (await call("GET", `/products/admin/${altProduct.id}`, null, T)).j.data;
 ok("alt text is stored trimmed, per image", saved?.images?.map((i) => i.altText).join("|") === "Gold ring, front view|Gold ring, side view", saved?.images?.map((i) => i.altText).join("|"));
 
+// highlights and "For": what the form sets is what the shop filters by
+{
+  const spec = { ...altProduct?.pricingSpec, gender: ["Men", "Women"] };
+  const id = altProduct?.id;
+  const put = (extra) => call("PUT", `/admin/products/${id}/spec`, { ...pbody, pricingSpec: spec, images: [photo("Gold ring, front view")], isActive: true, ...extra }, T);
+  r = await put({ isBestSeller: true, isNewArrival: false, shortDescription: "  One line  " });
+  ok("flags and short description saved", r.j.data?.isBestSeller === true && r.j.data.isNewArrival === false && r.j.data.shortDescription === "One line", r.j.message);
+  r = await put({});
+  ok("a save without the flags leaves them alone", r.j.data?.isBestSeller === true);
+  const found = async (g) => (await call("GET", `/products?gender=${g}&limit=100`)).j.data.some((p) => p.id === id);
+  ok("a product for men and women shows under both", r.j.data?.isActive && (await found("Men")) && (await found("Women")) && !(await found("Kids")));
+  const facet = (await call("GET", "/products/facets")).j.data?.genders?.find((g) => g.value === "Women")?.count;
+  ok("the filter counts match its results", facet === (await call("GET", "/products?gender=Women&limit=100")).j.meta?.total, facet);
+}
 // duplicating: the form sends the copied spec with a blank code; the server picks a free one
 const copies = [];
 for (const n of [1, 2]) {

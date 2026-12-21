@@ -22,7 +22,7 @@ class ProductService {
     const key = "products:facets";
     const hit = cache.get(key);
     if (hit) return hit;
-    const { categories, metals, purities, colours, genders, price } = await repo.facets();
+    const { categories, metals, purities, colours, price } = await repo.facets();
     const withCounts = async (field, values) =>
       (await Promise.all(values.map(async (v) => ({ value: v, count: await repo.countWithVariant(field, v) })))).filter((x) => x.count > 0);
     const purityOrder = (v) => { const n = parseFloat(v); return String(v).includes("K") ? -n : n; };
@@ -32,7 +32,7 @@ class ProductService {
       metals: (await withCounts("metalType", metals)).sort((a, b) => b.count - a.count),
       purities: (await withCounts("metalPurity", purities)).sort((a, b) => purityOrder(a.value) - purityOrder(b.value)),
       colours: (await withCounts("metalColor", colours)).sort((a, b) => b.count - a.count),
-      genders: genders.map((g) => ({ value: g.gender, count: g._count._all })).sort((a, b) => b.count - a.count),
+      genders: (await repo.genderCounts()).map((g) => ({ value: g.gender, count: Number(g.count) })).sort((a, b) => b.count - a.count),
       price: { min: Math.floor(Number(price._min.basePrice) || 0), max: Math.ceil(Number(price._max.basePrice) || 0) },
       ...(await this.#specFacets()),
     };
@@ -149,6 +149,7 @@ class ProductService {
     const result = {
       ...product,
       pricingSpec: undefined,
+      gender: product.pricingSpec?.gender?.length ? product.pricingSpec.gender.join(", ") : product.gender,
       pricing,
       variants: product.variants,
       priceBreakdown: null,

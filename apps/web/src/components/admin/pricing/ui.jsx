@@ -131,6 +131,23 @@ export const Check = ({ checked, onChange, label }) => (
   </label>
 );
 
+// Rarely needed fields, folded away. Open from the start when something in it is filled in.
+export function Advanced({ title = 'Advanced', hint, filled, children }) {
+  const [open] = useState(!!filled); // clearing a field later must not fold it under the user's hands
+  return (
+    <details open={open} className="glass-panel p-5 lg:p-6 mb-5 group">
+      <summary className="cursor-pointer list-none flex items-start justify-between gap-3">
+        <span>
+          <span className="block text-base font-semibold text-obsidian-50">{title}</span>
+          {hint && <span className="block text-sm text-obsidian-400 mt-1">{hint}</span>}
+        </span>
+        <ChevronDown size={18} className="shrink-0 mt-1 text-obsidian-400 transition-transform group-open:rotate-180" aria-hidden="true" />
+      </summary>
+      <div className="mt-4">{children}</div>
+    </details>
+  );
+}
+
 export function Chips({ all, on = [], onChange, render }) {
   const toggle = (v) => onChange(on.includes(v) ? on.filter((x) => x !== v) : [...on, v]);
   return (

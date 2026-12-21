@@ -1,7 +1,7 @@
 // The six steps of the product editor. All prices shown come from the server preview.
 import { inr } from '../../../../services/pricingEngineService';
 import ImageUpload from '../../../common/ImageUpload';
-import { Card, Grid, Field, TextIn, NumIn, Sel, Check, Chips, Table, Tag, Note, DelBtn, AddBtn, num, uid } from '../ui';
+import { Card, Grid, Field, TextIn, NumIn, Sel, Check, Chips, Advanced, Table, Tag, Note, DelBtn, AddBtn, num, uid } from '../ui';
 
 export const ROLE_L = { centre: 'Centre', side: 'Side', accent: 'Accent' };
 const MODES = [['choice', 'Customer picks the stone'], ['same', "Same stone as the customer's pick"], ['fixed', 'One fixed stone']];
@@ -25,6 +25,7 @@ export const groupFromPos = (M, x, price) => ({
 });
 
 // ============================================================ 1. Basics
+const SHORT_MAX = 160;
 const SELL = [
   ['mto', 'Made to order', 'Made after the customer orders. Never sells out.'],
   ['ready', 'Ready to ship', 'Only the pieces you have. Shows "Sold out" when they are gone.'],
@@ -58,27 +59,32 @@ function SellCard({ spec, setSpec, readyTotal, setStep }) {
 export function StepBasics({ show, M, form, setForm, spec, setSpec, categories, collections, readyTotal, setStep }) {
   const c = catOf(M, spec.cat);
   const lists = M.lists || {};
+  const places = [['isFeatured', 'Featured'], ['isBestSeller', 'Best sellers'], ['isNewArrival', 'New arrivals']];
   return (
     <>
-    <Card title="Basics" hint="Only the name is typed. Everything else is picked from lists set in the Master Panel.">
-      <Grid cols="md:grid-cols-2">
-        <Field label="Product name *" error={show && !form.name.trim() ? 'Required' : ''}><TextIn value={form.name} placeholder="e.g. Solitaire Halo Ring" onChange={(v) => setForm({ ...form, name: v })} /></Field>
-        <Field label="Store category *" hint="Where it appears on the website" error={show && !form.categoryId ? 'Required' : ''}>
-          <Sel value={form.categoryId} onChange={(v) => setForm({ ...form, categoryId: v })} options={[['', 'Choose'], ...categories.map((x) => [x.id, x.name])]} />
-        </Field>
-        <Field label="Jewellery type *" hint="Fills size chart, making rule, GST and stone positions"><Sel value={spec.cat} onChange={(v) => setSpec(['cat'], v)} options={M.cats.map((x) => [x.id, x.name])} /></Field>
-        <Field label="Product code" hint="Used in every variant SKU"><TextIn value={spec.code || ''} placeholder={`${c.prefix}-${(form.name || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 4) || 'NEW'} (auto)`} onChange={(v) => setSpec(['code'], v.toUpperCase())} /></Field>
-        <Field label="Sub-type"><Sel value={spec.sub || ''} onChange={(v) => setSpec(['sub'], v)} options={[['', 'Choose'], ...c.subs]} /></Field>
-        <Field label="Design complexity"><Sel value={spec.complexity || 'Standard'} onChange={(v) => setSpec(['complexity'], v)} options={M.making.complexity.map((x) => [x.name, `${x.name}${Number(x.pct) ? ` (+${x.pct}% making)` : ''}`])} /></Field>
-        {c.extraLabel && <Field label={c.extraLabel}><Sel value={spec.extra || ''} onChange={(v) => setSpec(['extra'], v)} options={[['', 'Not set'], ...c.extraOptions]} /></Field>}
-      </Grid>
-      <h3 className="text-sm text-obsidian-200 mt-5">Show in store sections</h3><Chips all={lists.sections || []} on={spec.sections || []} onChange={(v) => setSpec(['sections'], v)} />
-      <h3 className="text-sm text-obsidian-200 mt-4">Collections</h3><Chips all={collections.map((x) => [x.id, x.name])} on={form.collectionIds} onChange={(v) => setForm({ ...form, collectionIds: v })} />
-      <h3 className="text-sm text-obsidian-200 mt-4">Occasion</h3><Chips all={lists.occasions || []} on={spec.occasions || []} onChange={(v) => setSpec(['occasions'], v)} />
-      <h3 className="text-sm text-obsidian-200 mt-4">For</h3><Chips all={lists.genders || []} on={spec.gender || []} onChange={(v) => setSpec(['gender'], v)} />
-      <div className="mt-5"><Field label="Description"><textarea className="input-glass min-h-[100px]" value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} placeholder="What makes this piece special" /></Field></div>
-    </Card>
-    <SellCard spec={spec} setSpec={setSpec} readyTotal={readyTotal} setStep={setStep} />
+      <Card title="Basics">
+        <Grid cols="md:grid-cols-2">
+          <Field label="Product name *" error={show && !form.name.trim() ? 'Required' : ''}><TextIn value={form.name} placeholder="e.g. Solitaire Halo Ring" onChange={(v) => setForm({ ...form, name: v })} /></Field>
+          <Field label="Store category *" hint="Where it appears on the website" error={show && !form.categoryId ? 'Required' : ''}>
+            <Sel value={form.categoryId} onChange={(v) => setForm({ ...form, categoryId: v })} options={[['', 'Choose'], ...categories.map((x) => [x.id, x.name])]} />
+          </Field>
+          <Field label="Jewellery type *" hint="Fills size chart, making rule, GST and stone positions"><Sel value={spec.cat} onChange={(v) => setSpec(['cat'], v)} options={M.cats.map((x) => [x.id, x.name])} /></Field>
+          <Field label="Design complexity"><Sel value={spec.complexity || 'Standard'} onChange={(v) => setSpec(['complexity'], v)} options={M.making.complexity.map((x) => [x.name, `${x.name}${Number(x.pct) ? ` (+${x.pct}% making)` : ''}`])} /></Field>
+        </Grid>
+        <div className="mt-4"><Field label="Short description" hint={`One line under the name, also used by Google and link previews · ${(form.shortDescription || '').length}/${SHORT_MAX}`}><TextIn value={form.shortDescription} maxLength={SHORT_MAX} placeholder="e.g. 18K gold halo ring with a round lab-grown diamond" onChange={(v) => setForm({ ...form, shortDescription: v })} /></Field></div>
+        <div className="mt-4"><Field label="Full description"><textarea className="input-glass min-h-[100px]" value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} placeholder="What makes this piece special" /></Field></div>
+      </Card>
+      <SellCard spec={spec} setSpec={setSpec} readyTotal={readyTotal} setStep={setStep} />
+      <Card title="Where customers find it">
+        <h3 className="text-sm text-obsidian-200">Highlight on the homepage and in the shop</h3>
+        <Chips all={places} on={places.map(([k]) => k).filter((k) => form[k])} onChange={(on) => setForm({ ...form, ...Object.fromEntries(places.map(([k]) => [k, on.includes(k)])) })} />
+        <h3 className="text-sm text-obsidian-200 mt-4">Collections</h3><Chips all={collections.map((x) => [x.id, x.name])} on={form.collectionIds} onChange={(v) => setForm({ ...form, collectionIds: v })} />
+        <h3 className="text-sm text-obsidian-200 mt-4">Occasion</h3><Chips all={lists.occasions || []} on={spec.occasions || []} onChange={(v) => setSpec(['occasions'], v)} />
+        <h3 className="text-sm text-obsidian-200 mt-4">For</h3><Chips all={lists.genders || []} on={spec.gender || []} onChange={(v) => setSpec(['gender'], v)} />
+      </Card>
+      <Advanced title="Product code" hint={spec.code ? `Used in every variant SKU: ${spec.code}` : 'Made from the name. Open to type your own.'}>
+        <div className="max-w-sm"><Field label="Product code" hint="Used in every variant SKU"><TextIn value={spec.code || ''} placeholder={`${c.prefix}-${(form.name || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 4) || 'NEW'} (auto)`} onChange={(v) => setSpec(['code'], v.toUpperCase())} /></Field></div>
+      </Advanced>
     </>
   );
 }
@@ -157,7 +163,7 @@ export function StepSizeWeight({ show, M, spec, setSpec, preview, errors }) {
         })}
       </Card>
       {purs.length > 0 && (
-        <Card title="Weight of every variant" hint="Calculated by the server. Type a weight only for a size you have actually weighed and found different.">
+        <Advanced title="Weight of every variant" filled={Object.values(spec.overrides || {}).some((x) => x !== '' && x != null)} hint="Calculated by the server. Type a weight only for a size you have actually weighed and found different.">
           <Table head={[c.sizeLabel || 'Size', ...purs.map((pk) => ({ t: `${metalName(M, pk.split(':')[0])} ${pk.split(':')[1]}`, r: 1 }))]}>
             {sizes.map((sz) => (
               <tr key={sz} className={sz === String(spec.baseSize) ? 'bg-white/[0.03]' : ''}>
@@ -177,7 +183,7 @@ export function StepSizeWeight({ show, M, spec, setSpec, preview, errors }) {
             ))}
           </Table>
           <p className="text-xs text-obsidian-500 mt-2">Placeholder = calculated weight. Prices shown are for the first colour and the default stone, before discounts.</p>
-        </Card>
+        </Advanced>
       )}
       {errors.filter((e) => /size|weight/i.test(e)).map((e) => <Note key={e} tone="bad">{e}</Note>)}
     </>
@@ -293,7 +299,7 @@ export function StepStones({ M, spec, setSpec, preview, errors }) {
           <button type="button" className="btn-glass !py-1.5 !px-3 text-xs" onClick={() => setSpec(['stones', 'groups'], [...gs, { pos: 'Custom position', role: 'accent', slot: '', where: '', shape: 'Round', setting: 'Pavé', mm: 1.3, ctEach: ctForMm(M, 'Round', 1.3), pcs: 4, scale: false, pcsStep: 0, price: mainI < 0 ? 'choice' : 'same', st: 'lgd', q: '' }])}>+ Custom spot</button>
         </div>
       </Card>
-      <Card title="Certified natural stones" hint="One-of-a-kind stones with a certificate, offered as an extra choice for the main spot.">
+      <Advanced title="Certified natural stones" filled={s.natural?.on} hint="One-of-a-kind stones with a certificate, offered as an extra choice for the main spot.">
         <Check checked={s.natural?.on} onChange={(v) => setSpec(['stones', 'natural', 'on'], v)} label="Offer certified natural stones" />
         {s.natural?.on && (
           <>
@@ -318,7 +324,7 @@ export function StepStones({ M, spec, setSpec, preview, errors }) {
             <AddBtn onClick={() => setSpec(['stones', 'natural', 'list'], [...(s.natural.list || []), { id: uid('n'), cert: '', lab: 'GIA', ct: 0.5, clarity: 'VS1', colour: 'G', cut: 'Excellent', manual: false, price: '', cost: '', sold: false }])}>Add certified stone</AddBtn>
           </>
         )}
-      </Card>
+      </Advanced>
     </>
   );
 }
@@ -359,16 +365,7 @@ export function StepPricing({ M, spec, setSpec, preview, calc, setCalc, readyOf,
           </>
         )}
       </Card>
-      <Card title="Pricing rules for this product" hint="Filled from the Master Panel. Change only what is different for this design.">
-        <Grid cols="md:grid-cols-3">
-          <Field label="Making rule"><Sel value={spec.makingRule || ''} onChange={(v) => setSpec(['makingRule'], v)} options={[['', 'Automatic (best match)'], ...M.making.rules.filter((r) => r.on !== false).map((r) => [r.id, r.name])]} /></Field>
-          <Field label="Making override"><Sel value={spec.makingMode || ''} onChange={(v) => setSpec(['makingMode'], v)} options={[['', 'None: use the rule'], ['perG', '₹ per gram'], ['pct', '% of metal value'], ['flat', 'Flat ₹ per piece']]} /></Field>
-          {spec.makingMode && <Field label={spec.makingMode === 'pct' ? 'Making % of metal' : spec.makingMode === 'flat' ? 'Making ₹ per piece' : 'Making ₹ per gram'}><NumIn value={spec.makingOv} onChange={(v) => setSpec(['makingOv'], v)} /></Field>}
-          <Field label="Wastage % (override)"><NumIn value={spec.wastOv} placeholder={`Rule or ${M.settings.wastage}% default`} onChange={(v) => setSpec(['wastOv'], v)} /></Field>
-          <Field label="GST"><Sel value={spec.gstOv || ''} onChange={(v) => setSpec(['gstOv'], v)} options={[['', `Jewellery type: ${tax(c.gst).name} ${tax(c.gst).rate}%`], ...M.tax.map((t) => [t.id, `${t.name} ${t.rate}%`])]} /></Field>
-          {spec.stones?.has && <Field label="Certificate"><Sel value={spec.lab || ''} onChange={(v) => setSpec(['lab'], v)} options={[['', 'None'], ...M.stones.labs.map((l) => [l.name, `${l.name} (+${inr(l.charge)})`])]} /></Field>}
-        </Grid>
-        <div className="text-xs text-obsidian-400 mt-4">Extra work on this design</div>
+      <Card title="Extra work on this design" hint="Adds to the making charge.">
         <Chips all={M.making.extras.map((x) => [x.name, `${x.name} (${x.type === 'pct' ? x.value + '% of making' : inr(x.value)})`])} on={spec.extras || []} onChange={(v) => setSpec(['extras'], v)} />
       </Card>
       <Card title="Physical variants" hint="Metal × colour × size. Untick a row to stop selling it. Prices are for the stone picked in the calculator."
@@ -399,6 +396,16 @@ export function StepPricing({ M, spec, setSpec, preview, calc, setCalc, readyOf,
           ))}
         </Card>
       )}
+      <Advanced title="Special pricing for this product" filled={['makingRule', 'makingMode', 'wastOv', 'gstOv', 'lab'].some((k) => spec[k])} hint="Making, wastage, GST and certificate come from the Master Panel. Open only if this design is different.">
+        <Grid cols="md:grid-cols-3">
+          <Field label="Making rule"><Sel value={spec.makingRule || ''} onChange={(v) => setSpec(['makingRule'], v)} options={[['', 'Automatic (best match)'], ...M.making.rules.filter((r) => r.on !== false).map((r) => [r.id, r.name])]} /></Field>
+          <Field label="Making override"><Sel value={spec.makingMode || ''} onChange={(v) => setSpec(['makingMode'], v)} options={[['', 'None: use the rule'], ['perG', '₹ per gram'], ['pct', '% of metal value'], ['flat', 'Flat ₹ per piece']]} /></Field>
+          {spec.makingMode && <Field label={spec.makingMode === 'pct' ? 'Making % of metal' : spec.makingMode === 'flat' ? 'Making ₹ per piece' : 'Making ₹ per gram'}><NumIn value={spec.makingOv} onChange={(v) => setSpec(['makingOv'], v)} /></Field>}
+          <Field label="Wastage % (override)"><NumIn value={spec.wastOv} placeholder={`Rule or ${M.settings.wastage}% default`} onChange={(v) => setSpec(['wastOv'], v)} /></Field>
+          <Field label="GST"><Sel value={spec.gstOv || ''} onChange={(v) => setSpec(['gstOv'], v)} options={[['', `Jewellery type: ${tax(c.gst).name} ${tax(c.gst).rate}%`], ...M.tax.map((t) => [t.id, `${t.name} ${t.rate}%`])]} /></Field>
+          {spec.stones?.has && <Field label="Certificate"><Sel value={spec.lab || ''} onChange={(v) => setSpec(['lab'], v)} options={[['', 'None'], ...M.stones.labs.map((l) => [l.name, `${l.name} (+${inr(l.charge)})`])]} /></Field>}
+        </Grid>
+      </Advanced>
     </>
   );
 }
@@ -415,10 +422,9 @@ export function StepMedia({ show, form, setForm }) {
           onAltChange={(idx, text) => setForm((f) => ({ ...f, images: f.images.map((x, i) => (i === idx ? { ...x, altText: text } : x)) }))} showAltErrors={show} />
       </Card>
       <Card title="Status">
-        <Grid>
+        <div className="max-w-sm">
           <Field label="Status"><Sel value={form.isActive ? 'active' : 'draft'} onChange={(v) => setForm({ ...form, isActive: v === 'active' })} options={[['draft', 'Draft (hidden)'], ['active', 'Active (live)']]} /></Field>
-          <Field label="Homepage"><Check checked={form.isFeatured} onChange={(v) => setForm({ ...form, isFeatured: v })} label="Featured product" /></Field>
-        </Grid>
+        </div>
         <p className="text-xs text-obsidian-500 mt-3">A product with missing information is saved as a draft automatically, so customers never see a wrong price.</p>
       </Card>
     </>

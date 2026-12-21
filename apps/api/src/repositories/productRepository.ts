@@ -267,7 +267,6 @@ async function listWhere(q: ProductListQuery): Promise<{ where: Prisma.ProductWh
   if (list(q.metalColor).length) variantWhere.metalColor = { in: list(q.metalColor) };
   if (list(q.size).length) variantWhere.size = { in: list(q.size) };
   if (Object.keys(variantWhere).length) where.variants = { some: { isActive: true, ...variantWhere } };
-  if (list(q.gender).length) where.gender = { in: list(q.gender) as NonNullable<Prisma.ProductWhereInput["gender"]> } as Prisma.ProductWhereInput["gender"];
   if (q.stoneType) where.stoneType = q.stoneType;
   if (q.certification) where.certification = q.certification;
   if (q.isFeatured === "true") where.isFeatured = true;
@@ -286,6 +285,10 @@ async function listWhere(q: ProductListQuery): Promise<{ where: Prisma.ProductWh
   const occasions = list(q.occasion);
   if (occasions.length) {
     and.push({ OR: [...occasions.map((o) => ({ pricingSpec: { path: ["occasions"], array_contains: [o] } })), { occasion: { in: occasions } }] });
+  }
+  const genders = list(q.gender);
+  if (genders.length) {
+    and.push({ OR: [...genders.map((g) => ({ pricingSpec: { path: ["gender"], array_contains: [g] } })), { gender: { in: genders } }] });
   }
   if (q.readyToShip === "true") {
     and.push({ variants: { some: { isActive: true, inventory: { stockQuantity: { gt: 0, lt: MADE_TO_ORDER_STOCK } } } } });
@@ -328,7 +331,7 @@ export const productRepository = {
           select: { metalType: true, metalPurity: true, metalColor: true },
         })
       ).map((r) => r[field] as string);
-    const [categories, metals, purities, colours, genders, price] = await Promise.all([
+    const [categories, metals, purities, colours, price] = await Promise.all([
       prisma.category.findMany({
         where: { isActive: true },
         select: { slug: true, name: true, _count: { select: { products: { where: LIVE } } } },
@@ -337,10 +340,9 @@ export const productRepository = {
       distinct("metalType"),
       distinct("metalPurity"),
       distinct("metalColor"),
-      prisma.product.groupBy({ by: ["gender"], where: { ...LIVE, gender: { not: null } }, _count: { _all: true } }),
       prisma.product.aggregate({ where: LIVE, _min: { basePrice: true }, _max: { basePrice: true } }),
     ]);
-    return { categories, metals, purities, colours, genders, price };
+    return { categories, metals, purities, colours, price };
   },
 
   /** How many live products the listing would show for these filters (facet counts use the same rules as the filter). */
@@ -357,6 +359,18 @@ export const productRepository = {
         ) AS t(o)
       WHERE p."isActive" = true
       GROUP BY o`,
+
+  /** Live products per "For" value, counting every value chosen in the form. */
+  genderCounts: () =>
+    prisma.$queryRaw<{ gender: string; count: bigint }[]>`
+      SELECT g AS gender, count(DISTINCT p.id) AS count
+      FROM "Product" p,
+        LATERAL (
+          SELECT jsonb_array_elements_text(CASE WHEN jsonb_typeof(p."pricingSpec"->'gender') = 'array' THEN p."pricingSpec"->'gender' ELSE '[]'::jsonb END)
+          UNION SELECT p.gender WHERE p.gender IS NOT NULL
+        ) AS t(g)
+      WHERE p."isActive" = true
+      GROUP BY g`,
 
   /** How many live products have an active variant with this value. */
   countWithVariant: (field: VariantFacet, value: string) =>

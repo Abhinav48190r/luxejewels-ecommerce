@@ -132,13 +132,16 @@ export async function saveSpecProduct(id, body, staffId = null) {
     metalNetWeight: num(wt0.w) || null,
     isHallmarked: !!E.metalById(fmid)?.huid,
   };
-  const sections = spec.sections || [];
+  // the form sends the flags; seed and migration scripts list them in spec.sections; otherwise they stay
+  const listed = Array.isArray(spec.sections) ? spec.sections : null;
+  const flag = (key, section) => (typeof body[key] === "boolean" ? body[key] : listed ? listed.includes(section) : !!existing?.[key]);
+  delete spec.sections;
   const fields = {
     name, categoryId: body.categoryId,
-    description: body.description || "", shortDescription: body.shortDescription || null,
+    description: body.description || "", shortDescription: String(body.shortDescription || "").trim().slice(0, 300) || null,
     isActive, isFeatured: !!body.isFeatured,
-    isBestSeller: sections.includes("Best sellers") || !!body.isBestSeller,
-    isNewArrival: sections.includes("New arrivals") || !!body.isNewArrival,
+    isBestSeller: flag("isBestSeller", "Best sellers"),
+    isNewArrival: flag("isNewArrival", "New arrivals"),
     gender: (spec.gender || [])[0] || null, occasion: (spec.occasions || [])[0] || null,
     pricingSpec: spec, ...legacy,
   };

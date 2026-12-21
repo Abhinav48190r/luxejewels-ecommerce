@@ -140,12 +140,8 @@ export function TypesSection({ M, set }) {
               <Field label="Lowest margin (%)"><NumIn value={c.floor} placeholder={`Default ${M.settings.marginFloor}%`} onChange={(v) => set([...b, 'floor'], v)} /></Field>
               <Field label="Price on the website"><Sel value={c.display} onChange={(v) => set([...b, 'display'], v)} options={[['price', 'Show price'], ['request', 'Price on request']]} /></Field>
               <Field label="Wastage on the website"><Sel value={c.wastageWeb} onChange={(v) => set([...b, 'wastageWeb'], v)} options={[['default', 'Use default'], ['show', 'Show as its own line'], ['hide', 'Hide inside making']]} /></Field>
-              <Field label="Extra field on products"><TextIn value={c.extraLabel} placeholder="e.g. Back type, Clasp" onChange={(v) => set([...b, 'extraLabel'], v)} /></Field>
               <Field label="Discounts"><Check checked={c.discountable} onChange={(v) => set([...b, 'discountable'], v)} label="Offers and coupons allowed" /></Field>
             </Grid>
-            <h3 className="text-sm font-semibold text-obsidian-200 mt-4">Sub-types</h3>
-            <ListEditor items={c.subs} onChange={(v) => set([...b, 'subs'], v)} placeholder="e.g. Couple bands" />
-            {c.extraLabel && (<><h3 className="text-sm font-semibold text-obsidian-200 mt-4">{c.extraLabel} options</h3><ListEditor items={c.extraOptions} onChange={(v) => set([...b, 'extraOptions'], v)} /></>)}
             <h3 className="text-sm font-semibold text-obsidian-200 mt-5">Stone positions template</h3>
             {c.positions.map((p, j) => {
               const pb = [...b, 'positions', j];
@@ -186,9 +182,9 @@ export function TypesSection({ M, set }) {
 
 // ============================================================ Lists
 export function ListsSection({ M, set }) {
-  const N = { collections: 'Collections', sections: 'Store sections (Best sellers, New arrivals…)', occasions: 'Occasions', genders: 'For whom', styles: 'Styles' };
+  const N = { occasions: 'Occasions', genders: 'For whom' };
   return (
-    <Card title="Catalogue lists" hint="These become the dropdowns and chips on the product and set forms, so nobody types them by hand.">
+    <Card title="Catalogue lists" hint="The choices on the product and set forms, and the filters in the shop. Collections have their own page under Catalog.">
       {Object.keys(N).map((k) => (
         <div key={k} className="mt-4">
           <h3 className="text-sm font-semibold text-obsidian-200">{N[k]}</h3>

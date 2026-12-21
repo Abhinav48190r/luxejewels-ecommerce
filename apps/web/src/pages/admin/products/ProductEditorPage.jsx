@@ -21,7 +21,7 @@ function newSpec(M, catId) {
   const c = catOf(M, catId), ch = chartOf(M, c);
   return {
     sell: { mode: 'mto', makeDays: 7 },
-    cat: c.id, code: '', sub: '', complexity: 'Standard', extra: '', sections: [], occasions: [], gender: [],
+    cat: c.id, code: '', complexity: 'Standard', occasions: [], gender: [],
     metals: {}, wt: {}, sizes: ch ? ch.sizes.map((s) => String(s.l)) : [], baseSize: ch ? ch.base : '', overrides: {},
     stones: { has: false, groups: [], offer: {}, natural: { on: false, list: [] } },
     variants: {}, makingRule: '', makingMode: '', makingOv: '', wastOv: '', gstOv: '', lab: '', extras: [],
@@ -64,7 +64,7 @@ export default function ProductEditorPage() {
   const [M, setM] = useState(null);
   const [categories, setCategories] = useState([]);
   const [collections, setCollections] = useState([]);
-  const [form, setForm] = useState({ name: '', categoryId: '', description: '', collectionIds: [], images: [], isActive: false, isFeatured: false });
+  const [form, setForm] = useState({ name: '', categoryId: '', shortDescription: '', description: '', collectionIds: [], images: [], isActive: false, isFeatured: false, isBestSeller: false, isNewArrival: false });
   const [spec, setSpecState] = useState(null);
   const [stock, setStock] = useState({}); // Inventory when the form was opened, by variant key
   const [ready, setReadyState] = useState({}); // ready pieces typed since then
@@ -96,11 +96,11 @@ export default function ProductEditorPage() {
           const r = await api.get(`/admin/products/${id || from}`);
           const p = r.data.data;
           setForm({
-            name: p.name || '', categoryId: p.categoryId || '', description: p.description || '',
+            name: p.name || '', categoryId: p.categoryId || '', shortDescription: p.shortDescription || '', description: p.description || '',
             collectionIds: (p.collections || []).map((x) => x.collectionId || x.collection?.id).filter(Boolean),
             images: (p.images || []).map((x) => ({ url: x.url, publicId: x.publicId, altText: x.altText || '', isPrimary: x.isPrimary })),
-            isActive: !!p.isActive, isFeatured: !!p.isFeatured, slug: p.slug,
-            ...(from ? { name: `${p.name} (copy)`, isActive: false, isFeatured: false, slug: undefined } : {}),
+            isActive: !!p.isActive, isFeatured: !!p.isFeatured, isBestSeller: !!p.isBestSeller, isNewArrival: !!p.isNewArrival, slug: p.slug,
+            ...(from ? { name: `${p.name} (copy)`, isActive: false, isFeatured: false, isBestSeller: false, isNewArrival: false, slug: undefined } : {}),
           });
           if (from) { setCopiedName(p.name); setStepRaw(1); setSeen([]); setTried(false); setCalc({ v: '', col: '', sz: '', opt: '', disc: '' }); setDirty(true); }
           if (p.pricingSpec) {
@@ -125,7 +125,7 @@ export default function ProductEditorPage() {
       if (path[0] === 'cat' && M) {
         const c = catOf(M, v), ch = chartOf(M, c), all = ch ? ch.sizes.map((x) => String(x.l)) : [];
         const kept = (n.sizes || []).filter((x) => all.includes(x));
-        n = { ...n, sizes: kept.length ? kept : all, baseSize: ch ? (kept.includes(String(n.baseSize)) ? n.baseSize : ch.base) : '', sub: c.subs.includes(n.sub) ? n.sub : '', extra: c.extraOptions.includes(n.extra) ? n.extra : '' };
+        n = { ...n, sizes: kept.length ? kept : all, baseSize: ch ? (kept.includes(String(n.baseSize)) ? n.baseSize : ch.base) : '' };
       }
       return n;
     });
@@ -193,6 +193,9 @@ export default function ProductEditorPage() {
   for (const e of allErrors) errCount[stepOfError(e)] = (errCount[stepOfError(e)] || 0) + 1;
   if (!form.name.trim() || !form.categoryId) errCount[1] = (errCount[1] || 0) + (!form.name.trim() ? 1 : 0) + (!form.categoryId ? 1 : 0);
   const pvCount = (preview?.variants || []).filter((v) => !v.off).length;
+  const floor = preview?.price?.floorPct || 0;
+  const priced = (preview?.variants || []).filter((v) => !v.off && !v.missing);
+  const thin = priced.filter((v) => v.marginPct < floor);
   const stoneCount = (preview?.options?.stones || []).length;
   const props = { show: showStep(step), M, spec, setSpec, preview, errors, form, setForm: setFormD, categories, collections, calc, setCalc, readyOf, setReady, readyTotal, setStep };
 
@@ -263,6 +266,10 @@ export default function ProductEditorPage() {
                   {!form.categoryId && <li>Choose a store category</li>}
                   {allErrors.slice(0, 3).map((e) => <li key={e}><button type="button" className="underline text-left" onClick={() => setStep(stepOfError(e))}>{e}</button></li>)}
                 </ul>
+              </Note>
+            ) : thin.length > 0 ? (
+              <Note tone="warn">
+                <b>Margin is below your {floor}% floor</b> on {thin.length === priced.length ? 'every variant' : `${thin.length} of ${priced.length} variants`} (lowest {Math.min(...thin.map((v) => v.marginPct))}%). You can still publish. Raise the making charge to fix it: <button type="button" className="underline" onClick={() => setStep(5)}>see step 5</button>.
               </Note>
             ) : <Note>Ready to publish.</Note>}
             {spec.sell?.mode === 'ready' && preview && readyTotal === 0 && <Note tone="warn">No ready pieces counted yet, so customers will see &ldquo;Sold out&rdquo;. <button type="button" className="underline" onClick={() => setStep(5)}>Add them in step 5</button></Note>}
