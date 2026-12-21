@@ -9,8 +9,9 @@ import ErrorState from '../../../components/common/ErrorState';
 import pricingEngineService, { inr } from '../../../services/pricingEngineService';
 import { setIn, Card, Grid, Field, NumIn, Sel, Table, Tag, Note } from '../../../components/admin/pricing/ui';
 import RatesSection from '../../../components/admin/pricing/RatesSection';
-import { MetalsSection, TypesSection, ListsSection, TaxSection } from '../../../components/admin/pricing/CatalogSections';
+import { MetalsSection, ListsSection, TaxSection } from '../../../components/admin/pricing/CatalogSections';
 import { StonesSection, MakingSection } from '../../../components/admin/pricing/StoneMakingSections';
+import JewelleryTypes from '../../../components/admin/pricing/JewelleryTypes';
 import SizeCharts from '../../../components/admin/pricing/SizeCharts';
 import StonePrices from '../../../components/admin/pricing/StonePrices';
 
@@ -165,7 +166,7 @@ export default function PricingMasterPage() {
   const body = {
     rates: <RatesSection M={M} set={set} reload={() => load(true)} />, metals: <MetalsSection M={M} set={set} />, stones: <StonesSection M={M} set={set} part={part?.key} />,
     prices: <StonePrices M={M} set={set} />, making: <MakingSection M={M} set={set} part={part?.key} />, sizes: <SizeCharts M={M} set={set} />,
-    types: <TypesSection M={M} set={set} />, lists: <ListsSection M={M} set={set} />, tax: <TaxSection M={M} set={set} />,
+    types: <JewelleryTypes M={M} set={set} />, lists: <ListsSection M={M} set={set} />, tax: <TaxSection M={M} set={set} />,
     check: <PriceCheck M={M} setMaster={set} />, history: <RateHistory />,
   }[tab];
 

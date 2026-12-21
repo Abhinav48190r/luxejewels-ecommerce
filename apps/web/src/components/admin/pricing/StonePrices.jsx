@@ -148,7 +148,7 @@ function BulkEditor({ count, prices, shape, onApply, onDone }) {
   const [pct, setPct] = useState('');
   const n = Number(pct), ok = pct.trim() !== '' && Number.isFinite(n) && n !== 0 && n > -100;
   return (
-    <section aria-label="Change selected size groups" className="mt-3 p-4 lg:p-5 rounded-xl border border-gold-400/60 bg-gold-400/5">
+    <section aria-label="Change selected size groups" className="glass-panel sticky top-16 lg:top-2 z-20 max-h-[75vh] overflow-y-auto mt-3 p-4 !border-gold-400/60 shadow-lg">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <b className="text-obsidian-50" aria-live="polite">{count} size {count === 1 ? 'group' : 'groups'} selected</b>
         <button type="button" className={SMALL_BTN} onClick={onDone}>Done</button>
@@ -218,7 +218,7 @@ export default function StonePrices({ M, set }) {
   const tick = (ids) => { setTicked(ids); if (ids.length) setOpenId(null); };
   const pick = (id) => { setStoneId(id); setOpenId(null); setTicked([]); };
   return (
-    <Card>
+    <Card className="!overflow-clip">
       <div className="flex flex-wrap gap-2" role="group" aria-label="Stone">
         {G.types.map((x) => (
           <button key={x.id} type="button" aria-pressed={x.id === t.id} onClick={() => pick(x.id)}

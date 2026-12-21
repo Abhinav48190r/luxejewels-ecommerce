@@ -1,5 +1,5 @@
 import { inr } from '../../../services/pricingEngineService';
-import { Card, Acc, Grid, Field, TextIn, NumIn, Sel, Check, Chips, ListEditor, AddBtn, DelBtn, Table, Tag, Note, uid } from './ui';
+import { Card, Acc, Grid, Field, TextIn, NumIn, Sel, Check, ListEditor, AddBtn, DelBtn, Table, Tag, Note, uid } from './ui';
 import { rateOf } from './RatesSection';
 
 const BIS = {
@@ -72,67 +72,6 @@ export function MetalsSection({ M, set }) {
         );
       })}
       <AddBtn onClick={() => set(['metals'], [...M.metals, { id: uid('m'), name: 'New metal', code: '', unit: 'g', huid: false, paused: false, base: '', rate: 0, updated: '', purities: [], colours: [], plating: [] }])}>Add metal</AddBtn>
-    </>
-  );
-}
-
-// ============================================================ Jewellery types
-export function TypesSection({ M, set }) {
-  const G = M.stones;
-  return (
-    <>
-      <Note>Each type is a template: picking it on a product or a set component fills the size chart, making rule, GST and stone positions.</Note>
-      {M.cats.map((c, i) => {
-        const b = ['cats', i];
-        return (
-          <Acc key={c.id} title={c.name} hint={`${c.prefix} · ${c.chart ? (M.sizes.find((s) => s.id === c.chart) || {}).name : 'no sizes'} · ${c.positions.length} stone positions`} badge={c.sold === 'pair' ? <Tag tone="gold">Pair</Tag> : null}>
-            <Grid cols="md:grid-cols-4">
-              <Field label="Type name"><TextIn value={c.name} onChange={(v) => set([...b, 'name'], v)} /></Field>
-              <Field label="SKU prefix"><TextIn value={c.prefix} onChange={(v) => set([...b, 'prefix'], v)} /></Field>
-              <Field label="Size chart"><Sel value={c.chart} onChange={(v) => set([...b, 'chart'], v)} options={[['', 'No sizes'], ...M.sizes.map((s) => [s.id, s.name])]} /></Field>
-              <Field label="Size label for customers"><TextIn value={c.sizeLabel} placeholder="e.g. Ring size" onChange={(v) => set([...b, 'sizeLabel'], v)} /></Field>
-              <Field label="Sold as"><Sel value={c.sold} onChange={(v) => set([...b, 'sold'], v)} options={[['single', 'Single piece'], ['pair', 'Pair (stones and weight × 2)']]} /></Field>
-              <Field label="Making rule"><Sel value={c.rule} onChange={(v) => set([...b, 'rule'], v)} options={[['', 'Automatic (best match)'], ...M.making.rules.map((r) => [r.id, r.name])]} /></Field>
-              <Field label="GST"><Sel value={c.gst} onChange={(v) => set([...b, 'gst'], v)} options={M.tax.map((t) => [t.id, `${t.name} ${t.rate}%`])} /></Field>
-              <Field label="Lowest margin (%)"><NumIn value={c.floor} placeholder={`Default ${M.settings.marginFloor}%`} onChange={(v) => set([...b, 'floor'], v)} /></Field>
-              <Field label="Price on the website"><Sel value={c.display} onChange={(v) => set([...b, 'display'], v)} options={[['price', 'Show price'], ['request', 'Price on request']]} /></Field>
-              <Field label="Wastage on the website"><Sel value={c.wastageWeb} onChange={(v) => set([...b, 'wastageWeb'], v)} options={[['default', 'Use default'], ['show', 'Show as its own line'], ['hide', 'Hide inside making']]} /></Field>
-              <Field label="Discounts"><Check checked={c.discountable} onChange={(v) => set([...b, 'discountable'], v)} label="Offers and coupons allowed" /></Field>
-            </Grid>
-            <h3 className="text-sm font-semibold text-obsidian-200 mt-5">Stone positions template</h3>
-            {c.positions.map((p, j) => {
-              const pb = [...b, 'positions', j];
-              const mm = G.mm.filter((r) => r.shape === p.shape).sort((x, y) => x.mm - y.mm);
-              return (
-                <div key={j} className="mt-3 p-4 rounded-xl border border-white/10">
-                  <div className="flex items-center justify-between"><b className="text-obsidian-100">{j + 1}. {p.name}</b><span className="flex items-center gap-2"><Tag>{ROLE_L[p.role]}</Tag><DelBtn onClick={() => set([...b, 'positions'], c.positions.filter((_, x) => x !== j))} /></span></div>
-                  <Grid cols="md:grid-cols-4">
-                    <Field label="Position name"><TextIn value={p.name} onChange={(v) => set([...pb, 'name'], v)} /></Field>
-                    <Field label="Role"><Sel value={p.role} onChange={(v) => set([...pb, 'role'], v)} options={Object.entries(ROLE_L)} /></Field>
-                    <Field label="Default setting"><Sel value={p.setting} onChange={(v) => set([...pb, 'setting'], v)} options={G.settings.map((s) => s.name)} /></Field>
-                    <Field label="Default shape"><Sel value={p.shape} onChange={(v) => set([...pb, 'shape'], v)} options={G.shapes.map((s) => s.name)} /></Field>
-                    <Field label="Default size (mm)"><Sel value={String(p.mm)} onChange={(v) => set([...pb, 'mm'], Number(v))} options={mm.map((r) => [String(r.mm), `${r.mm} mm ≈ ${r.ct} ct`])} /></Field>
-                    <Field label="Default pieces"><NumIn value={p.pcs} onChange={(v) => set([...pb, 'pcs'], v)} /></Field>
-                    <Field label="Most stones allowed"><NumIn value={p.max} onChange={(v) => set([...pb, 'max'], v)} /></Field>
-                    {p.follows && <Field label="Extra stones per size step"><NumIn value={p.pcsStep} onChange={(v) => set([...pb, 'pcsStep'], v)} /></Field>}
-                  </Grid>
-                  <Field label="Where it sits"><TextIn value={p.where} onChange={(v) => set([...pb, 'where'], v)} /></Field>
-                  <div className="text-xs text-obsidian-400 mt-3">Stone families allowed</div>
-                  <Chips all={Object.entries(FAM_L)} on={p.fams} onChange={(v) => set([...pb, 'fams'], v)} />
-                  <div className="flex flex-wrap gap-4 mt-2">
-                    <Check checked={p.choose} onChange={(v) => set([...pb, 'choose'], v)} label="Customer chooses the stone" />
-                    <Check checked={p.follows} onChange={(v) => set([...pb, 'follows'], v)} label="Count grows with size / length" />
-                  </div>
-                </div>
-              );
-            })}
-            {!c.positions.length && <p className="text-xs text-obsidian-500 mt-2">No stones on this type.</p>}
-            <AddBtn onClick={() => set([...b, 'positions'], [...c.positions, { name: 'New position', role: 'accent', fams: ['diamond'], setting: 'Pavé', shape: 'Round', mm: 1.3, pcs: 4, choose: false, required: false, max: 50, follows: false, pcsStep: 0, slot: '', where: '' }])}>Add stone position</AddBtn>
-            {M.cats.length > 1 && <div className="mt-4"><button type="button" className="text-xs text-ruby-400 hover:underline" onClick={() => window.confirm(`Remove the ${c.name} type? Products using it fall back to the first type.`) && set(['cats'], M.cats.filter((_, x) => x !== i))}>Remove this type</button></div>}
-          </Acc>
-        );
-      })}
-      <AddBtn onClick={() => set(['cats'], [...M.cats, { id: uid('c'), name: 'New type', parent: '', prefix: 'NW', chart: '', sizeLabel: '', sold: 'single', rule: '', gst: 'gst3', floor: '', display: 'price', wastageWeb: 'default', discountable: true, extraLabel: '', extraOptions: [], subs: [], positions: [] }])}>Add jewellery type</AddBtn>
     </>
   );
 }

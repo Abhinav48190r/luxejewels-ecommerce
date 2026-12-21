@@ -106,7 +106,7 @@ const AdminLayout = () => {
   const isDark = theme === 'dark';
 
   return (
-    <div className="min-h-screen bg-obsidian-900 relative overflow-hidden">
+    <div className="min-h-screen bg-obsidian-900 relative overflow-clip">
       <div
         className="glow-orb w-[500px] h-[500px] bg-gold-500/6 top-20 right-0 fixed"
         aria-hidden="true"
