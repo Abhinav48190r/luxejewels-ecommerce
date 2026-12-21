@@ -7,9 +7,10 @@ import Loader from '../../../components/common/Loader';
 import { useUnsavedGuard } from '../../../hooks/useUnsavedGuard';
 import ErrorState from '../../../components/common/ErrorState';
 import pricingEngineService, { inr } from '../../../services/pricingEngineService';
-import { setIn, Card, Grid, Field, NumIn, Sel, Table, Tag, Note } from '../../../components/admin/pricing/ui';
+import { setIn, Card, Grid, Field, NumIn, Sel, Table, Tag, Note, usual } from '../../../components/admin/pricing/ui';
 import RatesSection from '../../../components/admin/pricing/RatesSection';
-import { MetalsSection, TaxSection } from '../../../components/admin/pricing/CatalogSections';
+import Metals from '../../../components/admin/pricing/Metals';
+import { TaxSection } from '../../../components/admin/pricing/CatalogSections';
 import { StonesSection, MakingSection } from '../../../components/admin/pricing/StoneMakingSections';
 import CatalogueLists from '../../../components/admin/pricing/CatalogueLists';
 import JewelleryTypes from '../../../components/admin/pricing/JewelleryTypes';
@@ -37,9 +38,9 @@ function PriceCheck({ M, setMaster }) {
     metals: { [m.id]: { on: true, purities: [pur], colours: [col] } },
     wt: { [m.id]: { w: pc.w, pur: m.purities.some((p) => p.k === pc.wPur) ? pc.wPur : pur, step: '' } },
     sizes: ch ? ch.sizes.map((s) => s.l) : [], baseSize: ch ? ch.base : '', overrides: {},
-    stones: st ? { has: true, groups: [{ pos: 'Centre stone', role: 'centre', shape: 'Round', mm: pc.mm, pcs: pc.pcs, setting: '4-prong', price: 'choice' }], offer: { [st.id]: { on: true, clarity: st.clarity, colour: st.colour, parcel: st.parcel, grades: st.grades } }, natural: { on: false, list: [] } } : { has: false, groups: [], offer: {}, natural: { on: false, list: [] } },
+    stones: st ? { has: true, groups: [{ pos: 'Centre stone', role: 'centre', shape: 'Round', mm: pc.mm, pcs: pc.pcs, setting: usual(M.stones.settings, '4-prong'), price: 'choice' }], offer: { [st.id]: { on: true, clarity: st.clarity, colour: st.colour, parcel: st.parcel, grades: st.grades } }, natural: { on: false, list: [] } } : { has: false, groups: [], offer: {}, natural: { on: false, list: [] } },
     variants: {}, extras: [], lab: '', makingRule: '', makingMode: '', makingOv: '', wastOv: '', gstOv: '',
-  }), [c.id, pc, m.id, pur, col, ch, st]);
+  }), [c.id, pc, m.id, m.purities, M.stones.settings, pur, col, ch, st]);
   const run = async () => {
     try {
       const r = await pricingEngineService.preview({ kind: 'product', spec, master: M, selection: { v: `${m.id}:${pur}`, col, sz: size || '—', opt: st ? `${st.id}-${pc.q || (st.clarity.includes('VS1') ? 'VS1-G' : '')}` : undefined }, discount: pc.disc ? { type: 'pct', value: pc.disc } : null });
@@ -125,6 +126,7 @@ export default function PricingMasterPage() {
   const [state, setState] = useState(null); // { version, data, updatedAt }
   const [draft, setDraft] = useState(null);
   const [saving, setSaving] = useState(false);
+  const [broken, setBroken] = useState(null); // what live products would lose: shown before saving anyway
   const dirty = state && draft && draft !== state.data;
 
   const load = useCallback(async (keepDraft = false) => {
@@ -146,15 +148,18 @@ export default function PricingMasterPage() {
   useUnsavedGuard(dirty, { samePageOk: true });
 
   const set = useCallback((path, v) => setDraft((d) => setIn(d, path, v)), []);
-  const save = async () => {
+  useEffect(() => { setBroken(null); }, [draft]);
+  const save = async (confirm = false) => {
     setSaving(true);
     try {
-      const r = await pricingEngineService.saveMaster(draft, state.version);
-      toast.success('Master Panel saved — every price now uses it');
+      const r = await pricingEngineService.saveMaster(draft, state.version, confirm);
+      toast.success(r.data.updated ? `Master Panel saved — new names also changed in ${r.data.updated} products and sets` : 'Master Panel saved — every price now uses it');
       setState({ ...state, version: r.data.version, data: draft });
       await load();
     } catch (e) {
-      toast.error(e.response?.data?.message || 'Not saved');
+      const lost = e.response?.status === 409 && e.response.data?.errors;
+      if (lost?.length) setBroken(lost);
+      else toast.error(e.response?.data?.message || 'Not saved');
     }
     setSaving(false);
   };
@@ -162,10 +167,8 @@ export default function PricingMasterPage() {
   if (loadError && !draft) return <div className="p-6 lg:p-10"><ErrorState title="Couldn't open the Master Panel" message={loadError} onRetry={retry} /></div>;
   if (!draft) return <div className="p-10"><Loader size="lg" /></div>;
   const M = draft;
-  const gold = M.metals.find((m) => m.id === 'gold') || M.metals[0];
-  const stale = M.metals.filter((m) => !(m.updated && String(m.updated).slice(0, 10) === new Date().toISOString().slice(0, 10)));
   const body = {
-    rates: <RatesSection M={M} set={set} reload={() => load(true)} />, metals: <MetalsSection M={M} set={set} />, stones: <StonesSection M={M} set={set} part={part?.key} />,
+    rates: <RatesSection M={M} set={set} reload={() => load(true)} />, metals: <Metals M={M} set={set} />, stones: <StonesSection M={M} set={set} part={part?.key} />,
     prices: <StonePrices M={M} set={set} />, making: <MakingSection M={M} set={set} part={part?.key} />, sizes: <SizeCharts M={M} set={set} />,
     types: <JewelleryTypes M={M} set={set} />, lists: <CatalogueLists M={M} set={set} />, tax: <TaxSection M={M} set={set} />,
     check: <PriceCheck M={M} setMaster={set} />, history: <RateHistory />,
@@ -182,16 +185,9 @@ export default function PricingMasterPage() {
         <div className="flex gap-3 flex-wrap items-center">
           {dirty && <Tag tone="warn">Unsaved changes</Tag>}
           <button type="button" className="btn-glass !px-5 !py-3" onClick={() => (dirty && !window.confirm('Discard unsaved changes?') ? null : load())}><RefreshCw size={14} /> Reload</button>
-          <button type="button" className="btn-liquid-gold" disabled={!dirty || saving} onClick={save}><Save size={14} /> {saving ? 'Saving…' : 'Save Master Panel'}</button>
+          <button type="button" className="btn-liquid-gold" disabled={!dirty || saving} onClick={() => save()}><Save size={14} /> {saving ? 'Saving…' : 'Save Master Panel'}</button>
         </div>
       </div>
-
-      {tab === 'rates' && <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-6">
-        <div className="glass-card p-4"><div className="text-xs text-obsidian-400">{gold.name} {gold.base} rate</div><div className="font-serif text-2xl text-gold-300 tabular-nums">{inr(gold.rate)}</div><div className="text-xs text-obsidian-500">{gold.unit === '10g' ? 'per 10 g' : gold.unit === 'kg' ? 'per kg' : 'per g'} · {stale.length ? <span className="text-amber-400">{stale.length} metal(s) not updated today</span> : 'all updated today'}</div></div>
-        <div className="glass-card p-4"><div className="text-xs text-obsidian-400">Stone prices</div><div className="font-serif text-2xl text-obsidian-50">{M.stones.rows.filter((r) => Number(r.cost)).length}</div><div className="text-xs text-obsidian-500">rate-list rows</div></div>
-        <div className="glass-card p-4"><div className="text-xs text-obsidian-400">Making rules</div><div className="font-serif text-2xl text-obsidian-50">{M.making.rules.filter((r) => r.on !== false).length}</div><div className="text-xs text-obsidian-500">active</div></div>
-        <div className="glass-card p-4"><div className="text-xs text-obsidian-400">Jewellery types</div><div className="font-serif text-2xl text-obsidian-50">{M.cats.length}</div><div className="text-xs text-obsidian-500">templates · v{state.version}</div></div>
-      </div>}
 
       {M.rates.pending && tab !== 'rates' && (
         <p className="mb-6 text-sm text-amber-500">A rate change is waiting for approval. <Link to="?tab=rates" className="underline underline-offset-4">Open Today&apos;s rates</Link></p>
@@ -202,13 +198,25 @@ export default function PricingMasterPage() {
       {/* sticky save bar: long tabs and bulk tools (fill / copy / import) only change the draft */}
       {dirty && (
         <div className="sticky bottom-4 z-30 mt-8">
-          <div className="glass-panel px-4 py-3 flex flex-wrap items-center justify-between gap-3 border border-amber-500/40 shadow-float">
+          {broken ? (
+            <div role="alertdialog" aria-label="Products still use what you removed" className="glass-panel p-4 lg:p-5 border border-ruby-500/50 shadow-float">
+              <b className="text-obsidian-50">Not saved yet: {broken.length === 1 ? '1 product or set still uses' : `${broken.length} products and sets still use`} what you removed</b>
+              <p className="text-sm text-obsidian-300 mt-1">If you save, these lose that choice or charge, so their prices can change or disappear.</p>
+              <ul className="mt-3 max-h-[35vh] overflow-y-auto text-sm">
+                {broken.map((x, i) => <li key={i} className="py-1.5 border-t border-white/5"><b className="text-obsidian-100">{x.name}</b> <span className="text-obsidian-400">loses {x.gone.join(', ')}</span></li>)}
+              </ul>
+              <div className="flex flex-wrap justify-end gap-2 mt-4">
+                <button type="button" className="btn-glass !py-2.5 !px-4 !text-xs" disabled={saving} onClick={() => save(true)}>{saving ? 'Saving…' : 'Save anyway'}</button>
+                <button type="button" className="btn-liquid-gold !py-2.5 !px-5 !text-xs" onClick={() => setBroken(null)}>Go back and fix</button>
+              </div>
+            </div>
+          ) : <div className="glass-panel px-4 py-3 flex flex-wrap items-center justify-between gap-3 border border-amber-500/40 shadow-float">
             <span className="text-sm text-obsidian-100">You have unsaved changes — prices update only after you save.</span>
             <div className="flex gap-2">
               <button type="button" className="btn-glass !py-2.5 !px-4 !text-xs" onClick={() => (window.confirm('Discard unsaved changes?') ? load() : null)}>Discard</button>
-              <button type="button" className="btn-liquid-gold !py-2.5 !px-5 !text-xs" disabled={saving} onClick={save}><Save size={14} /> {saving ? 'Saving…' : 'Save Master Panel'}</button>
+              <button type="button" className="btn-liquid-gold !py-2.5 !px-5 !text-xs" disabled={saving} onClick={() => save()}><Save size={14} /> {saving ? 'Saving…' : 'Save Master Panel'}</button>
             </div>
-          </div>
+          </div>}
         </div>
       )}
     </div>

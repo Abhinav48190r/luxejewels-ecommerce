@@ -8,7 +8,8 @@ export const pricingEngineService = {
 
   // admin
   getMaster: async () => (await api.get("/pricing/admin/master")).data,
-  saveMaster: async (data, version) => (await api.put("/pricing/admin/master", { data, version })).data,
+  // confirm: save although products lose something (the API lists what, with status 409)
+  saveMaster: async (data, version, confirm = false) => (await api.put("/pricing/admin/master", { data, version, confirm })).data,
   setRate: async (metal, rate) => (await api.post("/pricing/admin/rate", { metal, rate })).data,
   approveRate: async () => (await api.post("/pricing/admin/rate/approve")).data,
   fetchRates: async () => (await api.post("/pricing/admin/rate/fetch")).data,

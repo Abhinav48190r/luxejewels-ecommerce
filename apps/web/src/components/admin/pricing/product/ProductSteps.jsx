@@ -1,10 +1,12 @@
 // The six steps of the product editor. All prices shown come from the server preview.
+import { useState } from 'react';
 import { inr } from '../../../../services/pricingEngineService';
+import VariantList from './VariantList';
 import ImageUpload from '../../../common/ImageUpload';
-import { Card, Grid, Field, TextIn, NumIn, Sel, Check, Chips, withPicked, Advanced, Table, Tag, Note, DelBtn, AddBtn, num, uid } from '../ui';
+import { Card, Fold, Grid, Field, TextIn, NumIn, Sel, Check, Chips, withPicked, Advanced, Table, Tag, Note, num } from '../ui';
 
 export const ROLE_L = { centre: 'Centre', side: 'Side', accent: 'Accent' };
-const MODES = [['choice', 'Customer picks the stone'], ['same', "Same stone as the customer's pick"], ['fixed', 'One fixed stone']];
+
 
 export const catOf = (M, id) => M.cats.find((c) => c.id === id) || M.cats[0];
 export const chartOf = (M, c) => M.sizes.find((s) => s.id === c.chart);
@@ -190,168 +192,33 @@ export function StepSizeWeight({ show, M, spec, setSpec, preview, errors }) {
   );
 }
 
-// ============================================================ 4. Stones
-export function StepStones({ M, spec, setSpec, preview, errors }) {
-  const c = catOf(M, spec.cat), G = M.stones, s = spec.stones || { has: false, groups: [], offer: {}, natural: { on: false, list: [] } };
-  const pair = c.sold === 'pair';
-  const types = G.types.filter((t) => t.on && (t.family !== 'gemstone' || M.settings.gemstones));
-  if (!s.has) {
-    return (
-      <Card title="Gemstones">
-        <Check checked={false} onChange={() => {
-          const tmpl = c.positions.find((x) => x.choose);
-          setSpec(['stones'], { ...s, has: true, groups: s.groups?.length ? s.groups : tmpl ? [groupFromPos(M, tmpl, 'choice')] : [], offer: Object.keys(s.offer || {}).length ? s.offer : { lgd: { on: true, clarity: ['VS1'], colour: ['G'], parcel: ['VS-GH'], grades: [] } }, natural: s.natural || { on: false, list: [] } });
-        }} label="This product has stones" />
-        <p className="text-sm text-obsidian-400 mt-2">Plain metal: the price is metal + making + GST. Tick the box to lay out stones by position.</p>
-      </Card>
-    );
-  }
-  const gs = s.groups || [];
-  const setG = (i, k, v) => {
-    const g = { ...gs[i], [k]: v };
-    if (k === 'mm' || k === 'shape') g.ctEach = ctForMm(M, g.shape, g.mm);
-    setSpec(['stones', 'groups'], gs.map((x, j) => (j === i ? g : x)));
-  };
-  const used = gs.map((g) => g.pos);
-  const offer = (id) => s.offer?.[id] || { on: false, clarity: [], colour: [], parcel: [], grades: [] };
-  const mainI = gs.findIndex((g) => g.price === 'choice');
-  return (
-    <>
-      <Card title="Stone layout" right={<Check checked onChange={() => setSpec(['stones', 'has'], false)} label="This product has stones" />}
-        hint={`For each spot: pick the size and count, then say which stone goes there.${pair ? ` ${c.name} are sold as a pair: enter pieces for one earring; totals are doubled.` : ''}`}>
-        {errors.filter((e) => /stone/i.test(e)).map((e) => <Note key={e} tone="bad">{e}</Note>)}
-        {gs.map((g, i) => {
-          const mm = G.mm.filter((r) => r.shape === g.shape).sort((a, b) => a.mm - b.mm);
-          return (
-            <div key={i} className="mt-4 p-4 rounded-xl border border-white/10">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="flex items-center gap-2"><b className="text-obsidian-100">{i + 1}. {g.pos}</b><Tag>{ROLE_L[g.role] || g.role}</Tag></span>
-                <span className="flex items-center gap-2"><Tag tone="gold">{num(g.pcs) * (pair ? 2 : 1)} pcs · {(num(g.pcs) * num(g.ctEach) * (pair ? 2 : 1)).toFixed(3)} ct</Tag><DelBtn onClick={() => setSpec(['stones', 'groups'], gs.filter((_, j) => j !== i))} /></span>
-              </div>
-              <Grid cols="md:grid-cols-5">
-                <Field label="Stone size"><Sel value={String(g.mm)} onChange={(v) => setG(i, 'mm', v === '' ? '' : Number(v))} options={[['', 'Custom (type ct)'], ...mm.map((r) => [String(r.mm), `${r.mm} mm ≈ ${r.ct} ct`])]} /></Field>
-                <Field label="Carat per stone"><NumIn value={g.ctEach} onChange={(v) => setG(i, 'ctEach', v)} /></Field>
-                <Field label={pair ? 'Pieces (one earring)' : 'Pieces'}><NumIn value={g.pcs} onChange={(v) => setG(i, 'pcs', v)} /></Field>
-                <Field label="Shape"><Sel value={g.shape} onChange={(v) => setG(i, 'shape', v)} options={G.shapes.map((x) => x.name)} /></Field>
-                <Field label="Setting"><Sel value={g.setting} onChange={(v) => setG(i, 'setting', v)} options={G.settings.map((x) => x.name)} /></Field>
-              </Grid>
-              <div className="text-xs text-obsidian-400 mt-3">Stone at this spot</div>
-              <div className="flex flex-wrap gap-2 mt-2">
-                {MODES.filter(([v]) => v !== 'same' || (mainI >= 0 && mainI !== i) || g.price === 'same').map(([v, l]) => (
-                  <button key={v} type="button" onClick={() => setG(i, 'price', v)} className={`min-h-[34px] px-3 rounded-full border text-xs ${g.price === v ? 'bg-gold-400/15 border-gold-400/60 text-gold-300' : 'border-white/10 text-obsidian-300'}`}>{l}</button>
-                ))}
-              </div>
-              {g.price === 'choice' && i === mainI && (
-                <div className="mt-3">
-                  <div className="text-xs text-obsidian-400">Stones the customer can pick here *</div>
-                  <Chips all={types.map((t) => [t.id, t.name])} on={types.filter((t) => offer(t.id).on).map((t) => t.id)} onChange={(ids) => {
-                    const next = { ...(s.offer || {}) };
-                    for (const t of types) {
-                      const o = next[t.id] || { on: false, clarity: [], colour: [], parcel: [], grades: [] };
-                      const want = ids.includes(t.id);
-                      if (want && !o.on) next[t.id] = { ...o, on: true, clarity: o.clarity.length ? o.clarity : [t.clarity.includes('VS1') ? 'VS1' : t.clarity[0]].filter(Boolean), colour: o.colour.length ? o.colour : [t.colour.includes('G') ? 'G' : t.colour[0]].filter(Boolean), parcel: o.parcel.length ? o.parcel : t.parcel.slice(0, 1), grades: o.grades.length ? o.grades : t.grades.slice(0, 1) };
-                      else if (!want && o.on) next[t.id] = { ...o, on: false };
-                    }
-                    setSpec(['stones', 'offer'], next);
-                  }} />
-                  {types.filter((t) => offer(t.id).on).map((t) => {
-                    const o = offer(t.id), k = ['stones', 'offer', t.id];
-                    return (
-                      <div key={t.id} className="mt-3 p-3 rounded-lg bg-white/[0.02] border border-white/5">
-                        <b className="text-sm text-obsidian-100">{t.name}</b>
-                        {t.family === 'gemstone' ? (<><div className="text-xs text-obsidian-400 mt-2">Grade</div><Chips all={t.grades} on={o.grades} onChange={(v) => setSpec([...k, 'grades'], v)} /></>) : (
-                          <>
-                            <div className="text-xs text-obsidian-400 mt-2">Clarity</div><Chips all={t.clarity} on={o.clarity} onChange={(v) => setSpec([...k, 'clarity'], v)} />
-                            <div className="text-xs text-obsidian-400 mt-2">Colour</div><Chips all={t.colour} on={o.colour} onChange={(v) => setSpec([...k, 'colour'], v)} />
-                            <div className="text-xs text-obsidian-400 mt-2">Small-stone (parcel) grade</div><Chips all={t.parcel} on={o.parcel} onChange={(v) => setSpec([...k, 'parcel'], v)} />
-                          </>
-                        )}
-                      </div>
-                    );
-                  })}
-                  <p className="text-xs text-obsidian-500 mt-2">{(preview?.options?.stones || []).length} choices for the customer. Prices come live from Master Panel › Stone prices.</p>
-                </div>
-              )}
-              {g.price === 'choice' && i !== mainI && <p className="text-xs text-obsidian-500 mt-2">Priced by the customer's pick from <b>{gs[mainI]?.pos}</b>, at this stone's size.</p>}
-              {g.price === 'same' && <p className="text-xs text-obsidian-500 mt-2">Follows the customer's stone at a small-stone grade (lab-grown if they pick lab-grown, natural if natural).</p>}
-              {g.price === 'fixed' && (
-                <Grid>
-                  <Field label="Stone"><Sel value={g.st} onChange={(v) => setG(i, 'st', v)} options={types.map((t) => [t.id, t.name])} /></Field>
-                  <Field label="Grade" hint="Blank = best available"><TextIn value={g.q} placeholder="e.g. VS1-G or AAA" onChange={(v) => setG(i, 'q', v)} /></Field>
-                </Grid>
-              )}
-              <details className="mt-3"><summary className="text-xs text-gold-400 cursor-pointer">More options</summary>
-                <Grid>
-                  <Field label="Position name"><TextIn value={g.pos} onChange={(v) => setG(i, 'pos', v)} /></Field>
-                  <Field label="Role"><Sel value={g.role} onChange={(v) => setG(i, 'role', v)} options={Object.entries(ROLE_L)} /></Field>
-                  {chartOf(M, c) && <Field label="Extra stones per size step"><NumIn value={g.pcsStep} onChange={(v) => setG(i, 'pcsStep', v)} /></Field>}
-                </Grid>
-                {chartOf(M, c) && <Check checked={g.scale} onChange={(v) => setG(i, 'scale', v)} label="More stones on bigger sizes" />}
-              </details>
-            </div>
-          );
-        })}
-        <div className="text-xs text-obsidian-400 mt-5">Add a spot</div>
-        <div className="flex flex-wrap gap-2 mt-2">
-          {c.positions.filter((x) => !used.includes(x.name)).map((x) => (
-            <button key={x.name} type="button" className="btn-glass !py-1.5 !px-3 text-xs" onClick={() => setSpec(['stones', 'groups'], [...gs, groupFromPos(M, x, mainI < 0 && x.choose ? 'choice' : x.choose && mainI < 0 ? 'choice' : 'same')])}>+ {x.name}</button>
-          ))}
-          <button type="button" className="btn-glass !py-1.5 !px-3 text-xs" onClick={() => setSpec(['stones', 'groups'], [...gs, { pos: 'Custom position', role: 'accent', slot: '', where: '', shape: 'Round', setting: 'Pavé', mm: 1.3, ctEach: ctForMm(M, 'Round', 1.3), pcs: 4, scale: false, pcsStep: 0, price: mainI < 0 ? 'choice' : 'same', st: 'lgd', q: '' }])}>+ Custom spot</button>
-        </div>
-      </Card>
-      <Advanced title="Certified natural stones" filled={s.natural?.on} hint="One-of-a-kind stones with a certificate, offered as an extra choice for the main spot.">
-        <Check checked={s.natural?.on} onChange={(v) => setSpec(['stones', 'natural', 'on'], v)} label="Offer certified natural stones" />
-        {s.natural?.on && (
-          <>
-            {(s.natural.list || []).map((n, i) => {
-              const k = ['stones', 'natural', 'list', i];
-              return (
-                <div key={n.id} className="mt-3 p-4 rounded-xl border border-white/10">
-                  <div className="flex justify-between"><b className="text-obsidian-100">Certified stone {i + 1}</b><span className="flex gap-2 items-center">{n.sold ? <Tag>Sold</Tag> : <Tag tone="ok">Available</Tag>}<DelBtn onClick={() => setSpec(['stones', 'natural', 'list'], s.natural.list.filter((_, j) => j !== i))} /></span></div>
-                  <Grid cols="md:grid-cols-4">
-                    <Field label="Certificate no."><TextIn value={n.cert} onChange={(v) => setSpec([...k, 'cert'], v)} /></Field>
-                    <Field label="Lab"><Sel value={n.lab} onChange={(v) => setSpec([...k, 'lab'], v)} options={G.labs.map((l) => l.name)} /></Field>
-                    <Field label="Carat"><NumIn value={n.ct} onChange={(v) => setSpec([...k, 'ct'], v)} /></Field>
-                    <Field label="Clarity"><Sel value={n.clarity} onChange={(v) => setSpec([...k, 'clarity'], v)} options={(G.types.find((t) => t.id === 'nd') || { clarity: [] }).clarity} /></Field>
-                    <Field label="Colour"><Sel value={n.colour} onChange={(v) => setSpec([...k, 'colour'], v)} options={(G.types.find((t) => t.id === 'nd') || { colour: [] }).colour} /></Field>
-                    <Field label="Selling price"><Sel value={n.manual ? '1' : ''} onChange={(v) => setSpec([...k, 'manual'], v === '1')} options={[['', 'Auto from Stone prices'], ['1', 'Manual price']]} /></Field>
-                    {n.manual && <Field label="Manual price ₹"><NumIn value={n.price} onChange={(v) => setSpec([...k, 'price'], v)} /></Field>}
-                    <Field label="Purchase cost ₹"><NumIn value={n.cost} placeholder="From Stone prices" onChange={(v) => setSpec([...k, 'cost'], v)} /></Field>
-                  </Grid>
-                </div>
-              );
-            })}
-            <AddBtn onClick={() => setSpec(['stones', 'natural', 'list'], [...(s.natural.list || []), { id: uid('n'), cert: '', lab: 'GIA', ct: 0.5, clarity: 'VS1', colour: 'G', cut: 'Excellent', manual: false, price: '', cost: '', sold: false }])}>Add certified stone</AddBtn>
-          </>
-        )}
-      </Advanced>
-    </>
-  );
-}
-
 // ============================================================ 5. Variants & pricing
 export function StepPricing({ M, spec, setSpec, preview, calc, setCalc, readyOf, setReady }) {
   const counted = (spec.sell?.mode || 'mto') !== 'mto';
   const c = catOf(M, spec.cat);
   const tax = (id) => M.tax.find((t) => t.id === id) || M.tax[0];
-  const variants = preview?.variants || [];
+  // the tick follows the click at once; prices follow when the server answers
+  const variants = (preview?.variants || []).map((v) => ({ ...v, off: !!(spec.variants?.[v.key]?.off ?? v.off) }));
   const opts = preview?.options || { metals: [], sizes: [], stones: [] };
   const p = preview?.price;
+  const [lines, setLines] = useState(false);
+  const setOff = (keys, off) => setSpec(['variants'], { ...(spec.variants || {}), ...Object.fromEntries(keys.map((k) => [k, { ...(spec.variants?.[k] || {}), off }])) });
   const setVar = (key, patch) => setSpec(['variants', key], { ...(spec.variants?.[key] || {}), ...patch });
   const curMetal = opts.metals.find((x) => x.value === calc.v) || opts.metals[0];
   return (
     <>
-      <Card title="Price calculator" hint="Pick any combination to see exactly how its price is built. Uses your unsaved changes.">
-        <Grid cols="md:grid-cols-5">
+      <Card title="Price calculator" hint="Pick any combination to see its price, unsaved changes included.">
+        <Grid cols="md:grid-cols-3">
           <Field label="Metal & purity"><Sel value={calc.v || curMetal?.value || ''} onChange={(v) => setCalc({ ...calc, v, col: '' })} options={opts.metals.map((m) => [m.value, `${m.metal} ${m.purity}`])} /></Field>
           <Field label="Colour"><Sel value={calc.col || curMetal?.colours?.[0]?.name || ''} onChange={(v) => setCalc({ ...calc, col: v })} options={(curMetal?.colours || []).map((x) => x.name)} /></Field>
           {opts.sizes.length > 0 && <Field label={opts.sizeLabel}><Sel value={calc.sz || opts.baseSize} onChange={(v) => setCalc({ ...calc, sz: v })} options={opts.sizes} /></Field>}
           {opts.stones.length > 0 && <Field label="Stone"><Sel value={calc.opt || opts.stones[0].key} onChange={(v) => setCalc({ ...calc, opt: v })} options={opts.stones.map((x) => [x.key, x.label])} /></Field>}
-          <Field label="Test discount (% off making)"><NumIn value={calc.disc || ''} onChange={(v) => setCalc({ ...calc, disc: v })} /></Field>
+          <Field label="Test discount (% of making)"><NumIn value={calc.disc || ''} onChange={(v) => setCalc({ ...calc, disc: v })} /></Field>
         </Grid>
         {p && !p.error && (
           <>
             {(p.warnings || []).map((w) => <Note key={w} tone="warn">{w}</Note>)}
+            <Fold title={`Customer pays ${inr(p.total)}`} summary={<>your cost {inr(p.cost)} · <span className={p.belowFloor ? 'text-ruby-400' : 'text-jade-400'}>margin {inr(p.margin)} ({p.marginPct}%, lowest allowed {p.floorPct}%)</span></>} open={lines} onToggle={() => setLines(!lines)}>
             <Table head={['Line (admin view)', { t: 'Price', r: 1 }]}>
               <tr><td colSpan={2} className="text-xs text-obsidian-500">{p.weightHow}</td></tr>
               {p.lines.map((l, i) => (<tr key={i}><td className="whitespace-normal"><b className="text-obsidian-100">{l.label}</b>{l.how && <div className="text-xs text-obsidian-500">{l.how}</div>}</td><td className="text-right tabular-nums">{inr(l.value)}</td></tr>))}
@@ -360,32 +227,18 @@ export function StepPricing({ M, spec, setSpec, preview, calc, setCalc, readyOf,
               <tr><td>GST {p.gstPct}% on {inr(p.taxable)}</td><td className="text-right tabular-nums">{inr(p.gst)}</td></tr>
               {p.rounding !== 0 && <tr><td>Rounding</td><td className="text-right tabular-nums">{inr(p.rounding, 2)}</td></tr>}
               <tr><td className="font-semibold">Customer pays</td><td className="text-right font-semibold text-gold-300 tabular-nums">{inr(p.total)}</td></tr>
-              <tr><td className="text-xs text-obsidian-400">Your cost · margin</td><td className={`text-right text-xs tabular-nums ${p.belowFloor ? 'text-ruby-400' : 'text-jade-400'}`}>{inr(p.cost)} · {inr(p.margin)} = {p.marginPct}% (floor {p.floorPct}%)</td></tr>
             </Table>
+            </Fold>
           </>
         )}
       </Card>
       <Card title="Extra work on this design" hint="Adds to the making charge.">
         <Chips all={M.making.extras.map((x) => [x.name, `${x.name} (${x.type === 'pct' ? x.value + '% of making' : inr(x.value)})`])} on={spec.extras || []} onChange={(v) => setSpec(['extras'], v)} />
       </Card>
-      <Card title="Physical variants" hint="Metal × colour × size. Untick a row to stop selling it. Prices are for the stone picked in the calculator."
-        right={<><button type="button" className="btn-glass !py-1.5 !px-3 text-xs" onClick={() => { const next = { ...(spec.variants || {}) }; for (const v of variants) next[v.key] = { ...(next[v.key] || {}), off: false }; setSpec(['variants'], next); }}>Offer all</button></>}>
-        {variants.length ? (
-          <Table head={['On', 'Metal', 'Colour', c.sizeLabel || 'Size', { t: 'Weight', r: 1 }, { t: 'Price incl. GST', r: 1 }, { t: 'Margin', r: 1 }, ...(counted ? ['Ready pieces'] : [])]}>
-            {variants.map((v) => (
-              <tr key={v.key} className={v.off ? 'opacity-50' : ''}>
-                <td><input type="checkbox" className="w-4 h-4 accent-gold-600" checked={!v.off} onChange={(e) => setVar(v.key, { off: !e.target.checked })} aria-label={`Offer ${v.key}`} /></td>
-                <td>{metalName(M, v.mid)} {v.k}</td>
-                <td><span className="inline-flex items-center gap-2"><Swatch M={M} c={v.col} />{v.col}</span></td>
-                <td>{v.sz}</td>
-                <td className="text-right tabular-nums">{v.weight} g</td>
-                <td className="text-right tabular-nums font-semibold">{v.missing ? <Tag tone="bad">Incomplete</Tag> : inr(v.total)}</td>
-                <td className={`text-right tabular-nums ${v.marginPct < (p?.floorPct || 0) ? 'text-ruby-400' : 'text-obsidian-300'}`}>{v.marginPct}%</td>
-                {counted && <td className="w-28"><input type="number" min="0" step="1" inputMode="numeric" className="input-glass !py-1.5 !px-2 w-20 tabular-nums" value={readyOf(v.key)} disabled={v.off} onChange={(e) => setReady(v.key, e.target.value)} aria-label={`Ready pieces, ${metalName(M, v.mid)} ${v.k} ${v.col} ${v.sz}`} /></td>}
-              </tr>
-            ))}
-          </Table>
-        ) : <Note tone="warn">Finish Steps 2 and 3 to generate variants.</Note>}
+      <Card title="Variants" hint="Every metal, colour and size you can sell. Untick what you don't. Prices are for the stone picked in the calculator."
+        right={variants.some((v) => v.off) && <button type="button" className="btn-glass !py-1.5 !px-3 text-xs" onClick={() => setOff(variants.map((v) => v.key), false)}>Sell all</button>}>
+        {variants.length ? <VariantList M={M} variants={variants} sizeLabel={c.sizeLabel || 'Size'} floorPct={p?.floorPct || 0} counted={counted} readyOf={readyOf} setReady={setReady} setOff={setOff} />
+          : <Note tone="warn">Finish Steps 2 and 3 to generate variants.</Note>}
       </Card>
       {counted && variants.some((v) => !v.off && Number(readyOf(v.key)) > 0) && (
         <Card title="HUID numbers (optional)" hint="For your own record. Separate several with a comma.">

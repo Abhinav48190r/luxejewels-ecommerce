@@ -2,6 +2,7 @@
 import { useState } from 'react';
 import { ChevronDown, Plus, Trash2, X } from 'lucide-react';
 import toast from 'react-hot-toast';
+import { FIXED, NAMED, renameInMaster } from '@luxe/shared/pricing/masterChanges';
 
 // ---------- immutable path helpers ----------
 export const getIn = (o, path) => path.reduce((x, k) => (x == null ? undefined : x[k]), o);
@@ -34,21 +35,15 @@ export const Card = ({ title, hint, right, children, className = '' }) => (
   </section>
 );
 
-export function Acc({ title, hint, badge, defaultOpen = false, children }) {
-  const [open, setOpen] = useState(defaultOpen);
+// One folded group of fields inside an editor: a title and, while closed, what is in it.
+export function Fold({ title, summary, open, onToggle, children }) {
   return (
-    <div className="glass-panel mb-3 overflow-hidden">
-      <button type="button" onClick={() => setOpen((v) => !v)} className="w-full flex items-center justify-between gap-3 px-5 py-4 text-left">
-        <span>
-          <span className="font-serif text-lg text-obsidian-50">{title}</span>
-          {hint && <span className="block text-xs text-obsidian-400 mt-0.5">{hint}</span>}
-        </span>
-        <span className="flex items-center gap-2">
-          {badge}
-          <ChevronDown size={16} className={`text-obsidian-400 transition-transform ${open ? 'rotate-180' : ''}`} />
-        </span>
+    <div className="mt-4 rounded-xl border border-white/10">
+      <button type="button" aria-expanded={open} onClick={onToggle} className="w-full min-h-[48px] px-4 py-2 flex items-center justify-between gap-3 text-left">
+        <span className="text-sm"><b className="text-obsidian-100">{title}</b> <span className="text-obsidian-400 sm:ml-2">{summary}</span></span>
+        <ChevronDown size={16} className={`shrink-0 text-obsidian-400 transition-transform ${open ? 'rotate-180' : ''}`} aria-hidden="true" />
       </button>
-      {open && <div className="px-5 pb-5">{children}</div>}
+      {open && <div className="px-4 pb-4">{children}</div>}
     </div>
   );
 }
@@ -114,6 +109,39 @@ export function NumIn({ value, onChange, className = '', allowBlank = true, allo
     />
   );
 }
+
+// The name of a master item that products refer to by name (shape, setting style, level, extra work, lab).
+// It changes when the field is left, everywhere the master uses it; saving carries it to the products.
+export function NameIn({ M, set, kind, index, className = '' }) {
+  const [txt, setTxt] = useState(null);
+  const name = getIn(M, NAMED[kind].path)[index].name;
+  if (FIXED[kind] === name) return <b className="text-obsidian-100">{name}</b>;
+  const done = () => {
+    if (txt === null) return;
+    const r = renameInMaster(M, kind, index, txt);
+    if (r.error) toast.error(r.error);
+    else if (r.M !== M) set([], r.M);
+    setTxt(null);
+  };
+  return <input className={`input-glass ${className}`} aria-label={`Name of ${name}`} value={txt ?? name} onChange={(e) => setTxt(e.target.value)} onBlur={done} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); e.currentTarget.blur(); } }} />;
+}
+/** A name not used in the list yet: "New lab", then "New lab 2". */
+export const freshName = (list, base) => {
+  let name = base;
+  for (let n = 2; list.some((x) => x.name.toLowerCase() === name.toLowerCase()); n++) name = `${base} ${n}`;
+  return name;
+};
+/** The usual item of a list, also after it was renamed or deleted. */
+export const usual = (list, name) => (list.find((x) => x.name === name || x.was === name) || list[0])?.name || '';
+
+export const SelectAll = ({ label, note, total, count, onChange }) => (
+  <div className="flex flex-wrap items-center justify-between gap-x-3">
+    <label className="inline-flex items-center gap-2 min-h-[40px] text-sm text-obsidian-200 cursor-pointer">
+      <input type="checkbox" className="w-4 h-4 accent-gold-600" checked={total > 0 && count === total} ref={(el) => { if (el) el.indeterminate = count > 0 && count < total; }} onChange={() => onChange(count !== total)} /> {label}
+    </label>
+    {note && <span className="text-xs text-obsidian-400">{note}</span>}
+  </div>
+);
 
 export const Sel = ({ value, onChange, options, className = '', ...rest }) => (
   <select className={`input-glass cursor-pointer ${className}`} value={value ?? ''} onChange={(e) => onChange(e.target.value)} {...rest}>
@@ -212,7 +240,7 @@ export const Table = ({ head, children }) => (
           ))}
         </tr>
       </thead>
-      <tbody className="[&_td]:px-3 [&_td]:py-2 [&_td]:border-t [&_td]:border-white/5 [&_td]:align-middle">{children}</tbody>
+      <tbody className="lg:[&_.input-glass]:min-h-[38px] lg:[&_.input-glass]:py-1.5 [&_td]:px-3 [&_td]:py-1.5 [&_td]:border-t [&_td]:border-white/5 [&_td]:align-middle">{children}</tbody>
     </table>
   </div>
 );

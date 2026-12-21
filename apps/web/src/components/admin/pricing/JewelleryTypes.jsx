@@ -1,7 +1,7 @@
 // Jewellery types: one line per type. Inside a type, price rules and stone positions stay folded until needed.
 import { useState } from 'react';
 import { ChevronDown, Pencil, Plus, Trash2 } from 'lucide-react';
-import { Card, Grid, Field, TextIn, NumIn, Sel, Check, Chips, AddBtn, Tag, uid, num } from './ui';
+import { Card, Fold, Grid, Field, TextIn, NumIn, Sel, Check, Chips, AddBtn, Tag, uid, num, usual } from './ui';
 import { FAM_L, ROLE_L } from './CatalogSections';
 
 const COLS = 'lg:grid-cols-[24px_minmax(0,1.2fr)_minmax(0,1.1fr)_minmax(0,1.6fr)_minmax(0,1.4fr)_92px]';
@@ -25,18 +25,6 @@ function specials(M, c) {
   if (c.wastageWeb === 'hide') out.push('Wastage hidden');
   if (!c.discountable) out.push('No discounts');
   return out;
-}
-
-function Fold({ title, summary, open, onToggle, children }) {
-  return (
-    <div className="mt-4 rounded-xl border border-white/10">
-      <button type="button" aria-expanded={open} onClick={onToggle} className="w-full min-h-[48px] px-4 py-2 flex items-center justify-between gap-3 text-left">
-        <span className="text-sm"><b className="text-obsidian-100">{title}</b> <span className="text-obsidian-400 sm:ml-2">{summary}</span></span>
-        <ChevronDown size={16} className={`shrink-0 text-obsidian-400 transition-transform ${open ? 'rotate-180' : ''}`} aria-hidden="true" />
-      </button>
-      {open && <div className="px-4 pb-4">{children}</div>}
-    </div>
-  );
 }
 
 function PositionEditor({ G, p, change, onRemove, onDone }) {
@@ -84,7 +72,7 @@ function Positions({ G, c, change }) {
   const [at, setAt] = useState(null);
   const L = c.positions, write = (positions) => change({ positions });
   const add = () => {
-    write([...L, { name: 'New position', role: 'accent', fams: ['diamond'], setting: 'Pavé', shape: 'Round', mm: 1.3, pcs: 4, choose: false, required: false, max: 50, follows: false, pcsStep: 0, slot: '', where: '' }]);
+    write([...L, { name: 'New position', role: 'accent', fams: ['diamond'], setting: usual(G.settings, 'Pavé'), shape: 'Round', mm: 1.3, pcs: 4, choose: false, required: false, max: 50, follows: false, pcsStep: 0, slot: '', where: '' }]);
     setAt(L.length);
   };
   return (

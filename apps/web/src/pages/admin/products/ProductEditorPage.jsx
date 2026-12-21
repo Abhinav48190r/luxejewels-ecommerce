@@ -9,7 +9,8 @@ import api from '../../../lib/api';
 import { adminService } from '../../../services/adminService';
 import pricingEngineService, { inr } from '../../../services/pricingEngineService';
 import { setIn, Note, Tag } from '../../../components/admin/pricing/ui';
-import { StepBasics, StepMetals, StepSizeWeight, StepStones, StepPricing, StepMedia, catOf, chartOf } from '../../../components/admin/pricing/product/ProductSteps';
+import { StepBasics, StepMetals, StepSizeWeight, StepPricing, StepMedia, catOf, chartOf } from '../../../components/admin/pricing/product/ProductSteps';
+import { StepStones } from '../../../components/admin/pricing/product/StoneStep';
 import { galleryProblem } from '@luxe/shared/images';
 import { MADE_TO_ORDER_STOCK, readyPieces } from '@luxe/shared/catalogue';
 

@@ -1,7 +1,8 @@
 import { inr } from '../../../../services/pricingEngineService';
 import ImageUpload from '../../../common/ImageUpload';
 import SetConfigurator from '../../../kit/SetConfigurator';
-import { Card, Grid, Field, TextIn, NumIn, Sel, Check, Chips, withPicked, Table, Tag, Note, DelBtn, num, uid } from '../ui';
+import { StonePicker } from '../product/StoneStep';
+import { Card, Grid, Field, TextIn, NumIn, Sel, Check, Chips, withPicked, usual, Table, Tag, Note, DelBtn, num, uid } from '../ui';
 import { catOf, chartOf, ctForMm, groupFromPos, metalName } from '../product/ProductSteps';
 
 export const KIT_TYPES = [
@@ -143,7 +144,7 @@ function ComponentCard({ show, M, spec, setSpec, i, onMove }) {
                     <Field label="Stone size"><Sel value={String(g.mm)} onChange={(v) => setG(j, 'mm', v === '' ? '' : Number(v))} options={[['', 'Custom'], ...mm.map((r) => [String(r.mm), `${r.mm} mm ≈ ${r.ct} ct`])]} /></Field>
                     <Field label="Carat each"><NumIn value={g.ctEach} onChange={(v) => setG(j, 'ctEach', v)} /></Field>
                     <Field label="Pieces"><NumIn value={g.pcs} onChange={(v) => setG(j, 'pcs', v)} /></Field>
-                    <Field label="Setting"><Sel value={g.setting} onChange={(v) => setG(j, 'setting', v)} options={M.stones.settings.map((x) => x.name)} /></Field>
+                    <Field label="Setting"><Sel value={g.setting} onChange={(v) => setG(j, 'setting', v)} options={withPicked(M.stones.settings.map((x) => x.name), [g.setting].filter(Boolean))} /></Field>
                     <Field label="Stone here"><Sel value={g.price} onChange={(v) => setG(j, 'price', v)} options={[['choice', "Customer's pick"], ['same', 'Same stone, small grade'], ['fixed', 'Fixed stone']]} /></Field>
                     {g.price === 'fixed' && <Field label="Fixed stone"><Sel value={g.st} onChange={(v) => setG(j, 'st', v)} options={M.stones.types.filter((t) => t.on).map((t) => [t.id, t.name])} /></Field>}
                     {g.price === 'fixed' && <Field label="Grade"><TextIn value={g.q} placeholder="e.g. VS1-G / AAA" onChange={(v) => setG(j, 'q', v)} /></Field>}
@@ -153,7 +154,7 @@ function ComponentCard({ show, M, spec, setSpec, i, onMove }) {
             })}
             <div className="flex flex-wrap gap-2 mt-3">
               {c.positions.filter((x) => !gs.some((g) => g.pos === x.name)).map((x) => <button key={x.name} type="button" className="btn-glass !py-1.5 !px-3 text-xs" onClick={() => setSpec([...b, 'stones', 'groups'], [...gs, groupFromPos(M, x)])}>+ {x.name}</button>)}
-              <button type="button" className="btn-glass !py-1.5 !px-3 text-xs" onClick={() => setSpec([...b, 'stones', 'groups'], [...gs, { pos: 'Custom spot', role: 'accent', slot: '', where: '', shape: 'Round', setting: 'Pavé', mm: 1.3, ctEach: ctForMm(M, 'Round', 1.3), pcs: 4, scale: false, pcsStep: 0, price: 'same', st: 'lgd', q: '' }])}>+ Custom spot</button>
+              <button type="button" className="btn-glass !py-1.5 !px-3 text-xs" onClick={() => setSpec([...b, 'stones', 'groups'], [...gs, { pos: 'Custom spot', role: 'accent', slot: '', where: '', shape: 'Round', setting: usual(M.stones.settings, 'Pavé'), mm: 1.3, ctEach: ctForMm(M, 'Round', 1.3), pcs: 4, scale: false, pcsStep: 0, price: 'same', st: 'lgd', q: '' }])}>+ Custom spot</button>
             </div>
           </>
         )}
@@ -199,36 +200,10 @@ export function SetComponents({ show, M, spec, setSpec, errors, applyTemplate, k
 export function SetStones({ M, spec, setSpec, preview }) {
   const any = spec.components.some((c) => c.stones?.has && (c.stones.groups || []).some((g) => g.price !== 'fixed'));
   const types = M.stones.types.filter((t) => t.on && (t.family !== 'gemstone' || M.settings.gemstones));
-  const offer = spec.stones?.offer || {};
   if (!any) return <Card title="Customer stone choice"><Note>No component has a “customer's pick” stone, so there is nothing to choose. Add stones on a component in Step 3.</Note></Card>;
   return (
     <Card title="Customer stone choice" hint="One choice for the whole set: the same stone type and grade is used on every component.">
-      <Chips all={types.map((t) => [t.id, t.name])} on={types.filter((t) => offer[t.id]?.on).map((t) => t.id)} onChange={(ids) => {
-        const next = { ...offer };
-        for (const t of types) {
-          const o = next[t.id] || { on: false, clarity: [], colour: [], parcel: [], grades: [] };
-          const want = ids.includes(t.id);
-          if (want && !o.on) next[t.id] = { ...o, on: true, clarity: o.clarity.length ? o.clarity : [t.clarity.includes('VS1') ? 'VS1' : t.clarity[0]].filter(Boolean), colour: o.colour.length ? o.colour : [t.colour.includes('G') ? 'G' : t.colour[0]].filter(Boolean), parcel: o.parcel.length ? o.parcel : t.parcel.slice(0, 1), grades: o.grades.length ? o.grades : t.grades.slice(0, 1) };
-          else if (!want && o.on) next[t.id] = { ...o, on: false };
-        }
-        setSpec(['stones', 'offer'], next);
-      }} />
-      {types.filter((t) => offer[t.id]?.on).map((t) => {
-        const o = offer[t.id], k = ['stones', 'offer', t.id];
-        return (
-          <div key={t.id} className="mt-3 p-3 rounded-lg bg-white/[0.02] border border-white/5">
-            <b className="text-sm text-obsidian-100">{t.name}</b>
-            {t.family === 'gemstone' ? (<><div className="text-xs text-obsidian-400 mt-2">Grade</div><Chips all={t.grades} on={o.grades} onChange={(v) => setSpec([...k, 'grades'], v)} /></>) : (
-              <>
-                <div className="text-xs text-obsidian-400 mt-2">Clarity</div><Chips all={t.clarity} on={o.clarity} onChange={(v) => setSpec([...k, 'clarity'], v)} />
-                <div className="text-xs text-obsidian-400 mt-2">Colour</div><Chips all={t.colour} on={o.colour} onChange={(v) => setSpec([...k, 'colour'], v)} />
-                <div className="text-xs text-obsidian-400 mt-2">Small-stone (parcel) grade</div><Chips all={t.parcel} on={o.parcel} onChange={(v) => setSpec([...k, 'parcel'], v)} />
-              </>
-            )}
-          </div>
-        );
-      })}
-      <p className="text-xs text-obsidian-500 mt-3">{(preview?.options?.stones || []).length} stone choices for the customer.</p>
+      <StonePicker s={spec.stones || {}} setSpec={setSpec} types={types} choices={(preview?.options?.stones || []).length} label="Stones the customer can pick" />
     </Card>
   );
 }
