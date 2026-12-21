@@ -76,49 +76,6 @@ export function MetalsSection({ M, set }) {
   );
 }
 
-// ============================================================ Sizes
-function weightAt(ch, w0, size) {
-  const L = ch.sizes.map((s) => String(s.l)), b = L.indexOf(String(ch.base)), i = L.indexOf(String(size)), d = b < 0 || i < 0 ? 0 : i - b;
-  if (ch.mode === 'grams') return w0 + d * Number(ch.step || 0);
-  if (ch.mode === 'pct') return w0 * (1 + (d * Number(ch.step || 0)) / 100);
-  return Number(ch.base) ? (w0 * Number(size)) / Number(ch.base) : w0;
-}
-export function SizesSection({ M, set }) {
-  return (
-    <>
-      {M.sizes.map((c, i) => {
-        const b = ['sizes', i];
-        const used = M.cats.some((x) => x.chart === c.id);
-        return (
-          <Acc key={c.id} title={c.name} hint={`${c.sizes.length} sizes · base ${c.base} · ${c.mode === 'grams' ? `+${c.step} g per step` : c.mode === 'pct' ? `${c.step}% per step` : 'follows length'}`}>
-            <Grid cols="md:grid-cols-4">
-              <Field label="Chart name"><TextIn value={c.name} onChange={(v) => set([...b, 'name'], v)} /></Field>
-              <Field label="Base size" hint="Product weight is typed for this size"><Sel value={c.base} onChange={(v) => set([...b, 'base'], v)} options={c.sizes.map((s) => s.l)} /></Field>
-              <Field label="How weight changes with size"><Sel value={c.mode} onChange={(v) => set([...b, 'mode'], v)} options={[['grams', 'Fixed grams per size step'], ['pct', '% per size step'], ['length', 'Follows length (chains, bracelets)']]} /></Field>
-              {c.mode !== 'length' && <Field label={c.mode === 'grams' ? 'Grams per step (18K gold)' : '% per step'}><NumIn value={c.step} onChange={(v) => set([...b, 'step'], v)} /></Field>}
-            </Grid>
-            <Table head={['Size', 'Measure (mm)', 'Other system', '']}>
-              {c.sizes.map((s, j) => (
-                <tr key={j}>
-                  <td><TextIn className="!w-24" value={s.l} onChange={(v) => set([...b, 'sizes', j, 'l'], v)} /></td>
-                  <td><NumIn className="!w-24" value={s.mm} onChange={(v) => set([...b, 'sizes', j, 'mm'], v)} /></td>
-                  <td><TextIn className="!w-32" placeholder="e.g. UK M" value={s.alt} onChange={(v) => set([...b, 'sizes', j, 'alt'], v)} /></td>
-                  <td><DelBtn onClick={() => set([...b, 'sizes'], c.sizes.filter((_, x) => x !== j))} /></td>
-                </tr>
-              ))}
-            </Table>
-            <AddBtn onClick={() => set([...b, 'sizes'], [...c.sizes, { l: '', mm: 0, alt: '' }])}>Add size</AddBtn>
-            {c.sizes.length > 0 && <p className="text-xs text-obsidian-500 mt-3">A 3.000 g design at the base size weighs: {c.sizes.map((s) => `${s.l}: ${weightAt(c, 3, s.l).toFixed(3)} g`).join(' · ')}</p>}
-            <Field label="Size guide shown to customers"><textarea className="input-glass min-h-[70px]" value={c.guide || ''} onChange={(e) => set([...b, 'guide'], e.target.value)} /></Field>
-            <div className="mt-3"><button type="button" className="text-xs text-ruby-400 hover:underline disabled:opacity-40" disabled={used} title={used ? 'A jewellery type uses this chart' : ''} onClick={() => set(['sizes'], M.sizes.filter((_, x) => x !== i))}>Remove chart{used ? ' (in use)' : ''}</button></div>
-          </Acc>
-        );
-      })}
-      <AddBtn onClick={() => set(['sizes'], [...M.sizes, { id: uid('sz'), name: 'New size chart', base: '', mode: 'grams', step: 0, sizes: [], guide: '' }])}>Add size chart</AddBtn>
-    </>
-  );
-}
-
 // ============================================================ Jewellery types
 export function TypesSection({ M, set }) {
   const G = M.stones;
