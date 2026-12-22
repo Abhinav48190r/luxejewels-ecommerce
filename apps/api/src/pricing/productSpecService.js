@@ -12,6 +12,7 @@ import { getEngine } from "./masterStore.js";
 import { num } from "@luxe/shared/pricing/engine";
 import { galleryProblem, cleanGallery } from "@luxe/shared/images";
 import { MADE_TO_ORDER_STOCK, MAKE_DAYS_MAX, SELL_MODES } from "@luxe/shared/catalogue";
+import { storeCategoryFor } from "@luxe/shared/storeCategory";
 
 const MTO_STOCK = MADE_TO_ORDER_STOCK; // made-to-order: never blocks checkout
 
@@ -71,8 +72,10 @@ export async function saveSpecProduct(id, body, staffId = null) {
   if (!spec || typeof spec !== "object" || !spec.cat) throw httpError("pricingSpec is required", 400);
   const name = String(body.name || "").trim();
   if (!name) throw httpError("Product name is required", 400);
-  if (!body.categoryId) throw httpError("Category is required", 400);
-  if (!(await repo.categoryExists(body.categoryId))) throw httpError("Category not found", 400);
+  // the store category follows the jewellery type, so the two never disagree
+  const type = (E.M.cats || []).find((c) => c.id === spec.cat);
+  const storeCat = storeCategoryFor(type, await repo.storeCategories());
+  if (!storeCat) throw httpError(`"${type ? type.name : spec.cat}" isn't shown in any store category yet. Pick one in Master Panel, Jewellery types.`, 400);
   const imageProblem = galleryProblem(body.images);
   if (imageProblem) throw httpError(imageProblem, 400);
 
@@ -139,7 +142,7 @@ export async function saveSpecProduct(id, body, staffId = null) {
   const flag = (key, section) => (typeof body[key] === "boolean" ? body[key] : listed ? listed.includes(section) : !!existing?.[key]);
   delete spec.sections;
   const fields = {
-    name, categoryId: body.categoryId,
+    name, categoryId: storeCat.id,
     description: body.description || "", // one description; the line under the name comes from it (scripts may still send their own)
     shortDescription: String(body.shortDescription || "").trim().slice(0, 300) || summaryOf(body.description),
     isActive, isFeatured: !!body.isFeatured,

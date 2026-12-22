@@ -162,7 +162,6 @@ export default function ProductEditorPage() {
   const save = async () => {
     setTried(true);
     if (!form.name.trim()) { setStep(1); return toast.error('Add a product name'); }
-    if (!form.categoryId) { setStep(1); return toast.error('Choose a store category'); }
     const imageProblem = galleryProblem(form.images);
     if (imageProblem) { setStep(6); return toast.error(imageProblem); }
     setSaving(true);
@@ -192,7 +191,7 @@ export default function ProductEditorPage() {
   const errors = allErrors.filter((e) => showStep(stepOfError(e)));
   const errCount = {};
   for (const e of allErrors) errCount[stepOfError(e)] = (errCount[stepOfError(e)] || 0) + 1;
-  if (!form.name.trim() || !form.categoryId) errCount[1] = (errCount[1] || 0) + (!form.name.trim() ? 1 : 0) + (!form.categoryId ? 1 : 0);
+  if (!form.name.trim()) errCount[1] = (errCount[1] || 0) + 1;
   const pvCount = (preview?.variants || []).filter((v) => !v.off).length;
   const floor = preview?.price?.floorPct || 0;
   const priced = (preview?.variants || []).filter((v) => !v.off && !v.missing);
@@ -259,12 +258,11 @@ export default function ProductEditorPage() {
               <div className="flex justify-between py-2 border-b border-white/5 text-sm"><span className="text-obsidian-400">Margin</span><b className={preview.price.belowFloor ? 'text-ruby-400' : 'text-jade-400'}>{inr(preview.price.margin)} · {preview.price.marginPct}%</b></div>
             )}
             <div className="flex justify-between py-2 text-sm"><span className="text-obsidian-400">Status</span>{form.isActive ? <Tag tone="ok">Active</Tag> : <Tag>Draft</Tag>}</div>
-            {allErrors.length > 0 || !form.name.trim() || !form.categoryId ? (
+            {allErrors.length > 0 || !form.name.trim() ? (
               <Note tone="warn">
-                <b>{allErrors.length + (!form.name.trim()) + (!form.categoryId)} item(s) left before it can go live</b>
+                <b>{allErrors.length + (!form.name.trim())} item(s) left before it can go live</b>
                 <ul className="list-disc ml-4 mt-1 space-y-0.5">
                   {!form.name.trim() && <li>Add a product name</li>}
-                  {!form.categoryId && <li>Choose a store category</li>}
                   {allErrors.slice(0, 3).map((e) => <li key={e}><button type="button" className="underline text-left" onClick={() => setStep(stepOfError(e))}>{e}</button></li>)}
                 </ul>
               </Note>

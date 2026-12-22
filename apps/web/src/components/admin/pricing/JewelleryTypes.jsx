@@ -1,8 +1,10 @@
 // Jewellery types: one line per type. Inside a type, price rules and stone positions stay folded until needed.
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ChevronDown, Pencil, Plus, Trash2 } from 'lucide-react';
 import { Card, Fold, Grid, Field, TextIn, NumIn, Sel, Check, Chips, AddBtn, Tag, uid, num, usual } from './ui';
 import { FAM_L, ROLE_L } from './CatalogSections';
+import { storeCategoryFor, isRuleCategory } from '@luxe/shared/storeCategory';
+import { adminService } from '../../../services/adminService';
 
 const COLS = 'lg:grid-cols-[24px_minmax(0,1.2fr)_minmax(0,1.1fr)_minmax(0,1.6fr)_minmax(0,1.4fr)_92px]';
 const SMALL_BTN = 'btn-glass !px-4 !py-2 text-xs';
@@ -97,15 +99,19 @@ function Positions({ G, c, change }) {
   );
 }
 
-function TypeEditor({ M, c, change, onRemove, onDone }) {
+function TypeEditor({ M, c, change, onRemove, onDone, stores }) {
   const [fold, setFold] = useState(null);
   const toggle = (k) => setFold(fold === k ? null : k);
   const n = c.positions.length;
   return (
     <div className="mt-2 p-4 lg:p-5 rounded-xl border border-gold-400/40 bg-white/[0.02]">
-      <Grid cols={c.chart ? 'md:grid-cols-5' : 'md:grid-cols-4'}>
+      <Grid cols={c.chart ? 'md:grid-cols-3 xl:grid-cols-6' : 'md:grid-cols-3 xl:grid-cols-5'}>
         <Field label="Type name"><TextIn value={c.name} onChange={(name) => change({ name })} /></Field>
         <Field label="SKU prefix"><TextIn value={c.prefix} onChange={(prefix) => change({ prefix })} /></Field>
+        <Field label="Shown in the store under" hint="Its products appear in this website category">
+          <Sel value={c.store || ''} onChange={(store) => change({ store })}
+            options={[['', `Usual: ${storeCategoryFor({ ...c, store: '' }, stores)?.name || 'none'}`], ...stores.filter((s) => s.isActive !== false && !isRuleCategory(s)).map((s) => [s.slug, s.name])]} />
+        </Field>
         <Field label="Sold as"><Sel value={c.sold} onChange={(sold) => change({ sold })} options={SOLD} /></Field>
         <Field label="Size chart"><Sel value={c.chart} onChange={(chart) => change({ chart })} options={[['', 'No sizes'], ...M.sizes.map((s) => [s.id, s.name])]} /></Field>
         {c.chart && <Field label="Customers see"><TextIn value={c.sizeLabel} placeholder="e.g. Ring size" onChange={(sizeLabel) => change({ sizeLabel })} /></Field>}
@@ -165,6 +171,8 @@ function BulkEditor({ M, picked, onApply, onDone }) {
 export default function JewelleryTypes({ M, set }) {
   const [openId, setOpenId] = useState(null);
   const [ticked, setTicked] = useState([]);
+  const [stores, setStores] = useState([]);
+  useEffect(() => { adminService.getCategories().then((r) => setStores(r.data?.categories || r.data || [])).catch(() => {}); }, []);
   const cats = M.cats, picked = cats.filter((c) => ticked.includes(c.id)), allTicked = cats.length > 0 && picked.length === cats.length;
   const tick = (ids) => { setTicked(ids); if (ids.length > 1) setOpenId(null); };
   const add = () => {
@@ -191,13 +199,14 @@ export default function JewelleryTypes({ M, set }) {
               <li key={c.id} className={`border-t border-white/5 first:border-t-0 lg:first:border-t px-3 py-3 lg:py-1.5 ${ticked.includes(c.id) ? 'bg-gold-400/5' : ''}`}>
                 <div className={`flex flex-wrap items-center gap-x-4 gap-y-1 lg:grid ${COLS}`}>
                   <input type="checkbox" className="w-4 h-4 accent-gold-600" aria-label={`Select ${c.name}`} checked={ticked.includes(c.id)} onChange={(e) => tick(e.target.checked ? [...ticked, c.id] : ticked.filter((x) => x !== c.id))} />
-                  <span className="flex-1 lg:flex-none"><b className="text-obsidian-100">{c.name || 'Unnamed type'}</b>{c.sold === 'pair' && <span className="text-obsidian-400"> · pair</span>}</span>
+                  <span className="flex-1 lg:flex-none"><b className="text-obsidian-100">{c.name || 'Unnamed type'}</b>{c.sold === 'pair' && <span className="text-obsidian-400"> · pair</span>}
+                    {stores.length > 0 && (storeCategoryFor(c, stores) ? <span className="block text-xs text-obsidian-500">in {storeCategoryFor(c, stores).name}</span> : <span className="block text-xs text-amber-400">no store category</span>)}</span>
                   <span className="w-full lg:w-auto text-obsidian-300">{chart ? chart.name : c.chart ? <span className="text-amber-400">Chart was deleted</span> : 'No sizes'}</span>
                   <span className="w-full lg:w-auto text-obsidian-300">{names.length ? `${names.slice(0, 2).join(', ')}${names.length > 2 ? ` +${names.length - 2}` : ''}` : 'No stones'}</span>
                   <span className={`flex-1 lg:flex-none ${special.length ? 'text-obsidian-100' : 'text-obsidian-400'}`}>{special.join(' · ') || 'Standard'}</span>
                   <button type="button" aria-expanded={open} aria-label={`${open ? 'Close' : 'Edit'} ${c.name}`} onClick={() => { setOpenId(open ? null : c.id); if (picked.length > 1) setTicked([]); }} className="btn-glass !px-3 !py-2 text-xs justify-self-end"><Pencil size={12} /> {open ? 'Close' : 'Edit'}</button>
                 </div>
-                {open && <TypeEditor M={M} c={c} change={(patch) => set(['cats'], cats.map((x) => (x.id === c.id ? { ...x, ...patch } : x)))} onDone={() => setOpenId(null)} onRemove={() => { set(['cats'], cats.filter((x) => x.id !== c.id)); setTicked(ticked.filter((x) => x !== c.id)); setOpenId(null); }} />}
+                {open && <TypeEditor M={M} c={c} stores={stores} change={(patch) => set(['cats'], cats.map((x) => (x.id === c.id ? { ...x, ...patch } : x)))} onDone={() => setOpenId(null)} onRemove={() => { set(['cats'], cats.filter((x) => x.id !== c.id)); setTicked(ticked.filter((x) => x !== c.id)); setOpenId(null); }} />}
               </li>
             );
           })}

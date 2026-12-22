@@ -1,6 +1,7 @@
 // The six steps of the product editor. All prices shown come from the server preview.
 import { useMemo, useState } from 'react';
 import { createEngine } from '@luxe/shared/pricing/engine';
+import { storeCategoryFor } from '@luxe/shared/storeCategory';
 import { inr } from '../../../../services/pricingEngineService';
 import VariantList from './VariantList';
 import ImageUpload from '../../../common/ImageUpload';
@@ -62,15 +63,16 @@ export function StepBasics({ show, M, form, setForm, spec, setSpec, categories, 
   const c = catOf(M, spec.cat);
   const lists = M.lists || {};
   const places = [['isFeatured', 'Featured'], ['isBestSeller', 'Best sellers'], ['isNewArrival', 'New arrivals']];
+  const store = categories.length ? storeCategoryFor(M.cats.find((x) => x.id === spec.cat), categories) : undefined;
   return (
     <>
       <Card title="Basics">
         <Grid cols="md:grid-cols-2">
           <Field label="Product name *" error={show && !form.name.trim() ? 'Required' : ''}><TextIn value={form.name} placeholder="e.g. Solitaire Halo Ring" onChange={(v) => setForm({ ...form, name: v })} /></Field>
-          <Field label="Store category *" hint="Where it appears on the website" error={show && !form.categoryId ? 'Required' : ''}>
-            <Sel value={form.categoryId} onChange={(v) => setForm({ ...form, categoryId: v })} options={[['', 'Choose'], ...categories.map((x) => [x.id, x.name])]} />
+          <Field label="Jewellery type *" hint={store ? `Shown in the store under ${store.name}. Fills size chart, making rule, GST and stone positions.` : 'Fills size chart, making rule, GST and stone positions'}
+            error={store === null ? 'Not shown in any store category yet. Pick one in Master Panel, Jewellery types.' : ''}>
+            <Sel value={spec.cat} onChange={(v) => setSpec(['cat'], v)} options={M.cats.map((x) => [x.id, x.name])} />
           </Field>
-          <Field label="Jewellery type *" hint="Fills size chart, making rule, GST and stone positions"><Sel value={spec.cat} onChange={(v) => setSpec(['cat'], v)} options={M.cats.map((x) => [x.id, x.name])} /></Field>
           <Field label="Design complexity"><Sel value={spec.complexity || 'Standard'} onChange={(v) => setSpec(['complexity'], v)} options={M.making.complexity.map((x) => [x.name, `${x.name}${Number(x.pct) ? ` (+${x.pct}% making)` : ''}`])} /></Field>
         </Grid>
         <div className="mt-4"><Field label="Description" hint={`The first sentence also shows under the name, in search results and in link previews${summaryOf(form.description) ? `: “${summaryOf(form.description)}”` : ''}`}><textarea className="input-glass min-h-[110px]" value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} placeholder="e.g. 18K gold halo ring with a round lab-grown diamond. Tell what makes the piece special, how it is made and how to wear it." /></Field></div>

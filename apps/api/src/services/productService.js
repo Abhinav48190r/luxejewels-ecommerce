@@ -28,7 +28,9 @@ class ProductService {
     const purityOrder = (v) => { const n = parseFloat(v); return String(v).includes("K") ? -n : n; };
 
     const result = {
-      categories: categories.map((c) => ({ value: c.slug, label: c.name, count: c._count.products })).filter((c) => c.count > 0),
+      // a rule category (for / occasion) counts the products its rule lists, not the ones filed under it
+      categories: (await Promise.all(categories.map(async (c) => ({ value: c.slug, label: c.name,
+        count: c.gender || c.occasion ? await repo.countMatching({ category: c.slug }) : c._count.products })))).filter((c) => c.count > 0),
       metals: (await withCounts("metalType", metals)).sort((a, b) => b.count - a.count),
       purities: (await withCounts("metalPurity", purities)).sort((a, b) => purityOrder(a.value) - purityOrder(b.value)),
       colours: (await withCounts("metalColor", colours)).sort((a, b) => b.count - a.count),

@@ -123,6 +123,17 @@ ok("a cancel gives them back", stock(variantKey) === 2, stock(variantKey));
 r = await save({ mode: "mto", makeDays: 7 });
 ok("back to made to order clears the count", saved.formStock[variantKey].stockQuantity >= 9999 && saved.formStock[variantKey].madeToOrder === false);
 
+// ---- the store category follows the jewellery type; a category sent with the form is ignored
+const cats = (await call("GET", "/categories")).j.data || [];
+const elsewhere = cats.find((c) => c.id !== src.categoryId && !c.gender && !c.occasion);
+r = await call("PUT", `/admin/products/${saved.id}/spec`, { ...body, categoryId: elsewhere?.id, pricingSpec: saved.pricingSpec }, TA);
+ok("the store category follows the jewellery type", r.s === 200 && r.j.data.categoryId === src.categoryId, `${r.s} ${r.j.data?.categoryId} vs ${src.categoryId}`);
+const rule = cats.find((c) => c.gender || c.occasion);
+if (rule) {
+  const listed = (await call("GET", `/products?category=${rule.slug}&limit=100`)).j.data || [];
+  ok(`a rule category (${rule.name}) lists products by its rule`, listed.length > 0, listed.length);
+}
+
 await emptyBag();
 r = await call("DELETE", `/admin/products/${saved.id}`, null, TA);
 ok("cleaned up", r.s === 200, r.s);

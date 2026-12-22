@@ -11,6 +11,7 @@ import { getEngine } from "../src/pricing/masterStore.js";
 import { saveSpecProduct } from "../src/pricing/productSpecService.js";
 import { saveSpecSet } from "../src/pricing/setSpecService.js";
 import { newComponent } from "@luxe/shared/pricing/engine";
+import { applyRules } from "./linkStoreCategories.js";
 
 const RESET = process.argv.includes("--reset");
 // --only "Name A,Name B" → create just these (e.g. to retry)
@@ -52,6 +53,8 @@ const CAT = {
   bangles: await category("Bangles & Kadas", "bangles-kadas", IMG.bracelet), anklets: await category("Anklets", "anklets", IMG.bracelet),
   mangalsutra: await category("Mangalsutra", "mangalsutra", IMG.necklace), nosepins: await category("Nose Pins", "nose-pins", IMG.earrings),
 };
+// Men's / Wedding / Engagement list products by their rule; every product is filed by its jewellery type
+await applyRules();
 const cols = await prisma.collection.findMany({ select: { id: true, name: true } });
 const COL = (...names) => cols.filter((c) => names.some((n) => c.name.toLowerCase().includes(n.toLowerCase()))).map((c) => c.id);
 

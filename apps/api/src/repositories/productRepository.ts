@@ -246,8 +246,19 @@ async function listWhere(q: ProductListQuery): Promise<{ where: Prisma.ProductWh
 
   const cats = list(q.category);
   if (cats.length) {
-    const found = await prisma.category.findMany({ where: { slug: { in: cats } }, select: { id: true } });
-    where.categoryId = { in: found.map((c) => c.id) };
+    // a plain category lists its own products; a rule category (for / occasion) lists every product
+    // that matches the rule, inside its parent category when it has one
+    const found = await prisma.category.findMany({ where: { slug: { in: cats } }, select: { id: true, parentId: true, gender: true, occasion: true } });
+    and.push({
+      OR: found.length ? found.flatMap((c): Prisma.ProductWhereInput[] => {
+        if (!c.gender && !c.occasion) return [{ categoryId: c.id }];
+        const rule: Prisma.ProductWhereInput[] = [];
+        if (c.parentId) rule.push({ categoryId: c.parentId });
+        if (c.gender) rule.push({ OR: [{ pricingSpec: { path: ["gender"], array_contains: [c.gender] } }, { gender: c.gender }] });
+        if (c.occasion) rule.push({ OR: [{ pricingSpec: { path: ["occasions"], array_contains: [c.occasion] } }, { occasion: c.occasion }] });
+        return [{ categoryId: c.id }, { AND: rule }];
+      }) : [{ id: "-" }],
+    });
   }
 
   const cols = list(q.collection);
@@ -336,7 +347,7 @@ export const productRepository = {
     const [categories, metals, purities, colours, price] = await Promise.all([
       prisma.category.findMany({
         where: { isActive: true },
-        select: { slug: true, name: true, _count: { select: { products: { where: LIVE } } } },
+        select: { slug: true, name: true, gender: true, occasion: true, _count: { select: { products: { where: LIVE } } } },
         orderBy: { name: "asc" },
       }),
       distinct("metalType"),
@@ -519,6 +530,8 @@ export const productRepository = {
 
   // ---- saving from the 6-step form
   categoryExists: async (id: string) => !!(await prisma.category.findUnique({ where: { id }, select: { id: true } })),
+  /** Live store categories, to find the one a jewellery type is shown under. */
+  storeCategories: () => prisma.category.findMany({ where: { isActive: true }, select: { id: true, slug: true, name: true, gender: true, occasion: true } }),
   uniqueSlug: (name: string, currentId: string | null) => generateUniqueSlug(name, prisma.product, currentId),
   /** SKUs from the list already used by another product. */
   skusTakenElsewhere: (skus: string[], productId: string | null) =>

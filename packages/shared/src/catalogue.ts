@@ -14,7 +14,8 @@ const groupFields = {
   isActive: z.boolean().optional(),
 };
 
-export const categoryBodySchema = z.object({ ...groupFields, parentId: z.string().min(1).optional().nullable() });
+/** gender / occasion make it a rule category: it lists every product made for that, instead of by jewellery type. */
+export const categoryBodySchema = z.object({ ...groupFields, parentId: z.string().min(1).optional().nullable(), gender: optText(40), occasion: optText(60) });
 export const categoryUpdateSchema = categoryBodySchema.partial();
 export const collectionBodySchema = z.object(groupFields);
 export const collectionUpdateSchema = collectionBodySchema.partial();

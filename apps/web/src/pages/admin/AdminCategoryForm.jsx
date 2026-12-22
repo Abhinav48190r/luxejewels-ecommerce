@@ -6,6 +6,8 @@ import ImageUpload from '../../components/common/ImageUpload';
 import Breadcrumb from '../../components/common/Breadcrumb';
 import { ArrowLeft, Check, RefreshCw, Tag } from 'lucide-react';
 import toast from 'react-hot-toast';
+import { pricingEngineService } from '../../services/pricingEngineService';
+import { storeCategoryFor, isRuleCategory } from '@luxe/shared/storeCategory';
 
 const AdminCategoryForm = () => {
   const { id } = useParams();
@@ -19,8 +21,18 @@ const AdminCategoryForm = () => {
     description: '',
     image: '',
     publicId: '',
-    isActive: true
+    isActive: true,
+    rule: false,
+    gender: '',
+    occasion: '',
+    parentId: ''
   });
+  const [all, setAll] = useState([]);
+  const [M, setM] = useState(null);
+  useEffect(() => {
+    adminService.getCategories().then((r) => setAll(r.data?.categories || r.data || [])).catch(() => {});
+    pricingEngineService.getMaster().then((m) => setM(m.data.data)).catch(() => {});
+  }, []);
 
   useEffect(() => {
     if (isEdit) loadCategory();
@@ -39,7 +51,11 @@ const AdminCategoryForm = () => {
             description: cat.description || '',
             image: cat.image || '',
             publicId: cat.publicId || '',
-            isActive: cat.isActive !== false
+            isActive: cat.isActive !== false,
+            rule: isRuleCategory(cat),
+            gender: cat.gender || '',
+            occasion: cat.occasion || '',
+            parentId: cat.parentId || ''
           });
         } else {
           toast.error('Category not found');
@@ -68,8 +84,16 @@ const AdminCategoryForm = () => {
         description: formData.description.trim() || null,
         image: formData.image || null,
         publicId: formData.publicId || null,
-        isActive: formData.isActive
+        isActive: formData.isActive,
+        gender: formData.rule ? formData.gender || null : null,
+        occasion: formData.rule ? formData.occasion || null : null,
+        parentId: formData.rule ? formData.parentId || null : null
       };
+      if (formData.rule && !payload.gender && !payload.occasion) {
+        toast.error('Pick who it is for or an occasion');
+        setSaving(false);
+        return;
+      }
 
       const response = isEdit
         ? await adminService.updateCategory(id, payload)
@@ -169,6 +193,43 @@ const AdminCategoryForm = () => {
               />
             </div>
           </div>
+        </div>
+
+
+        {/* What it lists */}
+        <div className="glass-panel p-6 lg:p-8">
+          <h2 className="font-serif text-xl text-obsidian-50 mb-1">What it lists</h2>
+          <p className="text-xs text-obsidian-400 mb-4">A product goes into a category by its jewellery type. A rule category gathers products from all types instead.</p>
+          <div className="grid sm:grid-cols-2 gap-3" role="radiogroup" aria-label="What it lists">
+            {[[false, 'Its jewellery types', 'Products whose jewellery type is shown here.'], [true, 'Products matching a rule', "e.g. everything for men, or every engagement piece."]].map(([v, label, text]) => (
+              <label key={label} className={`px-3 py-2.5 rounded-lg border cursor-pointer ${formData.rule === v ? 'border-gold-400 bg-gold-400/10' : 'border-white/10 hover:border-white/25'}`}>
+                <span className="flex items-center gap-2 text-sm font-semibold text-obsidian-50">
+                  <input type="radio" name="lists" className="w-4 h-4 accent-gold-600" checked={formData.rule === v} onChange={() => setFormData({ ...formData, rule: v })} /> {label}
+                </span>
+                <span className="block text-xs text-obsidian-400 mt-0.5 pl-6">{text}</span>
+              </label>
+            ))}
+          </div>
+          {!formData.rule && M && (() => {
+            const here = M.cats.filter((c) => { const s = storeCategoryFor(c, all); return s && s.id === id; });
+            return <p className="text-xs text-obsidian-400 mt-3">{isEdit ? (here.length ? `Jewellery types shown here: ${here.map((c) => c.name).join(', ')}.` : 'No jewellery type is shown here yet. Pick this category on a type in Master Panel, Jewellery types.') : 'After saving, pick this category on a jewellery type in Master Panel, Jewellery types.'}</p>;
+          })()}
+          {formData.rule && (
+            <div className="grid sm:grid-cols-3 gap-4 mt-4">
+              <label className="flex flex-col gap-1"><span className="text-xs font-medium text-obsidian-300">For</span>
+                <select className="input-glass" value={formData.gender} onChange={(e) => setFormData({ ...formData, gender: e.target.value })}>
+                  <option value="">Anyone</option>{((M && M.lists && M.lists.genders) || []).map((g) => <option key={g} value={g}>{g}</option>)}
+                </select></label>
+              <label className="flex flex-col gap-1"><span className="text-xs font-medium text-obsidian-300">Occasion</span>
+                <select className="input-glass" value={formData.occasion} onChange={(e) => setFormData({ ...formData, occasion: e.target.value })}>
+                  <option value="">Any occasion</option>{((M && M.lists && M.lists.occasions) || []).map((o) => <option key={o} value={o}>{o}</option>)}
+                </select></label>
+              <label className="flex flex-col gap-1"><span className="text-xs font-medium text-obsidian-300">Only inside</span>
+                <select className="input-glass" value={formData.parentId} onChange={(e) => setFormData({ ...formData, parentId: e.target.value })}>
+                  <option value="">All jewellery</option>{all.filter((c) => c.id !== id && !isRuleCategory(c)).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+                </select></label>
+            </div>
+          )}
         </div>
 
         {/* Image Section */}

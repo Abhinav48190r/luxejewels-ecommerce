@@ -148,6 +148,10 @@ model Category {
   image       String?
   publicId    String?
   isActive    Boolean   @default(true)
+  // A rule category lists every product made "for" this (Men, Women…) and/or for this occasion,
+  // inside its parent category when it has one. Without a rule it lists the products of its jewellery types.
+  gender      String?
+  occasion    String?
   createdAt   DateTime  @default(now())
   updatedAt   DateTime  @updatedAt
 
