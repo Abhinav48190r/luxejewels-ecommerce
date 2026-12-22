@@ -557,7 +557,7 @@ export const productRepository = {
           metalNetWeight: r.metalNetWeight,
           weight: r.weight,
           isActive: r.isActive,
-          ...(sellMode ? { madeToOrder: sellMode === "both" } : {}),
+          ...(sellMode ? { madeToOrder: false } : {}),
         });
         // new variants in one batch (a ring can have 50+ metal x colour x size variants)
         const fresh = rows.filter((r) => !current.some((c) => c.sku === r.sku));

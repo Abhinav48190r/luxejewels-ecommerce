@@ -1,5 +1,5 @@
 import { API, HEALTH, ADMIN, CUSTOMER } from "../config.mjs";
-// How a product is sold (made to order / ready to ship / both): the form never undoes a sale, sold-out
+// How a product is sold (made to order / ready to ship): the form never undoes a sale, sold-out
 // and quantity limits hold in the quote, bag and checkout, and the delivery date includes making time.
 const call = async (m, u, body, t) => {
   const r = await fetch(API + u, { method: m, headers: { "Content-Type": "application/json", ...(t ? { Authorization: "Bearer " + t } : {}) }, body: body ? JSON.stringify(body) : undefined });
@@ -97,36 +97,27 @@ await call("POST", `/orders/${readyOrder.id}/cancel`, null, TC);
 await reload();
 ok("a cancel gives both pieces back", stock(variantKey) === 2, stock(variantKey));
 
-// ---- both: ready first, then made to order
+// ---- the old "both" choice is gone: a save that still sends it is read as ready to ship
 r = await save({ mode: "both", makeDays: 10 });
-ok("switching to both keeps the pieces", stock(variantKey) === 2 && saved.formStock[variantKey].madeToOrder === true);
+ok("an old 'both' is saved as ready to ship, pieces kept", r.s === 200 && saved.pricingSpec?.sell?.mode === "ready" && stock(variantKey) === 2 && saved.formStock[variantKey].madeToOrder === false, `${r.s} ${saved.pricingSpec?.sell?.mode} ${stock(variantKey)}`);
 const other = Object.keys(saved.formStock).find((k) => k !== variantKey);
-await save({ mode: "both", makeDays: 10 }, { [variantKey]: -2, [other]: 1 });
+await save({ mode: "ready" }, { [variantKey]: -2, [other]: 1 });
 p = await page();
 ok("the page opens on the ready piece, not the usual one", p.pricing.quote.variantKey === other && p.pricing.quote.delivery.state === "ready", p.pricing.quote.variantKey);
-await save({ mode: "both", makeDays: 10 }, { [variantKey]: 2, [other]: -1 });
+await save({ mode: "ready" }, { [variantKey]: 2, [other]: -1 });
 await emptyBag();
-await add(selection, 3);
-bag = (await call("GET", "/cart", null, TC)).j.data;
-ok("3 with 2 ready: the whole line is made to order", bag.items[0]?.available && bag.items[0].delivery.state === "made-to-order" && bag.items[0].delivery.left === 2, JSON.stringify(bag.items[0]?.delivery));
-await emptyBag();
+r = await add(selection, 3);
+ok("3 with 2 ready can't go in the bag: nothing is made to order any more", r.s === 409 && /Only 2 left/.test(r.j.message), r.j.message);
 await add(selection, 2);
 r = await order();
 const first = r.j.data;
-ok("ready pieces go first", r.s === 201 && daysOf(first) === ship.deliveryDaysMax);
+ok("ready pieces ship without making time", r.s === 201 && daysOf(first) === ship.deliveryDaysMax, r.s === 201 ? `${daysOf(first)} days` : r.j.message);
 await reload();
 ok("and are counted down", stock(variantKey) === 0);
-ok("the card then says made to order", (await card()) === "made-to-order");
-await add(selection);
-r = await order();
-const second = r.j.data;
-ok("the next order is made to order, on its own later date", r.s === 201 && daysOf(second) === ship.deliveryDaysMax + 10, r.s === 201 ? `${daysOf(second)} days` : r.j.message);
-await call("POST", `/orders/${second?.id}/cancel`, null, TC);
-await reload();
-ok("cancelling a made-to-order piece adds no stock", stock(variantKey) === 0, stock(variantKey));
+ok("the card then says out of stock", (await card()) === "out");
 await call("POST", `/orders/${first.id}/cancel`, null, TC);
-const inv = (await call("GET", `/admin/inventory?search=${encodeURIComponent(body.name)}&filter=out&limit=100`, null, TA)).j;
-ok("Inventory doesn't list these as out of stock", inv.data?.length === 0, inv.data?.length);
+await reload();
+ok("a cancel gives them back", stock(variantKey) === 2, stock(variantKey));
 
 // ---- back to made to order
 r = await save({ mode: "mto", makeDays: 7 });

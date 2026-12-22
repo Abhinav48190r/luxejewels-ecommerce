@@ -33,10 +33,10 @@ function newSpec(M, catId) {
 function sellOf(spec, stock) {
   const rows = Object.values(stock), makeDays = spec.sell?.makeDays ?? '';
   const counted = rows.some((r) => r.stockQuantity < MADE_TO_ORDER_STOCK);
-  const pieces = rows.some((r) => readyPieces(r) > 0);
   const made = rows.some((r) => r.madeToOrder || r.stockQuantity >= MADE_TO_ORDER_STOCK);
   const saved = spec.sell?.mode;
-  const mode = saved ? (saved === 'mto' && pieces ? 'both' : saved) : !counted ? 'mto' : made ? 'both' : 'ready';
+  // two ways only: an old "both" keeps its ready pieces; a mix with no saved choice stays made to order, so nothing sells out
+  const mode = saved ? (saved === 'both' ? 'ready' : saved) : counted && !made ? 'ready' : 'mto';
   return { mode, makeDays };
 }
 // Old forms kept a HUID per piece; the form now keeps them as one line per variant.

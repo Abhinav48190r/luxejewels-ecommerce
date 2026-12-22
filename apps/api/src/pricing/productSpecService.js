@@ -45,6 +45,7 @@ export const makeDaysOf = (spec) => Math.max(0, Math.round(num(spec?.sell?.makeD
 function readSell(spec) {
   const sell = spec.sell;
   if (!sell || sell.mode === undefined) return null;
+  if (sell.mode === "both") sell.mode = "ready"; // the old "both" choice is gone: its ready pieces stay, and it sells out when they do
   if (!SELL_MODES.includes(sell.mode)) throw httpError("Choose how this product is sold", 400);
   const days = sell.makeDays;
   if (days !== "" && days !== undefined && days !== null && !(Number.isInteger(Number(days)) && Number(days) >= 0 && Number(days) <= MAKE_DAYS_MAX)) {

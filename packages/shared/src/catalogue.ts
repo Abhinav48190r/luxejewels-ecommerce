@@ -45,8 +45,8 @@ export const CART_MAX_QTY = 10;
 /** Stock written on a made-to-order variant so it never blocks checkout. Real (ready) stock is always below it. */
 export const MADE_TO_ORDER_STOCK = 9999;
 
-/** How a product is sold: only made on request, only from ready pieces, or ready pieces first and then made. */
-export const SELL_MODES = ["mto", "ready", "both"] as const;
+/** How a product is sold: made on request, or only from ready pieces. There is no mix of the two. */
+export const SELL_MODES = ["mto", "ready"] as const;
 export type SellMode = (typeof SELL_MODES)[number];
 /** Longest making time the product form accepts. */
 export const MAKE_DAYS_MAX = 180;

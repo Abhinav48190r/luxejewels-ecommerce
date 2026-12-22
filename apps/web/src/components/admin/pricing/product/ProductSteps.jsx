@@ -32,19 +32,18 @@ export const groupFromPos = (M, x, price) => ({
 const SELL = [
   ['mto', 'Made to order', 'Made after the customer orders. Never sells out.'],
   ['ready', 'Ready to ship', 'Only the pieces you have. Shows "Sold out" when they are gone.'],
-  ['both', 'Both', 'Ready pieces go first. When they run out, it is made to order.'],
 ];
 function SellCard({ spec, setSpec, readyTotal, setStep }) {
   const mode = spec.sell?.mode || 'mto';
   return (
     <Card title="How is this sold?">
-      <div className="grid sm:grid-cols-3 gap-3" role="radiogroup" aria-label="How is this sold?">
+      <div className="grid sm:grid-cols-2 gap-3" role="radiogroup" aria-label="How is this sold?">
         {SELL.map(([id, label, text]) => (
-          <label key={id} className={`p-4 rounded-xl border cursor-pointer has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-gold-400 ${mode === id ? 'border-gold-400 bg-gold-400/10' : 'border-white/10 hover:border-white/25'}`}>
+          <label key={id} className={`px-3 py-2.5 rounded-lg border cursor-pointer has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-gold-400 ${mode === id ? 'border-gold-400 bg-gold-400/10' : 'border-white/10 hover:border-white/25'}`}>
             <span className="flex items-center gap-2 text-sm font-semibold text-obsidian-50">
               <input type="radio" name="sell-mode" className="w-4 h-4 accent-gold-600" checked={mode === id} onChange={() => setSpec(['sell', 'mode'], id)} /> {label}
             </span>
-            <span className="block text-xs text-obsidian-400 mt-1.5">{text}</span>
+            <span className="block text-xs text-obsidian-400 mt-0.5 pl-6">{text}</span>
           </label>
         ))}
       </div>
