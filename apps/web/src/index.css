@@ -660,3 +660,7 @@ button[class*="tawk"] {
 .admin-ui .glass-card button.uppercase, .admin-ui .glass-card a.uppercase { text-transform: none; letter-spacing: 0; font-size: 13px; }
 .admin-ui td .badge-gold, .admin-ui td .badge-jade, .admin-ui td .badge-ruby { font-size: 11px; letter-spacing: 0.04em; padding: 0.0625rem 0.375rem; }
 .admin-ui td .badge-gold { text-transform: none; letter-spacing: 0; font-size: 12px; font-weight: 500; }
+/* every admin button / link, panel caption and panel heading in plain case (status badges stay as they are) */
+.admin-ui main button.uppercase, .admin-ui main a.uppercase { text-transform: none; letter-spacing: 0; }
+.admin-ui .glass-panel p.uppercase, .admin-ui .glass-panel span.uppercase.text-xs:not([class*="border"]):not([class*="badge"]) { text-transform: none; letter-spacing: 0; font-size: 12px; font-weight: 500; }
+.admin-ui .glass-panel h2.uppercase, .admin-ui .glass-panel h3.uppercase, .admin-ui .glass-panel h4.uppercase { text-transform: none; letter-spacing: 0; font-size: 14px; font-weight: 600; }

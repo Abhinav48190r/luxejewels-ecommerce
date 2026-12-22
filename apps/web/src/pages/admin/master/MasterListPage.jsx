@@ -1,7 +1,6 @@
 import { useState, useEffect } from 'react';
 import { inr } from '../../../utils/format';
 import { Link, useParams, useNavigate } from 'react-router-dom';
-import Breadcrumb from '../../../components/common/Breadcrumb';
 import Loader from '../../../components/common/Loader';
 import { masterService } from '../../../services/masterService';
 import { getMasterConfig } from '../../../config/masterConfigs';
@@ -145,18 +144,11 @@ const MasterListPage = () => {
 
   return (
     <div className="p-6 lg:p-10 max-w-[1600px] mx-auto">
-      <Breadcrumb
-        items={[
-          { label: 'Admin', link: '/admin' },
-          { label: 'Store lists', link: '/admin/master' },
-          { label: config.title },
-        ]}
-      />
 
       <div className="mt-6 mb-10">
         <Link
           to="/admin/master"
-          className="group inline-flex items-center gap-2 min-h-[44px] text-xs uppercase tracking-[0.24em] font-semibold text-obsidian-400 hover:text-gold-500 transition-colors mb-4"
+          className="group inline-flex items-center gap-2 min-h-[44px] text-sm text-obsidian-400 hover:text-gold-500 transition-colors mb-1"
         >
           <ArrowLeft size={12} className="group-hover:-translate-x-1 transition-transform" />
           Back to Store lists

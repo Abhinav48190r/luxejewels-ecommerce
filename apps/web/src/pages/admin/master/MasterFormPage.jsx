@@ -1,6 +1,5 @@
 import { useState, useEffect } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
-import Breadcrumb from '../../../components/common/Breadcrumb';
 import Loader from '../../../components/common/Loader';
 import MasterField from '../../../components/admin/master/MasterField';
 import { masterService } from '../../../services/masterService';
@@ -121,19 +120,11 @@ const MasterFormPage = () => {
 
   return (
     <div className="p-6 lg:p-10 max-w-[900px] mx-auto">
-      <Breadcrumb
-        items={[
-          { label: 'Admin', link: '/admin' },
-          { label: 'Store lists', link: '/admin/master' },
-          { label: config.title, link: `/admin/master/${masterKey}` },
-          { label: isEdit ? 'Edit' : 'New' },
-        ]}
-      />
 
       <div className="mt-6 mb-10">
         <Link
           to={`/admin/master/${masterKey}`}
-          className="group inline-flex items-center gap-2 min-h-[44px] text-xs uppercase tracking-[0.24em] font-semibold text-obsidian-400 hover:text-gold-500 transition-colors mb-4"
+          className="group inline-flex items-center gap-2 min-h-[44px] text-sm text-obsidian-400 hover:text-gold-500 transition-colors mb-1"
         >
           <ArrowLeft size={12} className="group-hover:-translate-x-1 transition-transform" />
           Back to {config.title}

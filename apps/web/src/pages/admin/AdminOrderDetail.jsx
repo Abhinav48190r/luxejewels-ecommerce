@@ -4,7 +4,6 @@ import { useParams, useNavigate, Link } from 'react-router-dom';
 import { adminService } from '../../services/adminService';
 import Loader from '../../components/common/Loader';
 import ErrorState from '../../components/common/ErrorState';
-import Breadcrumb from '../../components/common/Breadcrumb';
 import {
   ArrowLeft, Package, User, MapPin, CreditCard,
   Printer, Mail, Phone, ChevronDown, ChevronUp,
@@ -146,16 +145,9 @@ const AdminOrderDetail = () => {
 
   return (
     <div className="p-6 lg:p-10 max-w-[1400px] mx-auto">
-      <Breadcrumb
-        items={[
-          { label: 'Admin', link: '/admin' },
-          { label: 'Orders', link: '/admin/orders' },
-          { label: order.orderNumber },
-        ]}
-      />
 
       {/* Header */}
-      <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-6 mt-6 mb-10">
+      <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-4 mb-6">
         <div>
           <button
             onClick={() => navigate('/admin/orders')}

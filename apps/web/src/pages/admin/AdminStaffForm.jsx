@@ -2,8 +2,7 @@ import { useState, useEffect } from 'react';
 import { MODULES } from '@luxe/shared/permissions';
 import { useNavigate, Link } from 'react-router-dom';
 import { adminService } from '../../services/adminService';
-import Breadcrumb from '../../components/common/Breadcrumb';
-import { ArrowLeft, Check, RefreshCw, Shield, UserPlus } from 'lucide-react';
+import { ArrowLeft, Check, RefreshCw, Shield } from 'lucide-react';
 import toast from 'react-hot-toast';
 
 const AdminStaffForm = () => {
@@ -53,20 +52,13 @@ const AdminStaffForm = () => {
 
   return (
     <div className="p-6 lg:p-10 max-w-[1200px] mx-auto">
-      <Breadcrumb
-        items={[
-          { label: 'Admin', link: '/admin' },
-          { label: 'Staff', link: '/admin/staff' },
-          { label: 'New' }
-        ]}
-      />
 
       {/* Header */}
-      <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-6 mt-6 mb-10">
+      <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-4 mb-6">
         <div>
           <Link
             to="/admin/staff"
-            className="group inline-flex items-center gap-2 min-h-[44px] text-xs uppercase tracking-[0.24em] font-semibold text-obsidian-400 hover:text-gold-500 transition-colors mb-4"
+            className="group inline-flex items-center gap-2 min-h-[44px] text-sm text-obsidian-400 hover:text-gold-500 transition-colors mb-1"
           >
             <ArrowLeft size={12} className="group-hover:-translate-x-1 transition-transform" />
             Back to Staff
@@ -80,9 +72,6 @@ const AdminStaffForm = () => {
           </p>
         </div>
 
-        <div className="hidden md:flex items-center justify-center w-20 h-20 rounded-2xl bg-gold-500/10 border border-gold-400/30 shadow-gold-glow">
-          <UserPlus size={32} className="text-gold-400" strokeWidth={1.5} />
-        </div>
       </div>
 
       {/* Info banner */}

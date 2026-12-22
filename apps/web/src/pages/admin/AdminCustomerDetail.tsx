@@ -79,7 +79,7 @@ export default function AdminCustomerDetail() {
 
       <dl className="grid grid-cols-2 md:grid-cols-5 gap-4 mb-8">
         {tiles.map(([k, v]) => (
-          <div key={k} className="glass-card p-5"><dt className="text-xs uppercase tracking-[0.18em] text-obsidian-400">{k}</dt><dd className="font-serif text-2xl text-obsidian-50 tabular-nums mt-1">{v}</dd></div>
+          <div key={k} className="glass-card px-4 py-3"><dt className="text-xs font-medium text-obsidian-400">{k}</dt><dd className="text-xl font-semibold text-obsidian-50 tabular-nums mt-1">{v}</dd></div>
         ))}
       </dl>
 
