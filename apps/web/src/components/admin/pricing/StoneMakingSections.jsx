@@ -1,18 +1,9 @@
-import { Grid, Field, TextIn, NumIn, NameIn, Sel, Chips, ListEditor, AddBtn, DelBtn, Table, Tag, freshName, uid, num } from './ui';
+import { Grid, Field, TextIn, NumIn, NameIn, Sel, Chips, ListEditor, AddBtn, DelBtn, Table, Tag, freshName } from './ui';
 import { FAM_L } from './CatalogSections';
 import MakingRules from './MakingRules';
 import StoneTypes from './StoneTypes';
 import SettingStyles from './SettingStyles';
-import CaratSizes from './CaratSizes';
-
-const famKey = (f) => (f === 'gemstone' ? 'gemstone' : 'diamond');
-const groupsOf = (M, fam) => (M.stones.groups[famKey(fam)] || []).slice().sort((a, b) => num(a.from) - num(b.from));
-export function groupLabel(M, fam, g) {
-  const L = groupsOf(M, fam), i = L.findIndex((x) => x.id === g.id), nx = L[i + 1];
-  if (!nx) return `${num(g.from).toFixed(2)} ct and above`;
-  const hi = (num(nx.from) - 0.01).toFixed(2);
-  return num(g.from) <= 0 ? `up to ${hi} ct` : `${num(g.from).toFixed(2)}–${hi} ct`;
-}
+import GradesAndSizes from './GradesAndSizes';
 
 // ============================================================ Gemstone Master
 // One section of the Gemstone Master or Making & charges; the sidebar picks which one is open (?part=…).
@@ -23,23 +14,6 @@ function Part({ id, open, hint, children }) {
 export function StonesSection({ M, set, part }) {
   const G = M.stones;
   const banned = String(M.settings.banned || '').split(',').map((x) => x.trim()).filter(Boolean);
-  const grp = (fam) => {
-    const L = groupsOf(M, fam);
-    return (
-      <>
-        <Table head={['From (ct each)', 'Range', fam === 'gemstone' ? 'Grade only' : 'Parcel grade', '']}>
-          {L.map((g) => { const i = G.groups[fam].indexOf(g); return (
-            <tr key={g.id}>
-              <td><NumIn className="!w-24" value={g.from} onChange={(v) => set(['stones', 'groups', fam, i, 'from'], v)} /></td>
-              <td className="text-xs text-obsidian-400">{groupLabel(M, fam, g)}</td>
-              <td><input type="checkbox" className="w-4 h-4 accent-gold-600" aria-label={`${groupLabel(M, fam, g)}: priced by ${fam === 'gemstone' ? 'grade only' : 'parcel grade'}`} checked={!!g.melee} onChange={(e) => set(['stones', 'groups', fam, i, 'melee'], e.target.checked)} /></td>
-              <td><DelBtn onClick={() => set(['stones', 'groups', fam], G.groups[fam].filter((_, x) => x !== i))} /></td>
-            </tr>); })}
-        </Table>
-        <AddBtn onClick={() => set(['stones', 'groups', fam], [...G.groups[fam], { id: uid(fam === 'gemstone' ? 'g' : 'd'), from: 0, melee: false }])}>Add size group</AddBtn>
-      </>
-    );
-  };
   return (
     <>
       <Part id="types" open={part} hint="Diamonds, simulants and gemstones you set in jewellery">
@@ -55,17 +29,8 @@ export function StonesSection({ M, set, part }) {
         <AddBtn onClick={() => set(['stones', 'shapes'], [...G.shapes, { name: freshName(G.shapes, 'New shape'), code: '', pct: 100 }])}>Add shape</AddBtn>
       </Part>
 
-      <Part id="grades" open={part} hint="Clarity and colour are fixed scales; parcel and gemstone grades are yours">
-        <h3 className="text-sm text-obsidian-200 mt-2">Parcel grades for small diamonds</h3><ListEditor items={G.parcel} onChange={(v) => set(['stones', 'parcel'], v)} placeholder="e.g. VVS-FG" />
-        <h3 className="text-sm text-obsidian-200 mt-4">Gemstone grades</h3><ListEditor items={G.grades} onChange={(v) => set(['stones', 'grades'], v)} placeholder="e.g. Commercial" />
-      </Part>
-
-      <Part id="groups" open={part} hint="Stone prices jump between these carat bands; match them to your supplier list. Tick the small sizes you buy as mixed parcels or by grade alone.">
-        <div className="grid lg:grid-cols-2 gap-6"><div className="min-w-0"><h3 className="text-sm text-obsidian-200">Diamonds and simulants</h3>{grp('diamond')}</div><div className="min-w-0"><h3 className="text-sm text-obsidian-200">Gemstones</h3>{grp('gemstone')}</div></div>
-      </Part>
-
-      <Part id="mm" open={part} hint="Pick a stone size in mm on a product and the carat fills itself">
-        <CaratSizes M={M} set={set} />
+      <Part id="scales" open={part}>
+        <GradesAndSizes M={M} set={set} />
       </Part>
 
       <Part id="settings" open={part} hint="A stone takes the charge of the first size band it fits in">

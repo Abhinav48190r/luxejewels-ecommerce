@@ -5,7 +5,7 @@ import { ChevronDown, FileSpreadsheet, Pencil } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { createEngine } from '@luxe/shared/pricing/engine';
 import { inr } from '../../../services/pricingEngineService';
-import { groupLabel } from './StoneMakingSections';
+import { groupLabel } from './GradesAndSizes';
 import { Card, Chips, Field, Grid, NumIn, Sel, Table, Note, uid, num } from './ui';
 
 const COLS = 'lg:grid-cols-[24px_minmax(0,1.2fr)_minmax(0,1.5fr)_minmax(0,1.5fr)_minmax(0,1fr)_92px]';
@@ -232,7 +232,7 @@ export default function StonePrices({ M, set }) {
         <button type="button" aria-expanded={csvOpen} className={SMALL_BTN} onClick={() => setCsvOpen((v) => !v)}><FileSpreadsheet size={14} /> Import or export</button>
       </div>
       {csvOpen && <CsvPanel M={M} E={E} t={t} set={set} />}
-      {!gs.length ? <Note tone="warn">There are no size groups for this stone yet. <Link className="underline" to="/admin/pricing?tab=stones&part=groups">Add size groups</Link></Note> : (
+      {!gs.length ? <Note tone="warn">There are no size groups for this stone yet. <Link className="underline" to="/admin/pricing?tab=stones&part=scales">Add size groups</Link></Note> : (
         <>
           <div className="flex flex-wrap items-center justify-between gap-x-3 mt-4">
             <label className="inline-flex items-center gap-2 min-h-[40px] text-sm text-obsidian-200 cursor-pointer">

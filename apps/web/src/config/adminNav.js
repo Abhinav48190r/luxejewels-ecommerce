@@ -3,7 +3,7 @@
 // The Configuration section also shows the Master Panel and store lists to pricing staff.
 import {
   LayoutDashboard, BarChart3, Package, Layers, Boxes, Tag, FolderOpen, Image as ImageIcon, ShoppingCart, Truck, Ticket, Users, ShoppingBag, Star, MessageSquare, Shield, KeyRound, Activity, Mail, Settings, Newspaper, FileText, Inbox,
-  IndianRupee, Coins, Gem, Diamond, Hammer, Ruler, Shapes, ListTree, Percent, Calculator, History, Sparkles, Pentagon, Award, Scaling, Wrench, BadgeCheck, SpellCheck,
+  IndianRupee, Coins, Gem, Diamond, Hammer, Ruler, Shapes, ListTree, Percent, Calculator, History, Sparkles, Pentagon, Wrench, BadgeCheck, SpellCheck,
   Scale, PenTool, Brush, Stamp, Gift,
 } from 'lucide-react';
 
@@ -54,9 +54,7 @@ export const MASTER_PANEL_SECTIONS = [
   { key: 'stones', label: 'Gemstone Master', icon: Gem, parts: [
     { key: 'types', icon: Sparkles, label: 'Stone types' },
     { key: 'shapes', icon: Pentagon, label: 'Shapes' },
-    { key: 'grades', icon: Award, label: 'Quality grades' },
-    { key: 'groups', icon: Layers, label: 'Size groups' },
-    { key: 'mm', icon: Scaling, label: 'mm to carat' },
+    { key: 'scales', icon: Layers, label: 'Grades and sizes', short: 'Grades & sizes' },
     { key: 'settings', icon: Wrench, label: 'Setting styles and charges', short: 'Setting styles' },
     { key: 'labs', icon: BadgeCheck, label: 'Certificate labs' },
     { key: 'naming', icon: SpellCheck, label: 'Naming rules' },
@@ -76,10 +74,13 @@ export const MASTER_PANEL_SECTIONS = [
   { key: 'check', label: 'Price check', icon: Calculator },
   { key: 'history', label: 'Rate history', icon: History },
 ];
+// parts that were merged into one: old links still open the right page
+const OLD_PARTS = { grades: 'scales', groups: 'scales', mm: 'scales' };
 export const masterPanelSection = (search) => {
   const q = new URLSearchParams(search);
   const section = MASTER_PANEL_SECTIONS.find((s) => s.key === q.get('tab')) || MASTER_PANEL_SECTIONS[0];
-  const part = section.parts ? section.parts.find((x) => x.key === q.get('part')) || section.parts[0] : null;
+  const asked = OLD_PARTS[q.get('part')] || q.get('part');
+  const part = section.parts ? section.parts.find((x) => x.key === asked) || section.parts[0] : null;
   return { section, part };
 };
 
