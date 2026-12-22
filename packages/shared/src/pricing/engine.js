@@ -92,12 +92,17 @@ export function createEngine(M) {
     const sell = r2(raw * (1 + num(R.premium) / 100) * (1 + num(p.adj) / 100)); // the rate is fixed to the paisa, so weight × rate can be checked by hand
     return { sell, cost: r2(sell * (1 - num(R.costBelow) / 100)), exch: sell * (1 - num(R.exchBelow) / 100), buy: sell * (1 - num(R.buyBelow) / 100), raw, isBase: p.k === m.base };
   }
-  /** Rate for one product: a selling rate typed on the product (₹/g of that purity) wins over today's rate. */
+  /** Rate for one product. A selling rate typed for that purity (₹/g) wins; else a rate typed for the
+   *  metal's base purity (e.g. 24K) is carried to this purity by fineness; else today's rate. */
   function rateFor(p, mid, k) {
-    const ov = ((p && p.rateOv) || {})[`${mid}:${k}`];
-    if (blank(ov) || !(num(ov) > 0)) return pRate(mid, k);
-    const sell = r2(num(ov)), R = M.rates;
-    return { sell, cost: r2(sell * (1 - num(R.costBelow) / 100)), typed: true, isBase: false };
+    const all = (p && p.rateOv) || {}, R = M.rates, out = (sell, how) => ({ sell, cost: r2(sell * (1 - num(R.costBelow) / 100)), typed: true, how, isBase: false });
+    const ov = all[`${mid}:${k}`];
+    if (!blank(ov) && num(ov) > 0) return out(r2(num(ov)), "rate typed on this product (does not follow today's rate)");
+    const m = metalById(mid), bv = m && all[`${mid}:${m.base}`];
+    const pp = m && m.purities.find((x) => x.k === k), p0 = m && m.purities.find((x) => x.k === m.base);
+    if (blank(bv) || !(num(bv) > 0) || !pp || !p0) return pRate(mid, k);
+    const sell = r2(((num(bv) * num(pp.pct)) / (num(p0.pct) || 100)) * (1 + num(pp.adj) / 100));
+    return out(sell, `${m.base} rate typed on this product ${inr(num(bv), 2)}/g × ${fx(pp.pct, 1)}/${fx(p0.pct, 1)} purity = ${inr(sell, 2)}/g (does not follow today's rate)`);
   }
   const rateIsToday = (m) => !!m.updated && String(m.updated).slice(0, 10) === todayS();
   function rateExplain(mid, k) {
@@ -373,7 +378,7 @@ export function createEngine(M) {
     if (st.missing) warnings.push("Some stones have no price in Stone prices");
     if (!(w > 0)) warnings.push("No weight entered");
     return {
-      w, wHow: weightExplain(p, v.mid, v.k, v.sz), rate: r ? r.sell : 0, rateHow: r && r.typed ? "rate typed on this product (does not follow today's rate)" : rateExplain(v.mid, v.k),
+      w, wHow: weightExplain(p, v.mid, v.k, v.sz), rate: r ? r.sell : 0, rateHow: r && r.typed ? r.how : rateExplain(v.mid, v.k),
       metalBase, wastV, wp, makingV: mk.v, mkDesc: mk.desc, rule: mk.rule ? { id: mk.rule.id, name: mk.rule.name } : null,
       stoneV: st.v, stoneLines: st.lines, others, pre, cost,
       metalCost, wastC, labourC, hallmarkC: hm && st0.hallmarkIn === "cost" ? hm : 0,

@@ -81,6 +81,21 @@ test("a metal rate typed on the product replaces today's rate for that purity on
   assert.equal(E.priceProduct(r, { v: "gold:18K", sz: "6" }).total, today.total); // blank = today's rate
 });
 
+test("a 24K rate typed on the product carries to every gold purity by fineness", () => {
+  const r = ring();
+  const g = E.M.metals.find((m) => m.id === "gold"), pct = (k) => g.purities.find((x) => x.k === k).pct;
+  const adj = (k) => 1 + (Number(g.purities.find((x) => x.k === k).adj) || 0) / 100;
+  r.rateOv = { "gold:24K": 10000 };
+  const p18 = E.priceProduct(r, { v: "gold:18K", sz: "6" });
+  assert.equal(p18.ratePerGram, Math.round(10000 * pct("18K") / pct("24K") * adj("18K") * 100) / 100);
+  assert.match(p18.rateHow, /24K rate typed on this product/);
+  assert.equal(E.priceProduct(r, { v: "gold:14K", sz: "6" }).ratePerGram, Math.round(10000 * pct("14K") / pct("24K") * adj("14K") * 100) / 100);
+  r.rateOv = { "gold:24K": 10000, "gold:18K": 7000 }; // a purity's own rate wins over the 24K one
+  assert.equal(E.priceProduct(r, { v: "gold:18K", sz: "6" }).ratePerGram, 7000);
+  r.rateOv = { "gold:24K": "" };
+  assert.equal(E.priceProduct(r, { v: "gold:18K", sz: "6" }).ratePerGram, E.pRate("gold", "18K").sell);
+});
+
 test("ring with customer-choice centre stone", () => {
   const r = ring();
   r.stones = { has: true, groups: [{ pos: "Centre stone", role: "centre", shape: "Round", mm: 5.2, pcs: 1, setting: "4-prong", price: "choice" }], offer: { lgd: { on: true, clarity: ["VS1"], colour: ["G"], parcel: [], grades: [] } }, natural: { on: false, list: [] } };

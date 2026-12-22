@@ -93,6 +93,33 @@ export function StepBasics({ show, M, form, setForm, spec, setSpec, categories, 
 }
 
 // ============================================================ 2. Metal & colour
+
+/** Optional metal rate typed on one product: hidden behind a small link; the base purity's rate
+ *  (e.g. 24K) carries to every picked purity by fineness and those rates are shown, not typed. */
+function ProductRate({ E, m, picked, spec, setSpec }) {
+  const ov = spec.rateOv || {}, mine = Object.keys(ov).filter((k) => k.startsWith(`${m.id}:`) && String(ov[k] ?? '').trim() !== '');
+  const [open, setOpen] = useState(mine.length > 0);
+  const baseKey = `${m.id}:${m.base}`, today = E.pRate(m.id, m.base);
+  const clear = () => { const next = { ...ov }; for (const k of Object.keys(next)) if (k.startsWith(`${m.id}:`)) delete next[k]; setSpec(['rateOv'], next); setOpen(false); };
+  if (!open) return (
+    <button type="button" onClick={() => setOpen(true)} className="mt-3 text-xs text-obsidian-400 underline underline-offset-2 hover:text-amber-400">
+      Use a manual {m.name.toLowerCase()} rate for this product
+    </button>
+  );
+  const others = picked.filter((k) => k !== m.base && m.purities.some((x) => x.k === k));
+  return (
+    <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-obsidian-300">
+      <label className="inline-flex items-center gap-2">
+        <span className="font-semibold text-obsidian-200">{m.base} rate</span>
+        <NumIn className="!w-32 !py-1 !text-sm" aria-label={`${m.name} ${m.base} rate for this product, rupees per gram`} value={ov[baseKey] ?? ''} placeholder={today ? `${inr(today.sell)}/g` : '₹ per gram'} onChange={(v) => setSpec(['rateOv', baseKey], v)} />
+        <span className="text-obsidian-500">/g</span>
+      </label>
+      {others.map((k) => { const r = E.rateFor(spec, m.id, k); return <span key={k} data-rate={k}><span className="font-semibold text-obsidian-200">{k}</span> {r ? `${inr(r.sell)}/g` : '-'}</span>; })}
+      <button type="button" onClick={clear} className="text-obsidian-500 underline underline-offset-2 hover:text-amber-400">Use today&apos;s rate</button>
+    </div>
+  );
+}
+
 export function StepMetals({ M, spec, setSpec, errors }) {
   const isCoin = spec.cat === 'coins';
   const E = useMemo(() => createEngine(M), [M]);
@@ -112,28 +139,14 @@ export function StepMetals({ M, spec, setSpec, errors }) {
           }} label={on ? 'Offered' : 'Offer this metal'} />}>
             {on && (
               <>
-                <div className="text-xs text-obsidian-400">Purity</div>
-                <Chips all={purs.map((x) => x.k)} on={s.purities || []} onChange={(v) => setSpec(['metals', m.id, 'purities'], v)} />
-                <div className="text-xs text-obsidian-400 mt-4">Colours</div>
-                <Chips all={m.colours} on={s.colours || []} onChange={(v) => setSpec(['metals', m.id, 'colours'], v)} render={(v) => <span className="inline-flex items-center gap-2"><Swatch M={M} c={v} />{v}</span>} />
-                <p className="text-xs text-obsidian-500 mt-3">{(s.purities || []).length} purity × {(s.colours || []).length} colour = {(s.purities || []).length * (s.colours || []).length} combinations</p>
-                {(s.purities || []).length > 0 && (
-                  <div className="mt-4">
-                    <div className="text-xs text-obsidian-400">Rate for this product (optional)</div>
-                    <div className="mt-2 flex flex-wrap gap-3">
-                      {purs.filter((x) => s.purities.includes(x.k)).map((x) => {
-                        const key = `${m.id}:${x.k}`, today = E.pRate(m.id, x.k);
-                        return (
-                          <label key={x.k} className="inline-flex items-center gap-2 text-sm text-obsidian-200">
-                            <span className="w-12 shrink-0 font-semibold">{x.k}</span>
-                            <NumIn className="!w-36" aria-label={`${m.name} ${x.k} rate for this product, rupees per gram`} value={(spec.rateOv || {})[key] ?? ''} placeholder={today ? `${inr(today.sell)}/g today` : '₹ per gram'} onChange={(v) => setSpec(['rateOv', key], v)} />
-                          </label>
-                        );
-                      })}
-                    </div>
-                    <p className="text-xs text-obsidian-500 mt-2">₹ per gram of that purity. Leave blank to follow today&apos;s rate; a typed rate stays fixed for this product.</p>
-                  </div>
-                )}
+                <div className="grid grid-cols-[4.5rem_1fr] items-center gap-x-3 gap-y-1">
+                  <div className="text-xs text-obsidian-400">Purity</div>
+                  <div className="[&>div]:mt-0"><Chips all={purs.map((x) => x.k)} on={s.purities || []} onChange={(v) => setSpec(['metals', m.id, 'purities'], v)} /></div>
+                  <div className="text-xs text-obsidian-400">Colours</div>
+                  <div className="[&>div]:mt-0 mt-2"><Chips all={m.colours} on={s.colours || []} onChange={(v) => setSpec(['metals', m.id, 'colours'], v)} render={(v) => <span className="inline-flex items-center gap-2"><Swatch M={M} c={v} />{v}</span>} /></div>
+                </div>
+                <p className="text-[11px] text-obsidian-500 mt-2">{(s.purities || []).length} × {(s.colours || []).length} = {(s.purities || []).length * (s.colours || []).length} combinations</p>
+                {(s.purities || []).length > 0 && <ProductRate E={E} m={m} picked={s.purities} spec={spec} setSpec={setSpec} />}
                 {errors.filter((e) => e.includes(m.name)).map((e) => <Note key={e} tone="bad">{e}</Note>)}
               </>
             )}
