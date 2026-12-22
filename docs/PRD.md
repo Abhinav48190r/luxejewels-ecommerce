@@ -193,7 +193,7 @@ Conventions:
 | ID | Requirement | Pri |
 |---|---|---|
 | FR-PR01 | Every price (listing, quote, bag, order, invoice) **shall** come from the server-side engine; the API **shall** ignore any price sent by a client. ✅ | M |
-| FR-PR02 | Price **shall** = metal rate for purity × net weight + wastage % + making charge + Σ stone value + setting charges + other charges + GST (3%). ✅ | M |
+| FR-PR02 | Price **shall** = metal rate for purity × net weight + wastage % + making charge + Σ stone value + other charges (stone setting work is priced inside the making charge) + GST (3%). ✅ | M |
 | FR-PR03 | Purity rate **shall** = base rate ÷ base purity % × purity % × (1 + premium %) × (1 + purity adjustment %). ✅ | M |
 | FR-PR04 | Making-charge rules **shall** support per-gram, % of metal and flat modes; the most specific rule (product → purity → type → default) **shall** apply. ✅ | M |
 | FR-PR05 | A minimum-margin guard **shall** block coupons that would push the making charge below the configured floor. ✅ | M |
@@ -212,7 +212,7 @@ Conventions:
 | ID | Requirement | Pri |
 |---|---|---|
 | FR-D01 | The product page **shall** let the shopper choose metal/purity, colour, size and stone; the price **shall** update within 300 ms of a choice (p95 API time). ✅ | M |
-| FR-D02 | The product page **shall** show a price breakdown: metal, wastage, making, stones, setting, other charges, GST. ✅ | M |
+| FR-D02 | The product page **shall** show a price breakdown: metal, wastage, making (incl. stone setting), stones, other charges, GST. ✅ | M |
 | FR-D03 | **Ring sizer:** after a one-time card calibration, a ring-diameter slider **shall** return US and Indian sizes, and "Choose size" **shall** select the nearest offered size. ✅ | S |
 | FR-D04 | **Ring sizer:** a paper-strip circumference in mm **shall** return the same result. ✅ | S |
 | FR-D05 | **Photo try-on:** the shopper **shall** place a drawing of the piece in the selected metal colour on their own photo, move, resize and rotate it, and save a PNG; the photo **shall not** be uploaded. ✅ | S |

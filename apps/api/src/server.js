@@ -46,6 +46,8 @@ async function warmUp() {
   } catch (e) {
     logger.warn({ err: e }, "cache warm-up skipped");
   }
+  // a new release can change how prices are worked out: bring stored listing prices up to date once
+  import("./pricing/reprice.js").then((m) => m.repriceAll()).catch((e) => logger.warn({ err: e }, "start-up re-price skipped"));
 }
 
 // Graceful shutdown

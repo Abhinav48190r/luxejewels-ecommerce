@@ -143,13 +143,6 @@ export function createEngine(M) {
     }
     return null;
   }
-  function settingFor(name, ctEach) {
-    const s = M.stones.settings.find((x) => x.name === name); if (!s) return null;
-    const L = s.bands.slice().sort((a, b) => num(a.to) - num(b.to));
-    const i = L.findIndex((x) => num(ctEach) <= num(x.to)), k = i < 0 ? L.length - 1 : i, b = L[k]; if (!b) return null;
-    const lo = k > 0 ? num(L[k - 1].to) : 0;
-    return { s, b, range: num(b.to) >= 99 ? `stones over ${fx(lo, 2)} ct` : lo ? `stones ${fx(lo, 2)}–${fx(b.to, 2)} ct` : `stones up to ${fx(b.to, 2)} ct` };
-  }
 
   // ---------- price helpers ----------
   function roundP(v) {
@@ -287,7 +280,7 @@ export function createEngine(M) {
     return { v: num(n.ct) * hit.sell, c: blank(n.cost) ? num(n.ct) * hit.cost : num(n.cost), src: `Stone prices ${inr(hit.sell)}/ct × ${n.ct} ct` };
   }
   function stoneVal(p, opt, sz) {
-    const out = { v: 0, cost: 0, setV: 0, setC: 0, missing: false, lines: [], setLines: [] };
+    const out = { v: 0, cost: 0, missing: false, lines: [] };
     if (!(p.stones || {}).has || !opt) return out;
     const gs = groupsAt(p, sz || p.baseSize || "—");
     const chosen = opt.type === "none" ? M.stones.types.find((t) => offerOf(p, t.id).on) || stoneT("lgd") : stoneT(opt.st);
@@ -311,12 +304,6 @@ export function createEngine(M) {
           out.v += v; out.cost += c;
           out.lines.push({ pos: g.pos, ct: g.ctT, pcs: g.pcsT, v, c, stone: t.pub || t.name, q, src: `${t.pub || t.name} ${q} · ${t.per === "piece" ? g.pcsT + " pcs × " + inr(each) : inr(each) + "/ct"} · ${hit.how} · ${groupLabel(t.family, grp)}` });
         }
-      }
-      const set = settingFor(g.setting, g.ctEach);
-      if (set) {
-        const qn = set.s.per === "ct" ? g.ctT : set.s.per === "piece" ? 1 : g.pcsT;
-        const v = r2(qn * num(set.b.charge)), c = r2(qn * num(set.b.cost));
-        out.setV += v; out.setC += c; out.setLines.push({ pos: g.pos, v, src: `${g.setting}: ${r2(qn)} × ${inr(set.b.charge)} (${set.range})` });
       }
     }
     return out;
@@ -365,8 +352,8 @@ export function createEngine(M) {
     if (hm && st0.hallmarkIn === "price") others.push({ label: "Hallmarking (HUID)", v: hm, c: hm, how: `${inr(st0.hallmarkFee)} per piece`, web: "Other" });
     for (const o of others) { o.v = r2(o.v); o.c = r2(o.c); }
     const othV = others.reduce((a, x) => a + x.v, 0), othC = others.reduce((a, x) => a + x.c, 0) + (hm && st0.hallmarkIn === "cost" ? hm : 0);
-    const pre = r2(metalBase + wastV + mk.v + st.v + st.setV + othV);
-    const cost = r2(metalCost + wastC + labourC + st.cost + st.setC + othC);
+    const pre = r2(metalBase + wastV + mk.v + st.v + othV);
+    const cost = r2(metalCost + wastC + labourC + st.cost + othC);
     const warnings = [];
     if (!r) warnings.push(`No rate for ${m ? m.name : v.mid} ${v.k}`);
     if (mk.missing) warnings.push(`No making rule matches ${m ? m.name : v.mid} ${v.k} ${c.name}`);
@@ -375,8 +362,8 @@ export function createEngine(M) {
     return {
       w, wHow: weightExplain(p, v.mid, v.k, v.sz), rate: r ? r.sell : 0, rateHow: rateExplain(v.mid, v.k),
       metalBase, wastV, wp, makingV: mk.v, mkDesc: mk.desc, rule: mk.rule ? { id: mk.rule.id, name: mk.rule.name } : null,
-      stoneV: st.v, stoneLines: st.lines, setV: st.setV, setLines: st.setLines, others, pre, cost,
-      metalCost, wastC, labourC, setC: st.setC, hallmarkC: hm && st0.hallmarkIn === "cost" ? hm : 0,
+      stoneV: st.v, stoneLines: st.lines, others, pre, cost,
+      metalCost, wastC, labourC, hallmarkC: hm && st0.hallmarkIn === "cost" ? hm : 0,
       showWastage: wastageWeb(c) === "show", missing: !!(st.missing || !r || mk.missing || !(w > 0)), warnings,
     };
   }
@@ -406,8 +393,8 @@ export function createEngine(M) {
     const d = discountOnMaking(parts.pre, parts.cost, parts.makingV, floorPct, reqD);
     const taxable = r2(parts.pre - d.disc), gst = r2((taxable * gstPct) / 100), beforeRound = r2(taxable + gst), total = roundP(beforeRound);
     const margin = r2(taxable - parts.cost), marginPct = taxable ? (margin / taxable) * 100 : 0;
-    // customer view: metal / wastage / making (incl. setting, plating, extras) / stones / other
-    const web = { Metal: parts.metalBase, Wastage: parts.showWastage ? parts.wastV : 0, Making: parts.makingV + parts.setV + (parts.showWastage ? 0 : parts.wastV), Stones: parts.stoneV, Other: 0 };
+    // customer view: metal / wastage / making (incl. plating, extras) / stones / other
+    const web = { Metal: parts.metalBase, Wastage: parts.showWastage ? parts.wastV : 0, Making: parts.makingV + (parts.showWastage ? 0 : parts.wastV), Stones: parts.stoneV, Other: 0 };
     for (const o of parts.others) web[o.web || "Other"] = (web[o.web || "Other"] || 0) + o.v;
     if (d.disc) web.Making -= d.disc;
     const customer = Object.entries(web).filter(([, v]) => Math.abs(v) > 0.004).map(([label, v]) => ({ label, value: r2(v) }));
@@ -449,12 +436,11 @@ export function createEngine(M) {
         parts.wastV ? { k: "wastage", label: `Wastage / VA (${fx(parts.wp, 2)}%)`, value: r2(parts.wastV), cost: parts.wastC } : null,
         { k: "making", label: "Making charges", value: r2(parts.makingV), cost: parts.labourC, how: parts.mkDesc },
         ...parts.stoneLines.map((l) => ({ k: "stone", label: `Stones · ${l.pos}`, value: r2(l.v), cost: r2(l.c), how: l.src, ct: r2(l.ct) })),
-        parts.setV ? { k: "setting", label: "Setting charges", value: r2(parts.setV), cost: r2(parts.setC), how: parts.setLines.map((x) => `${x.pos}: ${x.src}`).join("; ") } : null,
         ...parts.others.map((o) => ({ k: "other", label: o.label, value: r2(o.v), cost: r2(o.c), how: o.how })),
       ].filter(Boolean),
       // paid by the store but not shown as a price line (admin only; publicQuote drops it)
       ownCosts: parts.hallmarkC ? [{ label: "Hallmarking (HUID), paid by you", cost: parts.hallmarkC }] : [],
-      makingV: r2(parts.makingV), stoneV: r2(parts.stoneV + parts.setV), metalV: r2(parts.metalBase + parts.wastV),
+      makingV: r2(parts.makingV), stoneV: r2(parts.stoneV), metalV: r2(parts.metalBase + parts.wastV),
       ...fin, warnings: parts.warnings, missing: parts.missing,
     };
   }
@@ -568,7 +554,7 @@ export function createEngine(M) {
   function priceSet(set, sel = {}, { discount = null } = {}) {
     const s = resolveSetSel(set, sel);
     if (!s.mid) return { error: "No metal / purity offered", missing: true };
-    const tot = { metalBase: 0, wastV: 0, makingV: 0, stoneV: 0, setV: 0, pre: 0, cost: 0, others: [], showWastage: false, w: 0 };
+    const tot = { metalBase: 0, wastV: 0, makingV: 0, stoneV: 0, pre: 0, cost: 0, others: [], showWastage: false, w: 0 };
     const components = [], warnings = [];
     let missing = false;
     for (const c of set.components || []) {
@@ -579,7 +565,7 @@ export function createEngine(M) {
         const parts = priceParts(spec, { mid: s.mid, k: s.k, col: s.col, sz }, s.opt, { skipLab: true });
         units.push({ size: sz === "—" ? "" : sz, weight: rw(parts.w), value: r2(parts.pre) });
         tot.metalBase += parts.metalBase; tot.wastV += parts.wastV; tot.makingV += parts.makingV; tot.stoneV += parts.stoneV;
-        tot.setV += parts.setV; tot.pre += parts.pre; tot.cost += parts.cost; tot.w += parts.w;
+        tot.pre += parts.pre; tot.cost += parts.cost; tot.w += parts.w;
         tot.showWastage = tot.showWastage || parts.showWastage;
         for (const o of parts.others) tot.others.push(o);
         if (parts.missing) { missing = true; for (const wn of parts.warnings) warnings.push(`${c.name}: ${wn}`); }
@@ -604,10 +590,9 @@ export function createEngine(M) {
         tot.wastV ? { k: "wastage", label: "Wastage / VA", value: r2(tot.wastV) } : null,
         { k: "making", label: "Making charges", value: r2(tot.makingV) },
         tot.stoneV ? { k: "stone", label: "Stones", value: r2(tot.stoneV) } : null,
-        tot.setV ? { k: "setting", label: "Setting charges", value: r2(tot.setV) } : null,
         ...tot.others.map((o) => ({ k: "other", label: o.label, value: r2(o.v), how: o.how })),
       ].filter(Boolean),
-      makingV: r2(tot.makingV), stoneV: r2(tot.stoneV + tot.setV), metalV: r2(tot.metalBase + tot.wastV),
+      makingV: r2(tot.makingV), stoneV: r2(tot.stoneV), metalV: r2(tot.metalBase + tot.wastV),
       ...fin, warnings, missing,
     };
   }
@@ -662,7 +647,7 @@ export function createEngine(M) {
 
   return {
     M, metalById, purity, catById, chartById, stoneT, taxOf, pRate, rateIsToday, rateExplain, ruleFor, groupFor, groupLabel, groupsOf,
-    qualities, ctFromMm, mmOptions, stoneRate, settingFor, catSizes, selPurities, physVariants, stoneOptions, weight, baseW,
+    qualities, ctFromMm, mmOptions, stoneRate, catSizes, selPurities, physVariants, stoneOptions, weight, baseW,
     priceProduct, productOptions, fromPriceProduct, validateProduct, resolveProductSel,
     priceSet, setOptions, fromPriceSet, validateSet, resolveSetSel, componentSpec, roundP, inr,
   };

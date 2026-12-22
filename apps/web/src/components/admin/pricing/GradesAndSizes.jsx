@@ -3,14 +3,9 @@
 import { useState } from 'react';
 import { X } from 'lucide-react';
 import toast from 'react-hot-toast';
-import { NumIn, Sel, uid, num } from './ui';
+import { NumIn, Sel, uid, num, tag, FIELD, INNER, MARK, AddBox } from './ui';
 
 const BOX = 'input-glass !min-h-[34px] !py-1 !px-3 text-sm';
-const tag = (on) => `inline-flex items-center gap-1 h-6 px-1.5 rounded border text-[13px] leading-none tabular-nums whitespace-nowrap transition ${on ? 'border-gold-400 bg-gold-400/15 text-obsidian-50' : 'border-transparent bg-white/8 text-obsidian-100 hover:bg-white/10'}`;
-/** The slim box a list lives in; its add box sits inside, with no border of its own. */
-const FIELD = 'flex flex-wrap items-center gap-1 w-full min-w-0 min-h-[34px] px-1.5 py-1 rounded-md border border-white/10 focus-within:border-gold-400/60';
-const INNER = 'h-6 px-1 bg-transparent border-0 outline-none focus:ring-0 text-sm text-obsidian-100 placeholder:text-obsidian-500';
-const MARK = 'text-[10px] font-semibold uppercase tracking-wide text-gold-500';
 const famKey = (f) => (f === 'gemstone' ? 'gemstone' : 'diamond');
 const sorted = (L) => L.slice().sort((a, b) => num(a.from) - num(b.from));
 /** "0.03–0.07 ct" for a group, from where the next one starts. */
@@ -40,19 +35,6 @@ function Row({ label, children }) {
       <span className="sm:w-36 shrink-0 sm:pt-2 text-xs text-obsidian-300">{label}</span>
       <div className={FIELD}>{children}</div>
     </div>
-  );
-}
-
-/** A box at the end of a row: type and press Enter to add. */
-function AddBox({ placeholder, onAdd, className = 'flex-1 min-w-[7rem]', inputMode }) {
-  const [v, setV] = useState('');
-  const [refused, setRefused] = useState(''); // said once already: leaving the box does not say it again
-  const add = () => { const t = v.trim(); if (!t || t === refused) return; if (onAdd(t) === false) setRefused(t); else setV(''); };
-  return (
-    <input className={`${INNER} ${className}`} value={v} placeholder={placeholder} aria-label={placeholder} inputMode={inputMode}
-      onChange={(e) => { setV(e.target.value); setRefused(''); }}
-      onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); add(); } }}
-      onBlur={add} />
   );
 }
 

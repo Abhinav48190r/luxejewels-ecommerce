@@ -55,7 +55,7 @@ export const MASTER_PANEL_SECTIONS = [
     { key: 'types', icon: Sparkles, label: 'Stone types' },
     { key: 'shapes', icon: Pentagon, label: 'Shapes' },
     { key: 'scales', icon: Layers, label: 'Grades and sizes', short: 'Grades & sizes' },
-    { key: 'settings', icon: Wrench, label: 'Setting styles and charges', short: 'Setting styles' },
+    { key: 'settings', icon: Wrench, label: 'Setting styles' },
     { key: 'labs', icon: BadgeCheck, label: 'Certificate labs' },
     { key: 'naming', icon: SpellCheck, label: 'Naming rules' },
   ] },

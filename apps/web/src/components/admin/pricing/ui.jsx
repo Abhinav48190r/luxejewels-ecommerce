@@ -244,3 +244,23 @@ export const Table = ({ head, children }) => (
     </table>
   </div>
 );
+
+// ---- tag fields: a list shown as small tags in one slim box, like a multi-select ----
+export const tag = (on) => `inline-flex items-center gap-1 h-6 px-1.5 rounded border text-[13px] leading-none tabular-nums whitespace-nowrap transition ${on ? 'border-gold-400 bg-gold-400/15 text-obsidian-50' : 'border-transparent bg-white/8 text-obsidian-100 hover:bg-white/10'}`;
+/** The slim box a list lives in; its add box sits inside, with no border of its own. */
+export const FIELD = 'flex flex-wrap items-center gap-1 w-full min-w-0 min-h-[34px] px-1.5 py-1 rounded-md border border-white/10 focus-within:border-gold-400/60';
+export const INNER = 'h-6 px-1 bg-transparent border-0 outline-none focus:ring-0 text-sm text-obsidian-100 placeholder:text-obsidian-500';
+export const MARK = 'text-[10px] font-semibold uppercase tracking-wide text-gold-500';
+
+/** A box at the end of a row: type and press Enter to add. */
+export function AddBox({ placeholder, onAdd, className = 'flex-1 min-w-[7rem]', inputMode }) {
+  const [v, setV] = useState('');
+  const [refused, setRefused] = useState(''); // said once already: leaving the box does not say it again
+  const add = () => { const t = v.trim(); if (!t || t === refused) return; if (onAdd(t) === false) setRefused(t); else setV(''); };
+  return (
+    <input className={`${INNER} ${className}`} value={v} placeholder={placeholder} aria-label={placeholder} inputMode={inputMode}
+      onChange={(e) => { setV(e.target.value); setRefused(''); }}
+      onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); add(); } }}
+      onBlur={add} />
+  );
+}

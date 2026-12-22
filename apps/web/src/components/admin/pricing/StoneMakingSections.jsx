@@ -33,7 +33,7 @@ export function StonesSection({ M, set, part }) {
         <GradesAndSizes M={M} set={set} />
       </Part>
 
-      <Part id="settings" open={part} hint="A stone takes the charge of the first size band it fits in">
+      <Part id="settings" open={part} hint="Names only: each stone on a product picks one and its page shows it. The setting work is priced in Making charges.">
         <SettingStyles M={M} set={set} />
       </Part>
 
