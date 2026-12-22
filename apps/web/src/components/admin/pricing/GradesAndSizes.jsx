@@ -1,12 +1,16 @@
 // Gemstone Master › Grades & sizes: quality grades, carat size groups and mm-to-carat sizes on one short page.
-// Everything is a small chip; click a chip to change it, type in the box at the end of a row to add.
+// Each list is one slim field of small tags, like a multi-select: click a tag to change it, type at the end to add.
 import { useState } from 'react';
 import { X } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { NumIn, Sel, uid, num } from './ui';
 
 const BOX = 'input-glass !min-h-[34px] !py-1 !px-3 text-sm';
-const pill = (on) => `inline-flex items-center gap-1.5 min-h-[34px] px-3 rounded-full border text-sm tabular-nums transition ${on ? 'border-gold-400 bg-gold-400/15 text-obsidian-50' : 'border-white/10 text-obsidian-100 hover:border-white/25'}`;
+const tag = (on) => `inline-flex items-center gap-1 h-6 px-1.5 rounded border text-[13px] leading-none tabular-nums whitespace-nowrap transition ${on ? 'border-gold-400 bg-gold-400/15 text-obsidian-50' : 'border-transparent bg-white/8 text-obsidian-100 hover:bg-white/10'}`;
+/** The slim box a list lives in; its add box sits inside, with no border of its own. */
+const FIELD = 'flex flex-wrap items-center gap-1 w-full min-w-0 min-h-[34px] px-1.5 py-1 rounded-md border border-white/10 focus-within:border-gold-400/60';
+const INNER = 'h-6 px-1 bg-transparent border-0 outline-none focus:ring-0 text-sm text-obsidian-100 placeholder:text-obsidian-500';
+const MARK = 'text-[10px] font-semibold uppercase tracking-wide text-gold-500';
 const famKey = (f) => (f === 'gemstone' ? 'gemstone' : 'diamond');
 const sorted = (L) => L.slice().sort((a, b) => num(a.from) - num(b.from));
 /** "0.03–0.07 ct" for a group, from where the next one starts. */
@@ -19,9 +23,9 @@ export function groupLabel(M, fam, g) {
 
 function Block({ title, hint, right, children }) {
   return (
-    <section className="py-4 first:pt-0 border-t border-white/10 first:border-t-0">
+    <section className="py-3 first:pt-0 border-t border-white/10 first:border-t-0">
       <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-        <h2 className="text-base font-semibold text-obsidian-50">{title}</h2>
+        <h2 className="text-sm font-semibold text-obsidian-50">{title}</h2>
         <p className="text-xs text-obsidian-400 flex-1 min-w-[12rem]">{hint}</p>
         {right}
       </div>
@@ -32,20 +36,20 @@ function Block({ title, hint, right, children }) {
 
 function Row({ label, children }) {
   return (
-    <div className="mt-3 flex flex-col sm:flex-row sm:items-start gap-x-4 gap-y-2">
-      <span className="sm:w-40 shrink-0 pt-1.5 text-sm text-obsidian-300">{label}</span>
-      <div className="flex flex-wrap items-center gap-2 min-w-0">{children}</div>
+    <div className="mt-2 flex flex-col sm:flex-row sm:items-start gap-x-3 gap-y-1">
+      <span className="sm:w-36 shrink-0 sm:pt-2 text-xs text-obsidian-300">{label}</span>
+      <div className={FIELD}>{children}</div>
     </div>
   );
 }
 
 /** A box at the end of a row: type and press Enter to add. */
-function AddBox({ placeholder, onAdd, className = '!w-36', inputMode }) {
+function AddBox({ placeholder, onAdd, className = 'flex-1 min-w-[7rem]', inputMode }) {
   const [v, setV] = useState('');
   const [refused, setRefused] = useState(''); // said once already: leaving the box does not say it again
   const add = () => { const t = v.trim(); if (!t || t === refused) return; if (onAdd(t) === false) setRefused(t); else setV(''); };
   return (
-    <input className={`${BOX} ${className}`} value={v} placeholder={placeholder} aria-label={placeholder} inputMode={inputMode}
+    <input className={`${INNER} ${className}`} value={v} placeholder={placeholder} aria-label={placeholder} inputMode={inputMode}
       onChange={(e) => { setV(e.target.value); setRefused(''); }}
       onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); add(); } }}
       onBlur={add} />
@@ -61,8 +65,8 @@ function GradeRow({ label, items, onChange, placeholder }) {
   return (
     <Row label={label}>
       {items.map((x) => (
-        <span key={x} className={`${pill(false)} !pr-1`}>{x}
-          <button type="button" aria-label={`Remove ${x}`} onClick={() => onChange(items.filter((y) => y !== x))} className="p-1 rounded-full text-obsidian-500 hover:text-ruby-400"><X size={12} /></button>
+        <span key={x} className={`${tag(false)} !pr-0.5`}>{x}
+          <button type="button" aria-label={`Remove ${x}`} onClick={() => onChange(items.filter((y) => y !== x))} className="p-0.5 rounded text-obsidian-500 hover:text-ruby-400"><X size={11} /></button>
         </span>
       ))}
       <AddBox placeholder={placeholder} onAdd={add} />
@@ -84,23 +88,23 @@ function GroupRow({ M, set, fam, label, small }) {
     <>
       <Row label={label}>
         {L.map((x) => (
-          <button key={x.id} type="button" aria-pressed={open === x.id} onClick={() => setOpen(open === x.id ? null : x.id)} className={pill(open === x.id)}>
-            {groupLabel(M, fam, x)}{x.melee && <span className="text-[11px] font-semibold uppercase tracking-wide text-gold-500">{small}</span>}
+          <button key={x.id} type="button" aria-pressed={open === x.id} onClick={() => setOpen(open === x.id ? null : x.id)} className={tag(open === x.id)}>
+            {groupLabel(M, fam, x)}{x.melee && <span className={MARK}>{small}</span>}
           </button>
         ))}
-        <AddBox placeholder="+ starts at ct" onAdd={add} className="!w-32" inputMode="decimal" />
+        <AddBox placeholder="+ starts at ct" onAdd={add} inputMode="decimal" />
       </Row>
       {g && (
-        <div className="mt-2 sm:ml-44 flex flex-wrap items-center gap-3 p-3 rounded-xl border border-gold-400/40 bg-white/[0.02]">
+        <div className="mt-1.5 sm:ml-[9.75rem] flex flex-wrap items-center gap-3 px-3 py-2 rounded-md border border-gold-400/40">
           <label className="inline-flex items-center gap-2 text-sm text-obsidian-200">Starts at
-            <NumIn key={g.id} className={`${BOX} !w-24`} value={g.from} onChange={(v) => set(['stones', 'groups', key, i, 'from'], v)} /> ct</label>
+            <NumIn key={g.id} className={`${BOX} !w-20 !min-h-[28px]`} value={g.from} onChange={(v) => set(['stones', 'groups', key, i, 'from'], v)} /> ct</label>
           <label className="inline-flex items-center gap-2 min-h-[34px] text-sm text-obsidian-200 cursor-pointer">
             <input type="checkbox" className="w-4 h-4 accent-gold-600" checked={!!g.melee} onChange={(e) => set(['stones', 'groups', key, i, 'melee'], e.target.checked)} />
             {key === 'gemstone' ? 'Priced by grade only' : 'Priced by parcel grade'}
           </label>
           <span className="ml-auto flex gap-2">
-            <button type="button" className="btn-glass !px-3 !py-1.5 text-xs" onClick={() => { write(all.filter((x) => x.id !== g.id)); setOpen(null); }}>Delete</button>
-            <button type="button" className="btn-glass !px-3 !py-1.5 text-xs" onClick={() => setOpen(null)}>Done</button>
+            <button type="button" className="btn-glass !px-2.5 !py-1 !min-h-0 text-xs" onClick={() => { write(all.filter((x) => x.id !== g.id)); setOpen(null); }}>Delete</button>
+            <button type="button" className="btn-glass !px-2.5 !py-1 !min-h-0 text-xs" onClick={() => setOpen(null)}>Done</button>
           </span>
         </div>
       )}
@@ -125,27 +129,27 @@ function CaratRow({ M, set }) {
   const cur = at === null ? null : L[at];
   return (
     <Block title="mm to carat" hint="Pick a stone size in mm on a product and its carat fills itself."
-      right={<Sel className={`${BOX} !w-48`} aria-label="Shape" value={shape} onChange={(s) => { setShape(s); setAt(null); }} options={M.stones.shapes.map((s) => [s.name, `${s.name} (${countOf(s.name) || 'uses Round'})`])} />}>
-      <div className="mt-3 flex flex-wrap items-center gap-2" role="group" aria-label={`${shape} sizes`}>
+      right={<Sel className={`${BOX} !min-h-[30px] !w-44`} aria-label="Shape" value={shape} onChange={(s) => { setShape(s); setAt(null); }} options={M.stones.shapes.map((s) => [s.name, `${s.name} (${countOf(s.name) || 'uses Round'})`])} />}>
+      <div className={`mt-2 ${FIELD}`} role="group" aria-label={`${shape} sizes`}>
         {mine.map(({ r, i }) => (
-          <button key={i} type="button" aria-pressed={at === i} aria-label={`${r.mm} mm, ${r.ct} carat`} onClick={() => setAt(at === i ? null : i)} className={pill(at === i)}>
-            {r.mm} mm <span className={num(r.ct) ? 'text-obsidian-400' : 'text-amber-400'}>{num(r.ct) ? `${r.ct} ct` : 'no ct'}</span>
+          <button key={i} type="button" aria-pressed={at === i} aria-label={`${r.mm} mm, ${r.ct} carat`} onClick={() => setAt(at === i ? null : i)} className={tag(at === i)}>
+            {r.mm}<span className="text-obsidian-500">mm</span><span className={`ml-1 ${num(r.ct) ? 'text-obsidian-400' : 'text-amber-400'}`}>{num(r.ct) ? `${r.ct} ct` : 'no ct'}</span>
           </button>
         ))}
-        {!mine.length && <span className="text-sm text-obsidian-400">{shape} has no sizes of its own; the Round sizes are used.</span>}
-        <form onSubmit={add} className="inline-flex items-center gap-1.5">
-          <input className={`${BOX} !w-20`} inputMode="decimal" placeholder="+ mm" aria-label="New size in mm" value={mm} onChange={(e) => setMm(e.target.value)} />
-          <input className={`${BOX} !w-20`} inputMode="decimal" placeholder="ct" aria-label="Its carat" value={ct} onChange={(e) => setCt(e.target.value)} />
-          <button type="submit" className="btn-glass !px-3 !py-1.5 !min-h-[34px] text-xs" disabled={!(num(mm) > 0 && num(ct) > 0)}>Add</button>
+        {!mine.length && <span className="px-1 text-xs text-obsidian-400">{shape} has no sizes of its own; the Round sizes are used.</span>}
+        <form onSubmit={add} className="inline-flex items-center gap-1 flex-1 min-w-[12rem]">
+          <input className={`${INNER} w-16`} inputMode="decimal" placeholder="+ mm" aria-label="New size in mm" value={mm} onChange={(e) => setMm(e.target.value)} />
+          <input className={`${INNER} w-14`} inputMode="decimal" placeholder="ct" aria-label="Its carat" value={ct} onChange={(e) => setCt(e.target.value)} />
+          <button type="submit" className="h-6 px-2 rounded text-xs font-medium text-gold-500 hover:bg-white/8 disabled:opacity-40" disabled={!(num(mm) > 0 && num(ct) > 0)}>Add</button>
         </form>
       </div>
       {cur && (
-        <div className="mt-2 flex flex-wrap items-center gap-3 p-3 rounded-xl border border-gold-400/40 bg-white/[0.02]">
-          <label className="inline-flex items-center gap-2 text-sm text-obsidian-200"><NumIn key={`m${at}`} className={`${BOX} !w-20`} aria-label="Size in mm" value={cur.mm} onChange={(v) => set(['stones', 'mm', at, 'mm'], v)} /> mm</label>
-          <label className="inline-flex items-center gap-2 text-sm text-obsidian-200"><NumIn key={`c${at}`} className={`${BOX} !w-20`} aria-label="Carat per stone" value={cur.ct} onChange={(v) => set(['stones', 'mm', at, 'ct'], v)} /> ct each</label>
+        <div className="mt-2 flex flex-wrap items-center gap-3 px-3 py-2 rounded-md border border-gold-400/40">
+          <label className="inline-flex items-center gap-2 text-sm text-obsidian-200"><NumIn key={`m${at}`} className={`${BOX} !w-20 !min-h-[28px]`} aria-label="Size in mm" value={cur.mm} onChange={(v) => set(['stones', 'mm', at, 'mm'], v)} /> mm</label>
+          <label className="inline-flex items-center gap-2 text-sm text-obsidian-200"><NumIn key={`c${at}`} className={`${BOX} !w-20 !min-h-[28px]`} aria-label="Carat per stone" value={cur.ct} onChange={(v) => set(['stones', 'mm', at, 'ct'], v)} /> ct each</label>
           <span className="ml-auto flex gap-2">
-            <button type="button" className="btn-glass !px-3 !py-1.5 text-xs" onClick={() => { set(['stones', 'mm'], L.filter((_, i) => i !== at)); setAt(null); }}>Delete</button>
-            <button type="button" className="btn-glass !px-3 !py-1.5 text-xs" onClick={() => setAt(null)}>Done</button>
+            <button type="button" className="btn-glass !px-2.5 !py-1 !min-h-0 text-xs" onClick={() => { set(['stones', 'mm'], L.filter((_, i) => i !== at)); setAt(null); }}>Delete</button>
+            <button type="button" className="btn-glass !px-2.5 !py-1 !min-h-0 text-xs" onClick={() => setAt(null)}>Done</button>
           </span>
         </div>
       )}
