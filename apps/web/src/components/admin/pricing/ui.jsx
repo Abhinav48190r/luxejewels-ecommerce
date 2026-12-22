@@ -1,6 +1,6 @@
 // Small building blocks shared by the Master Panel, product form and set form.
-import { useState } from 'react';
-import { ChevronDown, Plus, Trash2, X } from 'lucide-react';
+import { useEffect, useId, useRef, useState } from 'react';
+import { Check as Tick, ChevronDown, Plus, Trash2, X } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { FIXED, NAMED, renameInMaster } from '@luxe/shared/pricing/masterChanges';
 
@@ -262,5 +262,49 @@ export function AddBox({ placeholder, onAdd, className = 'flex-1 min-w-[7rem]', 
       onChange={(e) => { setV(e.target.value); setRefused(''); }}
       onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); add(); } }}
       onBlur={add} />
+  );
+}
+
+/**
+ * A select box that takes several values: closed it shows what is picked, open it lists every
+ * value with a tick just below (inside the card, so nothing is cut off). Closes on a click outside or Escape.
+ */
+export function MultiSelect({ all, on = [], onChange, placeholder = 'Choose', label }) {
+  const [open, setOpen] = useState(false);
+  const box = useRef(null), id = useId();
+  useEffect(() => {
+    if (!open) return undefined;
+    const away = (e) => { if (box.current && !box.current.contains(e.target)) setOpen(false); };
+    const esc = (e) => { if (e.key === 'Escape') setOpen(false); };
+    document.addEventListener('mousedown', away); document.addEventListener('keydown', esc);
+    return () => { document.removeEventListener('mousedown', away); document.removeEventListener('keydown', esc); };
+  }, [open]);
+  const opts = all.map((o) => (Array.isArray(o) ? o : [o, o]));
+  const picked = opts.filter(([v]) => on.includes(v)).map(([, l]) => l);
+  const toggle = (v) => onChange(on.includes(v) ? on.filter((x) => x !== v) : [...on, v]);
+  return (
+    <div ref={box} className="relative">
+      <button type="button" aria-haspopup="listbox" aria-expanded={open} aria-controls={id} aria-label={label ? `${label}: ${picked.join(', ') || 'none'}` : undefined} onClick={() => setOpen((x) => !x)}
+        className="input-glass w-full flex items-center gap-2 text-left cursor-pointer">
+        <span className={`flex-1 min-w-0 truncate ${picked.length ? 'text-obsidian-100' : 'text-obsidian-500'}`}>{picked.length ? picked.join(', ') : placeholder}</span>
+        {picked.length > 1 && <span className="shrink-0 text-[11px] font-semibold text-gold-500 tabular-nums">{picked.length}</span>}
+        <ChevronDown size={16} className={`shrink-0 text-obsidian-400 transition-transform ${open ? 'rotate-180' : ''}`} aria-hidden="true" />
+      </button>
+      {open && (
+        <div id={id} role="listbox" aria-multiselectable="true" className="mt-1 p-1 max-h-64 overflow-auto rounded-md border border-white/10">
+          {!opts.length && <p className="px-3 py-2 text-sm text-obsidian-400">Nothing to pick yet</p>}
+          {opts.map(([v, l]) => {
+            const a = on.includes(v);
+            return (
+              <button key={String(v)} type="button" role="option" aria-selected={a} onClick={() => toggle(v)}
+                className={`w-full flex items-center gap-2 px-3 min-h-[36px] rounded text-sm text-left transition hover:bg-white/8 ${a ? 'text-obsidian-50' : 'text-obsidian-300'}`}>
+                <span className={`w-4 h-4 shrink-0 rounded-sm border flex items-center justify-center ${a ? 'bg-gold-600 border-gold-600 text-white' : 'border-white/30'}`}>{a && <Tick size={12} strokeWidth={3} />}</span>
+                {l}
+              </button>
+            );
+          })}
+        </div>
+      )}
+    </div>
   );
 }

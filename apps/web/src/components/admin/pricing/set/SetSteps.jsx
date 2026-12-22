@@ -2,7 +2,7 @@ import { inr } from '../../../../services/pricingEngineService';
 import ImageUpload from '../../../common/ImageUpload';
 import SetConfigurator from '../../../kit/SetConfigurator';
 import { StonePicker } from '../product/StoneStep';
-import { Card, Grid, Field, TextIn, NumIn, Sel, Check, Chips, withPicked, usual, Table, Tag, Note, DelBtn, num, uid } from '../ui';
+import { Card, Grid, Field, TextIn, NumIn, Sel, Check, Chips, MultiSelect, withPicked, usual, Table, Tag, Note, DelBtn, num, uid } from '../ui';
 import { catOf, chartOf, ctForMm, groupFromPos, metalName } from '../product/ProductSteps';
 
 export const KIT_TYPES = [
@@ -51,9 +51,11 @@ export function SetBasics({ show, M, form, setForm, spec, setSpec, categories, c
       {!spec.components.length && form.kitType !== 'CUSTOM_BUNDLE' && (
         <Note>Start from the {KIT_TYPES.find((k) => k[0] === form.kitType)?.[1]} layout? <button type="button" className="underline font-semibold ml-1" onClick={() => applyTemplate(form.kitType)}>Add its components</button></Note>
       )}
-      <h3 className="text-sm text-obsidian-200 mt-5">Highlight in the shop</h3><Chips all={['Best sellers', 'New arrivals']} on={spec.sections || []} onChange={(v) => setSpec(['sections'], v)} />
-      <h3 className="text-sm text-obsidian-200 mt-4">Collections</h3><Chips all={collections.map((x) => [x.id, x.name])} on={form.collectionIds} onChange={(v) => setForm({ ...form, collectionIds: v })} />
-      <h3 className="text-sm text-obsidian-200 mt-4">Occasion</h3><Chips all={withPicked(lists.occasions, spec.occasions)} on={spec.occasions || []} onChange={(v) => setSpec(['occasions'], v)} />
+      <Grid cols="md:grid-cols-3">
+        <Field label="Highlight"><MultiSelect label="Highlight" all={['Best sellers', 'New arrivals']} on={spec.sections || []} placeholder="Not highlighted" onChange={(v) => setSpec(['sections'], v)} /></Field>
+        <Field label="Collections"><MultiSelect label="Collections" all={collections.map((x) => [x.id, x.name])} on={form.collectionIds} placeholder="No collection" onChange={(v) => setForm({ ...form, collectionIds: v })} /></Field>
+        <Field label="Occasion"><MultiSelect label="Occasion" all={withPicked(lists.occasions, spec.occasions)} on={spec.occasions || []} placeholder="Any occasion" onChange={(v) => setSpec(['occasions'], v)} /></Field>
+      </Grid>
       <div className="mt-5"><Field label="Description"><textarea className="input-glass min-h-[100px]" value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} /></Field></div>
     </Card>
   );

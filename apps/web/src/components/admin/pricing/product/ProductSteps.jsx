@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { inr } from '../../../../services/pricingEngineService';
 import VariantList from './VariantList';
 import ImageUpload from '../../../common/ImageUpload';
-import { Card, Fold, Grid, Field, TextIn, NumIn, Sel, Check, Chips, withPicked, Advanced, Table, Tag, Note, num } from '../ui';
+import { Card, Fold, Grid, Field, TextIn, NumIn, Sel, Check, Chips, MultiSelect, withPicked, Advanced, Table, Tag, Note, num } from '../ui';
 
 export const ROLE_L = { centre: 'Centre', side: 'Side', accent: 'Accent' };
 
@@ -76,14 +76,15 @@ export function StepBasics({ show, M, form, setForm, spec, setSpec, categories, 
         <div className="mt-4"><Field label="Short description" hint={`One line under the name, also used by Google and link previews · ${(form.shortDescription || '').length}/${SHORT_MAX}`}><TextIn value={form.shortDescription} maxLength={SHORT_MAX} placeholder="e.g. 18K gold halo ring with a round lab-grown diamond" onChange={(v) => setForm({ ...form, shortDescription: v })} /></Field></div>
         <div className="mt-4"><Field label="Full description"><textarea className="input-glass min-h-[100px]" value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} placeholder="What makes this piece special" /></Field></div>
       </Card>
-      <SellCard spec={spec} setSpec={setSpec} readyTotal={readyTotal} setStep={setStep} />
       <Card title="Where customers find it">
-        <h3 className="text-sm text-obsidian-200">Highlight on the homepage and in the shop</h3>
-        <Chips all={places} on={places.map(([k]) => k).filter((k) => form[k])} onChange={(on) => setForm({ ...form, ...Object.fromEntries(places.map(([k]) => [k, on.includes(k)])) })} />
-        <h3 className="text-sm text-obsidian-200 mt-4">Collections</h3><Chips all={collections.map((x) => [x.id, x.name])} on={form.collectionIds} onChange={(v) => setForm({ ...form, collectionIds: v })} />
-        <h3 className="text-sm text-obsidian-200 mt-4">Occasion</h3><Chips all={withPicked(lists.occasions, spec.occasions)} on={spec.occasions || []} onChange={(v) => setSpec(['occasions'], v)} />
-        <h3 className="text-sm text-obsidian-200 mt-4">For</h3><Chips all={withPicked(lists.genders, spec.gender)} on={spec.gender || []} onChange={(v) => setSpec(['gender'], v)} />
+        <Grid cols="md:grid-cols-2">
+          <Field label="Highlight"><MultiSelect label="Highlight" all={places} on={places.map(([k]) => k).filter((k) => form[k])} placeholder="Not highlighted" onChange={(on) => setForm({ ...form, ...Object.fromEntries(places.map(([k]) => [k, on.includes(k)])) })} /></Field>
+          <Field label="Collections"><MultiSelect label="Collections" all={collections.map((x) => [x.id, x.name])} on={form.collectionIds} placeholder="No collection" onChange={(v) => setForm({ ...form, collectionIds: v })} /></Field>
+          <Field label="Occasion"><MultiSelect label="Occasion" all={withPicked(lists.occasions, spec.occasions)} on={spec.occasions || []} placeholder="Any occasion" onChange={(v) => setSpec(['occasions'], v)} /></Field>
+          <Field label="For"><MultiSelect label="For" all={withPicked(lists.genders, spec.gender)} on={spec.gender || []} placeholder="Everyone" onChange={(v) => setSpec(['gender'], v)} /></Field>
+        </Grid>
       </Card>
+      <SellCard spec={spec} setSpec={setSpec} readyTotal={readyTotal} setStep={setStep} />
       <Advanced title="Product code" hint={spec.code ? `Used in every variant SKU: ${spec.code}` : 'Made from the name. Open to type your own.'}>
         <div className="max-w-sm"><Field label="Product code" hint="Used in every variant SKU"><TextIn value={spec.code || ''} placeholder={`${c.prefix}-${(form.name || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 4) || 'NEW'} (auto)`} onChange={(v) => setSpec(['code'], v.toUpperCase())} /></Field></div>
       </Advanced>
