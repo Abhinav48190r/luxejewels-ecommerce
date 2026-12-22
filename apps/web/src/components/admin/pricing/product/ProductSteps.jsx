@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { inr } from '../../../../services/pricingEngineService';
 import VariantList from './VariantList';
 import ImageUpload from '../../../common/ImageUpload';
+import { summaryOf } from '@luxe/shared/summary';
 import { Card, Fold, Grid, Field, TextIn, NumIn, Sel, Check, Chips, MultiSelect, withPicked, Advanced, Table, Tag, Note, num } from '../ui';
 
 export const ROLE_L = { centre: 'Centre', side: 'Side', accent: 'Accent' };
@@ -27,7 +28,6 @@ export const groupFromPos = (M, x, price) => ({
 });
 
 // ============================================================ 1. Basics
-const SHORT_MAX = 160;
 const SELL = [
   ['mto', 'Made to order', 'Made after the customer orders. Never sells out.'],
   ['ready', 'Ready to ship', 'Only the pieces you have. Shows "Sold out" when they are gone.'],
@@ -73,8 +73,7 @@ export function StepBasics({ show, M, form, setForm, spec, setSpec, categories, 
           <Field label="Jewellery type *" hint="Fills size chart, making rule, GST and stone positions"><Sel value={spec.cat} onChange={(v) => setSpec(['cat'], v)} options={M.cats.map((x) => [x.id, x.name])} /></Field>
           <Field label="Design complexity"><Sel value={spec.complexity || 'Standard'} onChange={(v) => setSpec(['complexity'], v)} options={M.making.complexity.map((x) => [x.name, `${x.name}${Number(x.pct) ? ` (+${x.pct}% making)` : ''}`])} /></Field>
         </Grid>
-        <div className="mt-4"><Field label="Short description" hint={`One line under the name, also used by Google and link previews · ${(form.shortDescription || '').length}/${SHORT_MAX}`}><TextIn value={form.shortDescription} maxLength={SHORT_MAX} placeholder="e.g. 18K gold halo ring with a round lab-grown diamond" onChange={(v) => setForm({ ...form, shortDescription: v })} /></Field></div>
-        <div className="mt-4"><Field label="Full description"><textarea className="input-glass min-h-[100px]" value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} placeholder="What makes this piece special" /></Field></div>
+        <div className="mt-4"><Field label="Description" hint={`The first sentence also shows under the name, in search results and in link previews${summaryOf(form.description) ? `: “${summaryOf(form.description)}”` : ''}`}><textarea className="input-glass min-h-[110px]" value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} placeholder="e.g. 18K gold halo ring with a round lab-grown diamond. Tell what makes the piece special, how it is made and how to wear it." /></Field></div>
       </Card>
       <Card title="Where customers find it">
         <Grid cols="md:grid-cols-2">

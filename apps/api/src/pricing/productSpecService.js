@@ -5,6 +5,7 @@
 // Variants are upserted by SKU and never hard-deleted (orders/carts reference them).
 // ============================================================
 import { productRepository as repo } from "../repositories/productRepository.ts";
+import { summaryOf } from "@luxe/shared/summary";
 import { deleteFromCloudinary } from "../middleware/upload.js";
 import { invalidateProductCache } from "../utils/cache.js";
 import { getEngine } from "./masterStore.js";
@@ -138,7 +139,8 @@ export async function saveSpecProduct(id, body, staffId = null) {
   delete spec.sections;
   const fields = {
     name, categoryId: body.categoryId,
-    description: body.description || "", shortDescription: String(body.shortDescription || "").trim().slice(0, 300) || null,
+    description: body.description || "", // one description; the line under the name comes from it (scripts may still send their own)
+    shortDescription: String(body.shortDescription || "").trim().slice(0, 300) || summaryOf(body.description),
     isActive, isFeatured: !!body.isFeatured,
     isBestSeller: flag("isBestSeller", "Best sellers"),
     isNewArrival: flag("isNewArrival", "New arrivals"),

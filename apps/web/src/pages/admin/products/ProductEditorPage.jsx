@@ -65,7 +65,7 @@ export default function ProductEditorPage() {
   const [M, setM] = useState(null);
   const [categories, setCategories] = useState([]);
   const [collections, setCollections] = useState([]);
-  const [form, setForm] = useState({ name: '', categoryId: '', shortDescription: '', description: '', collectionIds: [], images: [], isActive: false, isFeatured: false, isBestSeller: false, isNewArrival: false });
+  const [form, setForm] = useState({ name: '', categoryId: '', description: '', collectionIds: [], images: [], isActive: false, isFeatured: false, isBestSeller: false, isNewArrival: false });
   const [spec, setSpecState] = useState(null);
   const [stock, setStock] = useState({}); // Inventory when the form was opened, by variant key
   const [ready, setReadyState] = useState({}); // ready pieces typed since then
@@ -97,7 +97,7 @@ export default function ProductEditorPage() {
           const r = await api.get(`/admin/products/${id || from}`);
           const p = r.data.data;
           setForm({
-            name: p.name || '', categoryId: p.categoryId || '', shortDescription: p.shortDescription || '', description: p.description || '',
+            name: p.name || '', categoryId: p.categoryId || '', description: p.description || '',
             collectionIds: (p.collections || []).map((x) => x.collectionId || x.collection?.id).filter(Boolean),
             images: (p.images || []).map((x) => ({ url: x.url, publicId: x.publicId, altText: x.altText || '', isPrimary: x.isPrimary })),
             isActive: !!p.isActive, isFeatured: !!p.isFeatured, isBestSeller: !!p.isBestSeller, isNewArrival: !!p.isNewArrival, slug: p.slug,

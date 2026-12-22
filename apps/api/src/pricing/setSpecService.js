@@ -3,6 +3,7 @@
 // Prices come only from the engine. Legacy kit columns are kept in sync for old screens.
 // ============================================================
 import { kitRepository as repo } from "../repositories/kitRepository.ts";
+import { summaryOf } from "@luxe/shared/summary";
 import { deleteFromCloudinary } from "../middleware/upload.js";
 import cache from "../utils/cache.js";
 import { getEngine } from "./masterStore.js";
@@ -44,7 +45,7 @@ export async function saveSpecSet(id, body) {
   const sections = spec.sections || [];
   const fields = {
     name, kitType, categoryId: body.categoryId || null,
-    description: body.description || "", shortDescription: body.shortDescription || null,
+    description: body.description || "", shortDescription: String(body.shortDescription || "").trim().slice(0, 300) || summaryOf(body.description),
     isActive, isFeatured: !!body.isFeatured, isCustomizable: true,
     isBestSeller: sections.includes("Best sellers"), isNewArrival: sections.includes("New arrivals"),
     occasion: (spec.occasions || [])[0] || null,
