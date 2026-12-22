@@ -73,7 +73,7 @@ export default function AdminCustomerDetail() {
         </div>
         <div className="flex items-center gap-3">
           <span data-testid="account-state" className={`px-3 py-1 rounded-full border text-xs font-semibold ${statusBadgeClass(customer.isActive ? 'jade' : 'ruby')}`}>{customer.isActive ? 'Active' : 'Deactivated'}</span>
-          {can('customers', 'write') && <button type="button" onClick={() => setAsking(true)} className="btn-glass !py-2.5 !px-4 !text-xs">{customer.isActive ? 'Deactivate' : 'Activate'}</button>}
+          {can('customers', 'write') && <button type="button" onClick={() => setAsking(true)} className="btn-glass !px-4 !text-xs">{customer.isActive ? 'Deactivate' : 'Activate'}</button>}
         </div>
       </div>
 

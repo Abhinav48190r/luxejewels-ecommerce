@@ -90,7 +90,7 @@ export default function AdminNewsletter() {
             </p>
           )}
         </div>
-        <button type="button" onClick={exportCsv} className="btn-glass !py-2.5"><Download size={14} /> Export CSV</button>
+        <button type="button" onClick={exportCsv} className="btn-glass"><Download size={14} /> Export CSV</button>
       </div>
 
       <div className="flex flex-wrap items-center gap-3 mb-6">

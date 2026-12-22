@@ -117,17 +117,17 @@ export default function SetEditorPage() {
         </div>
         <div className="flex flex-wrap gap-3 items-center">
           {dirty && <Tag tone="warn">Unsaved changes</Tag>}
-          <button type="button" className="btn-glass !px-5 !py-3" onClick={() => (!dirty || window.confirm('Discard unsaved changes?')) && navigate('/admin/kits')}>Close</button>
+          <button type="button" className="btn-glass" onClick={() => (!dirty || window.confirm('Discard unsaved changes?')) && navigate('/admin/kits')}>Close</button>
           <button type="button" className="btn-liquid-gold" disabled={saving} onClick={save}><Save size={14} /> {saving ? 'Saving…' : 'Save set'}</button>
         </div>
       </div>
       {legacy && <Note tone="warn">This set was made with the old form. Pick a layout in Step 3 and enter weights; saving switches it to live pricing.</Note>}
 
-      <nav className="flex flex-wrap gap-2 my-6" aria-label="Form steps">
+      <nav className="flex flex-wrap gap-1.5 my-4" aria-label="Form steps">
         {STEPS.map((t, i) => (
           <button key={t} type="button" onClick={() => setStep(i + 1)} aria-current={step === i + 1 ? 'step' : undefined}
-            className={`inline-flex items-center gap-2 min-h-[40px] pl-1.5 pr-4 rounded-full border text-xs font-medium transition ${step === i + 1 ? 'bg-gold-400/15 border-gold-400/60 text-gold-300' : 'border-white/10 text-obsidian-300 hover:border-white/25'}`}>
-            <span className={`w-7 h-7 rounded-full inline-flex items-center justify-center font-bold ${step === i + 1 ? 'bg-gold-400 text-obsidian-900' : 'bg-white/5'}`}>{i + 1}</span>
+            className={`inline-flex items-center gap-1.5 min-h-[32px] pl-1 pr-3 rounded-full border text-xs font-medium transition ${step === i + 1 ? 'bg-gold-400/15 border-gold-400/60 text-gold-300' : 'border-white/10 text-obsidian-300 hover:border-white/25'}`}>
+            <span className={`w-6 h-6 rounded-full inline-flex items-center justify-center text-[11px] font-semibold ${step === i + 1 ? 'bg-gold-400 text-obsidian-900' : 'bg-white/5'}`}>{i + 1}</span>
             {t}
             {errCount[i + 1] ? <span className="min-w-[20px] h-5 px-1.5 rounded-full bg-amber-500/80 text-obsidian-900 text-xs font-bold inline-flex items-center justify-center">{errCount[i + 1]}</span> : null}
           </button>
@@ -143,7 +143,7 @@ export default function SetEditorPage() {
           {step === 5 && <SetTry {...props} />}
           {step === 6 && <SetMedia {...props} />}
           <div className="flex justify-between mt-2">
-            {step > 1 ? <button type="button" className="btn-glass !px-5 !py-3" onClick={() => { setStep(step - 1); window.scrollTo(0, 0); }}><ArrowLeft size={14} /> Back</button> : <span />}
+            {step > 1 ? <button type="button" className="btn-glass" onClick={() => { setStep(step - 1); window.scrollTo(0, 0); }}><ArrowLeft size={14} /> Back</button> : <span />}
             {step < 6 ? <button type="button" className="btn-liquid-gold" onClick={() => { setStep(step + 1); window.scrollTo(0, 0); }}>Next: {STEPS[step]} <ArrowRight size={14} /></button>
               : <button type="button" className="btn-liquid-gold" disabled={saving} onClick={save}><Save size={14} /> {saving ? "Saving…" : "Save set"}</button>}
           </div>

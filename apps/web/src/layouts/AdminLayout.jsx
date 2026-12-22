@@ -32,20 +32,20 @@ const NavGroup = ({ icon: Icon, label, items, current, onNavigate, nested = fals
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}
         aria-controls={listId}
-        className={nested ? `relative w-full flex items-center gap-3 pl-9 pr-3 py-2 rounded-lg text-[13px] font-medium transition-all duration-200 ${
+        className={nested ? `relative w-full flex items-center gap-2.5 pl-8 pr-2.5 py-1.5 rounded-lg text-[13px] font-medium transition-all duration-200 ${
           current ? 'text-gold-600' : 'text-obsidian-400 hover:bg-obsidian-700/40 hover:text-obsidian-100'
-        }` : `relative w-full mt-1 flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all duration-300 ${
+        }` : `relative w-full flex items-center gap-2.5 px-2.5 py-[7px] rounded-lg text-[13px] font-medium transition-colors duration-200 ${
           current
-            ? 'bg-gold-500/10 text-gold-600 border border-gold-400/40'
-            : 'text-obsidian-300 hover:bg-obsidian-700/40 hover:text-obsidian-100 border border-transparent'
+            ? 'text-gold-600'
+            : 'text-obsidian-300 hover:bg-obsidian-700/40 hover:text-obsidian-100'
         }`}
       >
-        {current && !nested && <span className="absolute left-0 top-1/2 -translate-y-1/2 w-1 h-6 bg-gold-500 rounded-r-full shadow-gold-glow" />}
-        <Icon size={nested ? 14 : 17} strokeWidth={current ? 2 : 1.75} className={current ? 'text-gold-500' : nested ? 'text-obsidian-500' : 'text-obsidian-400'} />
+        
+        <Icon size={nested ? 14 : 16} strokeWidth={current ? 2 : 1.75} className={current ? 'text-gold-500' : nested ? 'text-obsidian-500' : 'text-obsidian-400'} />
         <span className="flex-1 text-left">{label}</span>
         <ChevronDown size={14} className={`text-obsidian-400 transition-transform duration-300 ${open ? 'rotate-180' : ''}`} />
       </button>
-      <div id={listId} hidden={!open} className={nested ? 'ml-[43px] my-1 border-l border-obsidian-700/60 space-y-0.5' : 'mt-1 space-y-0.5'}>
+      <div id={listId} hidden={!open} className={nested ? 'ml-[38px] my-1 border-l border-obsidian-700/60 space-y-0.5' : 'mt-1 space-y-0.5'}>
         {items.map(({ key, to, label: text, icon: ItemIcon, active, items: inner }) => (inner ? (
           <NavGroup key={key} nested icon={ItemIcon} label={text} items={inner} current={active} onNavigate={onNavigate} />
         ) : (
@@ -54,7 +54,7 @@ const NavGroup = ({ icon: Icon, label, items, current, onNavigate, nested = fals
             to={to}
             onClick={onNavigate}
             aria-current={active ? 'page' : undefined}
-            className={`relative flex items-center gap-3 ${nested ? 'ml-1.5 pl-2.5 !gap-2.5' : 'pl-9'} pr-3 py-2 rounded-lg text-[13px] font-medium transition-all duration-200 ${
+            className={`relative flex items-center gap-2.5 ${nested ? 'ml-1.5 pl-2.5' : 'pl-8'} pr-2.5 py-1.5 rounded-lg text-[13px] font-medium transition-all duration-200 ${
               active ? 'bg-gold-400/10 text-gold-500' : 'text-obsidian-400 hover:bg-obsidian-700/40 hover:text-obsidian-100'
             }`}
           >
@@ -106,7 +106,7 @@ const AdminLayout = () => {
   const isDark = theme === 'dark';
 
   return (
-    <div className="min-h-screen bg-obsidian-900 relative overflow-clip">
+    <div className="admin-ui min-h-screen bg-obsidian-900 relative overflow-clip">
       <div
         className="glow-orb w-[500px] h-[500px] bg-gold-500/6 top-20 right-0 fixed"
         aria-hidden="true"
@@ -152,13 +152,13 @@ const AdminLayout = () => {
         id="admin-sidebar"
         aria-label="Admin navigation"
         {...(drawerHidden ? { inert: '', 'aria-hidden': true } : {})}
-        className={`print:hidden fixed top-0 left-0 h-full w-64 bg-obsidian-950/95 border-r border-obsidian-700/40 transition-transform duration-300 z-40 overflow-y-auto scrollbar-thin ${
+        className={`print:hidden fixed top-0 left-0 h-full w-64 lg:w-56 bg-obsidian-950/95 border-r border-obsidian-700/40 transition-transform duration-300 z-40 overflow-y-auto scrollbar-thin ${
           sidebarOpen ? 'translate-x-0' : '-translate-x-full'
         } lg:translate-x-0`}
       >
-        <div className="p-5 border-b border-obsidian-700/40">
+        <div className="px-4 py-4 border-b border-obsidian-700/40">
           <div className="flex items-center justify-between">
-            <h2 className="text-xl font-serif font-semibold">
+            <h2 className="text-lg font-serif font-semibold">
               <span className="text-gradient-gold">Luxe</span>
               <span className="text-obsidian-50">Admin</span>
             </h2>
@@ -170,20 +170,20 @@ const AdminLayout = () => {
               <X size={18} />
             </button>
           </div>
-          <p className="text-xs text-obsidian-400 mt-2 truncate font-medium">
+          <p className="text-xs text-obsidian-400 mt-1 truncate">
             {user?.email}
           </p>
           {roleName && <p className="text-[11px] text-gold-500/80 mt-0.5 truncate">{roleName}</p>}
         </div>
 
-        <nav className="p-3 pb-24">
+        <nav className="px-2.5 py-3 pb-24">
           {NAV_SECTIONS.map((section) => {
             const items = section.items.filter(visible);
             const showConfig = section.config && can('pricing');
             if (!items.length && !showConfig) return null;
             return (
-              <div key={section.title} className="mb-5">
-                <p className="px-3 py-1.5 text-xs font-bold text-gold-500/80 uppercase tracking-[0.24em]">
+              <div key={section.title} className="mb-4">
+                <p className="px-2.5 pb-1 text-[11px] font-medium text-obsidian-500">
                   {section.title}
                 </p>
                 {showConfig && (
@@ -199,7 +199,7 @@ const AdminLayout = () => {
                   </>
                 )}
                 {items.length > 0 && (
-                  <div className="space-y-0.5 mt-1">
+                  <div className="space-y-px">
                     {items.map((item) => (
                       <NavLink
                         key={item.path}
@@ -207,19 +207,16 @@ const AdminLayout = () => {
                         end={item.end}
                         onClick={() => setSidebarOpen(false)}
                         className={({ isActive }) =>
-                          `relative flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all duration-300 ${
+                          `relative flex items-center gap-2.5 px-2.5 py-[7px] rounded-lg text-[13px] font-medium transition-colors duration-200 ${
                             isActive
-                              ? 'bg-gold-500/10 text-gold-600 border border-gold-400/40'
-                              : 'text-obsidian-300 hover:bg-obsidian-700/40 hover:text-obsidian-100 border border-transparent'
+                              ? 'bg-gold-500/10 text-gold-600'
+                              : 'text-obsidian-300 hover:bg-obsidian-700/40 hover:text-obsidian-100'
                           }`
                         }
                       >
                         {({ isActive }) => (
                           <>
-                            {isActive && (
-                              <span className="absolute left-0 top-1/2 -translate-y-1/2 w-1 h-6 bg-gold-500 rounded-r-full shadow-gold-glow" />
-                            )}
-                            <item.icon size={17} strokeWidth={isActive ? 2 : 1.75} className={isActive ? 'text-gold-500' : 'text-obsidian-400'} />
+                            <item.icon size={16} strokeWidth={isActive ? 2 : 1.75} className={isActive ? 'text-gold-500' : 'text-obsidian-400'} />
                             <span>{item.label}</span>
                           </>
                         )}
@@ -234,24 +231,24 @@ const AdminLayout = () => {
           {/* ============================================ */}
           {/* Bottom actions */}
           {/* ============================================ */}
-          <div className="pt-4 mt-4 border-t border-obsidian-700/40 space-y-0.5">
+          <div className="pt-3 mt-3 border-t border-obsidian-700/40 space-y-px">
             <button
               onClick={toggleTheme}
-              className="hidden lg:flex items-center gap-3 w-full px-3 py-2.5 rounded-xl text-sm font-medium text-obsidian-300 hover:bg-obsidian-700/40 hover:text-gold-500 transition-colors"
+              className="hidden lg:flex items-center gap-3 w-full px-2.5 py-[7px] rounded-lg text-[13px] font-medium text-obsidian-300 hover:bg-obsidian-700/40 hover:text-gold-500 transition-colors"
             >
               {isDark ? (
-                <Sun size={17} strokeWidth={1.75} className="text-gold-500/80" />
+                <Sun size={16} strokeWidth={1.75} className="text-gold-500/80" />
               ) : (
-                <Moon size={17} strokeWidth={1.75} className="text-gold-500/80" />
+                <Moon size={16} strokeWidth={1.75} className="text-gold-500/80" />
               )}
               <span>{isDark ? 'Light Mode' : 'Dark Mode'}</span>
             </button>
 
             <NavLink
               to="/"
-              className="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-obsidian-300 hover:bg-obsidian-700/40 hover:text-obsidian-100 transition-colors"
+              className="flex items-center gap-3 px-2.5 py-[7px] rounded-lg text-[13px] font-medium text-obsidian-300 hover:bg-obsidian-700/40 hover:text-obsidian-100 transition-colors"
             >
-              <Home size={17} strokeWidth={1.75} className="text-gold-500/80" />
+              <Home size={16} strokeWidth={1.75} className="text-gold-500/80" />
               <span>Back to Store</span>
             </NavLink>
 
@@ -260,9 +257,9 @@ const AdminLayout = () => {
                 logout();
                 navigate('/admin/login');
               }}
-              className="flex items-center gap-3 w-full px-3 py-2.5 rounded-xl text-sm font-medium text-obsidian-300 hover:bg-ruby-500/10 hover:text-ruby-500 transition-colors"
+              className="flex items-center gap-3 w-full px-2.5 py-[7px] rounded-lg text-[13px] font-medium text-obsidian-300 hover:bg-ruby-500/10 hover:text-ruby-500 transition-colors"
             >
-              <LogOut size={17} strokeWidth={1.75} />
+              <LogOut size={16} strokeWidth={1.75} />
               <span>Logout</span>
             </button>
           </div>
@@ -276,7 +273,7 @@ const AdminLayout = () => {
         />
       )}
 
-      <div className="lg:ml-64 pt-14 lg:pt-0 relative z-10 print:ml-0 print:pt-0">
+      <div className="lg:ml-56 pt-14 lg:pt-0 relative z-10 print:ml-0 print:pt-0">
         <main className="min-h-screen">
           <ErrorBoundary resetKey={location.pathname} homeHref="/admin">
             <Outlet />

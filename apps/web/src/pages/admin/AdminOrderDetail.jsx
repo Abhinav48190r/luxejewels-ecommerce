@@ -177,16 +177,16 @@ const AdminOrderDetail = () => {
         </div>
 
         <div className="flex gap-3 self-start md:self-auto">
-          <Link to={`/invoice/${order.id}`} className="btn-glass !py-3 !px-5 !text-xs">
+          <Link to={`/invoice/${order.id}`} className="btn-glass !text-xs">
             <Printer size={14} />
             {INVOICE_AT.includes(order.status) ? 'Invoice' : 'Order summary'}
           </Link>
           {order.isGift && (
-            <Link to={`/invoice/${order.id}?slip=1`} className="btn-glass !py-3 !px-5 !text-xs">Gift slip</Link>
+            <Link to={`/invoice/${order.id}?slip=1`} className="btn-glass !text-xs">Gift slip</Link>
           )}
           <button
             onClick={() => window.print()}
-            className="btn-glass !py-3 !px-5 !text-xs"
+            className="btn-glass !text-xs"
           >
             <Printer size={14} />
             Print

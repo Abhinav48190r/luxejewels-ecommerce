@@ -184,7 +184,7 @@ function RuleEditor({ M, r, change, onRemove, onDone }) {
       </div>
       <div className="mt-4 flex items-center justify-between gap-3">
         <button type="button" onClick={() => { if (window.confirm(`Delete "${r.name}"? It is only removed for good when you save.`)) onRemove(); }} className="inline-flex items-center gap-2 min-h-[40px] text-xs font-semibold text-obsidian-400 hover:text-ruby-400"><Trash2 size={14} /> Delete rule</button>
-        <button type="button" className="btn-glass !px-5 !py-2 text-xs" onClick={onDone}>Done</button>
+        <button type="button" className="btn-glass !py-2 text-xs" onClick={onDone}>Done</button>
       </div>
     </div>
   );

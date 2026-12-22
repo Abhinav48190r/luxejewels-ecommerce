@@ -185,13 +185,13 @@ const AdminAnalytics = () => {
               <label htmlFor="an-to" className="block text-xs text-obsidian-400 mb-1">To</label>
               <input id="an-to" type="date" min={from} max={today} value={to} onChange={(e) => setTo(e.target.value)} className="input-glass !w-auto !py-2.5" />
             </div>
-            <button type="submit" className="btn-liquid-gold !py-2.5">Apply</button>
+            <button type="submit" className="btn-liquid-gold">Apply</button>
           </form>
         ) : <p className="text-sm text-obsidian-400">{data?.period?.label}</p>}
         <div className="flex flex-wrap gap-2" aria-label="Export sales report">
-          <button type="button" onClick={() => download('xlsx')} disabled={!!exporting} className="btn-glass !py-2.5">{exporting === 'xlsx' ? 'Preparing…' : 'Excel'}</button>
-          <button type="button" onClick={() => download('csv')} disabled={!!exporting} className="btn-glass !py-2.5">{exporting === 'csv' ? 'Preparing…' : 'CSV'}</button>
-          <a href={`/report/sales?${new URLSearchParams(params).toString()}`} target="_blank" rel="noopener" className="btn-glass !py-2.5">PDF</a>
+          <button type="button" onClick={() => download('xlsx')} disabled={!!exporting} className="btn-glass">{exporting === 'xlsx' ? 'Preparing…' : 'Excel'}</button>
+          <button type="button" onClick={() => download('csv')} disabled={!!exporting} className="btn-glass">{exporting === 'csv' ? 'Preparing…' : 'CSV'}</button>
+          <a href={`/report/sales?${new URLSearchParams(params).toString()}`} target="_blank" rel="noopener" className="btn-glass">PDF</a>
         </div>
       </div>
       {error && data && <p className="mb-6 text-sm text-ruby-400" role="alert">{error}</p>}

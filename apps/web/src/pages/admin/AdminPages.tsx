@@ -158,11 +158,11 @@ export default function AdminPages() {
             <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
               <h2 id="pg-heading" className="font-serif text-2xl text-obsidian-50">/{current.slug}</h2>
               <div className="flex flex-wrap gap-2">
-                <Link to={`/${current.slug}`} target="_blank" rel="noopener" className="btn-glass !py-2.5 !px-4 !text-xs"><ExternalLink size={14} /> View page</Link>
+                <Link to={`/${current.slug}`} target="_blank" rel="noopener" className="btn-glass !px-4 !text-xs"><ExternalLink size={14} /> View page</Link>
                 {current.customised && (
-                  <button type="button" onClick={() => setConfirmReset(true)} className="btn-glass !py-2.5 !px-4 !text-xs"><RotateCcw size={14} /> Reset</button>
+                  <button type="button" onClick={() => setConfirmReset(true)} className="btn-glass !px-4 !text-xs"><RotateCcw size={14} /> Reset</button>
                 )}
-                <button type="button" onClick={save} disabled={!dirty || saving} className="btn-liquid-gold !py-2.5 !px-5 !text-xs" data-testid="page-save">
+                <button type="button" onClick={save} disabled={!dirty || saving} className="btn-liquid-gold !text-xs" data-testid="page-save">
                   {saving ? <Loader2 size={14} className="animate-spin" /> : <Save size={14} />} {dirty ? 'Save changes' : 'Saved'}
                 </button>
               </div>

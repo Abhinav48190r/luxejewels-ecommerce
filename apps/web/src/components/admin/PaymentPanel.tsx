@@ -79,7 +79,7 @@ export default function PaymentPanel({ order, canRefund, onChanged }: { order: O
         <div className="flex flex-wrap items-center justify-between gap-3 p-4 mb-5 rounded-lg border border-amber-500/40 text-sm text-amber-500" role="status">
           <span>{inr(left)} is waiting to go back to the customer.</span>
           {canRefund && (
-            <button type="button" onClick={openRefund} className="btn-liquid-gold !py-2.5 !px-5 !text-xs" data-testid="approve-refund">
+            <button type="button" onClick={openRefund} className="btn-liquid-gold !text-xs" data-testid="approve-refund">
               <RotateCcw size={14} /> Approve refund
             </button>
           )}

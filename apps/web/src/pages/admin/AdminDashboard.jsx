@@ -143,43 +143,29 @@ const AdminDashboard = () => {
       </div>
 
       {/* STATS CARDS */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 mb-8">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
         {stats.map((stat) => (
-          <div key={stat.label} className="glass-card p-6">
-            <div className="flex items-start justify-between mb-5">
-              <div className="w-11 h-11 rounded-xl bg-gold-500/10 border border-gold-400/30 flex items-center justify-center">
-                <stat.icon size={18} className="text-gold-400" strokeWidth={1.5} />
-              </div>
+          <div key={stat.label} className="glass-card px-4 py-3.5">
+            <div className="flex items-center justify-between gap-2">
+              <p className="text-xs font-medium text-obsidian-400">{stat.label}</p>
+              <stat.icon size={15} className="text-gold-500" strokeWidth={1.75} aria-hidden="true" />
+            </div>
+            <div className="flex items-baseline gap-2 mt-1.5">
+              <p className="font-sans text-2xl leading-none font-semibold text-obsidian-50 tracking-tight tabular-nums">{stat.value}</p>
               {stat.change !== 0 && (
-                <div
-                  className={`flex items-center gap-1 text-xs font-semibold px-2 py-1 rounded-full ${
-                    stat.change > 0
-                      ? 'text-jade-300 bg-jade-500/10 border border-jade-500/30'
-                      : 'text-ruby-300 bg-ruby-500/10 border border-ruby-500/30'
-                  }`}
-                >
-                  {stat.change > 0 ? (
-                    <ArrowUpRight size={12} />
-                  ) : (
-                    <ArrowDownRight size={12} />
-                  )}
+                <span className={`inline-flex items-center gap-0.5 text-xs font-semibold ${stat.change > 0 ? 'text-jade-400' : 'text-ruby-400'}`}>
+                  {stat.change > 0 ? <ArrowUpRight size={12} /> : <ArrowDownRight size={12} />}
                   {Math.abs(stat.change)}%
-                </div>
+                </span>
               )}
             </div>
-            <p className="font-sans text-[28px] leading-none font-semibold text-obsidian-50 tracking-tight tabular-nums mb-2">
-              {stat.value}
-            </p>
-            <p className="text-xs uppercase tracking-[0.24em] text-gold-500">
-              {stat.label}
-            </p>
-            {stat.hint && <p className="text-xs text-obsidian-400 mt-1">{stat.hint}</p>}
+            {stat.hint && <p className="text-xs text-obsidian-500 mt-1">{stat.hint}</p>}
           </div>
         ))}
       </div>
 
       {/* SALES TREND + ORDER STATUS */}
-      <div className="grid lg:grid-cols-3 gap-6 mb-8">
+      <div className="grid lg:grid-cols-3 gap-4 mb-6">
         <ChartCard
           title="Sales Trend"
           subtitle={`Revenue and orders over selected range`}

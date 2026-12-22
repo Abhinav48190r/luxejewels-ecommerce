@@ -244,14 +244,14 @@ const AdminShipping = () => {
                   <div className="flex gap-3 flex-wrap">
                     <button
                       onClick={() => openShipModal(order)}
-                      className="btn-liquid-gold !text-xs !px-5 !py-2.5"
+                      className="btn-liquid-gold !text-xs"
                     >
                       {order.status === 'SHIPPED' ? 'Update Tracking' : 'Mark Shipped'}
                     </button>
                     {order.status === 'SHIPPED' && (
                       <button
                         onClick={() => handleMarkDelivered(order)}
-                        className="btn-glass !text-xs !px-5 !py-2.5"
+                        className="btn-glass !text-xs"
                       >
                         <CheckCircle size={13} />
                         Delivered

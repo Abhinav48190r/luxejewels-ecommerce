@@ -174,9 +174,9 @@ const AdminInventory = () => {
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
-          <button type="button" onClick={() => exportStock('csv')} className="btn-glass !py-2.5"><Download size={14} /> CSV</button>
-          <button type="button" onClick={() => exportStock('xlsx')} className="btn-glass !py-2.5"><Download size={14} /> Excel</button>
-          <label className={`btn-liquid-gold !py-2.5 cursor-pointer ${importing ? 'opacity-60 pointer-events-none' : ''}`}>
+          <button type="button" onClick={() => exportStock('csv')} className="btn-glass"><Download size={14} /> CSV</button>
+          <button type="button" onClick={() => exportStock('xlsx')} className="btn-glass"><Download size={14} /> Excel</button>
+          <label className={`btn-liquid-gold cursor-pointer ${importing ? 'opacity-60 pointer-events-none' : ''}`}>
             <Upload size={14} /> {importing && !preview ? 'Reading…' : 'Import CSV'}
             <input type="file" accept=".csv,text/csv" className="sr-only" onChange={pickImport} />
           </label>
@@ -273,7 +273,7 @@ const AdminInventory = () => {
               className="input-glass pl-11"
             />
           </div>
-          <button type="submit" className="btn-liquid-gold !px-6 !py-3 !text-xs">
+          <button type="submit" className="btn-liquid-gold !text-xs">
             Search
           </button>
           <button

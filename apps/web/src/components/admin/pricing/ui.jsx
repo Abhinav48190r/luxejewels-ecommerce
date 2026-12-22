@@ -21,12 +21,12 @@ export const uid = (p = 'x') => p + Date.now().toString(36) + Math.random().toSt
 
 // ---------- layout ----------
 export const Card = ({ title, hint, right, children, className = '' }) => (
-  <section className={`glass-panel p-5 lg:p-6 mb-5 ${className}`}>
+  <section className={`glass-panel p-4 lg:p-5 mb-4 ${className}`}>
     {(title || right) && (
-      <div className="flex flex-wrap items-start justify-between gap-3 mb-3">
+      <div className="flex flex-wrap items-start justify-between gap-3 mb-2">
         <div>
-          {title && <h2 className="font-serif text-xl text-obsidian-50">{title}</h2>}
-          {hint && <p className="text-sm text-obsidian-400 mt-1">{hint}</p>}
+          {title && <h2 className="text-[15px] font-semibold text-obsidian-50">{title}</h2>}
+          {hint && <p className="text-xs text-obsidian-400 mt-0.5">{hint}</p>}
         </div>
         {right && <div className="flex flex-wrap gap-2 items-center">{right}</div>}
       </div>
@@ -38,21 +38,21 @@ export const Card = ({ title, hint, right, children, className = '' }) => (
 // One folded group of fields inside an editor: a title and, while closed, what is in it.
 export function Fold({ title, summary, open, onToggle, children }) {
   return (
-    <div className="mt-4 rounded-xl border border-white/10">
-      <button type="button" aria-expanded={open} onClick={onToggle} className="w-full min-h-[48px] px-4 py-2 flex items-center justify-between gap-3 text-left">
+    <div className="mt-3 rounded-lg border border-white/10">
+      <button type="button" aria-expanded={open} onClick={onToggle} className="w-full min-h-[40px] px-3 py-1.5 flex items-center justify-between gap-3 text-left">
         <span className="text-sm"><b className="text-obsidian-100">{title}</b> <span className="text-obsidian-400 sm:ml-2">{summary}</span></span>
         <ChevronDown size={16} className={`shrink-0 text-obsidian-400 transition-transform ${open ? 'rotate-180' : ''}`} aria-hidden="true" />
       </button>
-      {open && <div className="px-4 pb-4">{children}</div>}
+      {open && <div className="px-3 pb-3">{children}</div>}
     </div>
   );
 }
 
-export const Grid = ({ children, cols = 'md:grid-cols-3' }) => <div className={`grid grid-cols-1 sm:grid-cols-2 ${cols} gap-4 mt-3`}>{children}</div>;
+export const Grid = ({ children, cols = 'md:grid-cols-3' }) => <div className={`grid grid-cols-1 sm:grid-cols-2 ${cols} gap-x-4 gap-y-3 mt-2`}>{children}</div>;
 
 export const Field = ({ label, hint, error, children }) => (
-  <label className="flex flex-col gap-1.5 min-w-0">
-    <span className="text-xs font-semibold uppercase tracking-[0.2em] text-gold-400/80">{label}</span>
+  <label className="flex flex-col gap-1 min-w-0">
+    <span className="text-xs font-medium text-obsidian-300">{label}</span>
     {children}
     {hint && !error && <span className="text-xs text-obsidian-500">{hint}</span>}
     {error && <span className="text-xs text-ruby-400 font-medium break-words">{error}</span>}
@@ -231,12 +231,12 @@ export const DelBtn = ({ onClick, label = 'Remove', confirm = true }) => (
 );
 
 export const Table = ({ head, children }) => (
-  <div className="overflow-x-auto rounded-xl border border-white/10 mt-3">
+  <div className="overflow-x-auto rounded-lg border border-white/10 mt-2">
     <table className="w-full text-sm">
       <thead>
         <tr className="bg-white/[0.03]">
           {head.map((h, i) => (
-            <th key={i} className={`px-3 py-2.5 text-left text-xs font-semibold uppercase tracking-wider text-obsidian-400 whitespace-nowrap ${h?.r ? 'text-right' : ''}`}>{h?.t ?? h}</th>
+            <th key={i} className={`px-3 py-2 text-left text-[11px] font-semibold uppercase tracking-wide text-obsidian-400 whitespace-nowrap ${h?.r ? 'text-right' : ''}`}>{h?.t ?? h}</th>
           ))}
         </tr>
       </thead>

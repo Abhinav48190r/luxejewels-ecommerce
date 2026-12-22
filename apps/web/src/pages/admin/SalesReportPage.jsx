@@ -27,7 +27,7 @@ export default function SalesReportPage() {
       <style>{`@media print { @page { size: A4 landscape; margin: 10mm; } .no-print { display: none !important; } .invoice-sheet { border: 0 !important; padding: 0 !important; max-width: none !important; } .invoice-sheet * { color: #000 !important; } tr { break-inside: avoid; } }`}</style>
       <div className="no-print max-w-[1100px] mx-auto mb-4 flex justify-between gap-3">
         <Link to="/admin/analytics" className="inline-flex items-center gap-2 min-h-[44px] text-sm text-obsidian-300 hover:text-gold-500"><ArrowLeft size={16} /> Analytics</Link>
-        <button type="button" onClick={() => window.print()} className="btn-liquid-gold !py-2.5"><Printer size={16} /> Print / Save PDF</button>
+        <button type="button" onClick={() => window.print()} className="btn-liquid-gold"><Printer size={16} /> Print / Save PDF</button>
       </div>
 
       <article className="invoice-sheet max-w-[1100px] mx-auto bg-[var(--color-surface)] border border-[var(--color-border)] p-6 sm:p-10 text-sm text-[var(--color-text)]" style={{ borderRadius: 'var(--radius-lg)' }}>

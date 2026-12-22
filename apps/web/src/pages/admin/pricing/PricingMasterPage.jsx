@@ -184,7 +184,7 @@ export default function PricingMasterPage() {
         </div>
         <div className="flex gap-3 flex-wrap items-center">
           {dirty && <Tag tone="warn">Unsaved changes</Tag>}
-          <button type="button" className="btn-glass !px-5 !py-3" onClick={() => (dirty && !window.confirm('Discard unsaved changes?') ? null : load())}><RefreshCw size={14} /> Reload</button>
+          <button type="button" className="btn-glass" onClick={() => (dirty && !window.confirm('Discard unsaved changes?') ? null : load())}><RefreshCw size={14} /> Reload</button>
           <button type="button" className="btn-liquid-gold" disabled={!dirty || saving} onClick={() => save()}><Save size={14} /> {saving ? 'Saving…' : 'Save Master Panel'}</button>
         </div>
       </div>
@@ -206,15 +206,15 @@ export default function PricingMasterPage() {
                 {broken.map((x, i) => <li key={i} className="py-1.5 border-t border-white/5"><b className="text-obsidian-100">{x.name}</b> <span className="text-obsidian-400">loses {x.gone.join(', ')}</span></li>)}
               </ul>
               <div className="flex flex-wrap justify-end gap-2 mt-4">
-                <button type="button" className="btn-glass !py-2.5 !px-4 !text-xs" disabled={saving} onClick={() => save(true)}>{saving ? 'Saving…' : 'Save anyway'}</button>
-                <button type="button" className="btn-liquid-gold !py-2.5 !px-5 !text-xs" onClick={() => setBroken(null)}>Go back and fix</button>
+                <button type="button" className="btn-glass !px-4 !text-xs" disabled={saving} onClick={() => save(true)}>{saving ? 'Saving…' : 'Save anyway'}</button>
+                <button type="button" className="btn-liquid-gold !text-xs" onClick={() => setBroken(null)}>Go back and fix</button>
               </div>
             </div>
           ) : <div className="glass-panel px-4 py-3 flex flex-wrap items-center justify-between gap-3 border border-amber-500/40 shadow-float">
             <span className="text-sm text-obsidian-100">You have unsaved changes — prices update only after you save.</span>
             <div className="flex gap-2">
-              <button type="button" className="btn-glass !py-2.5 !px-4 !text-xs" onClick={() => (window.confirm('Discard unsaved changes?') ? load() : null)}>Discard</button>
-              <button type="button" className="btn-liquid-gold !py-2.5 !px-5 !text-xs" disabled={saving} onClick={() => save()}><Save size={14} /> {saving ? 'Saving…' : 'Save Master Panel'}</button>
+              <button type="button" className="btn-glass !px-4 !text-xs" onClick={() => (window.confirm('Discard unsaved changes?') ? load() : null)}>Discard</button>
+              <button type="button" className="btn-liquid-gold !text-xs" disabled={saving} onClick={() => save()}><Save size={14} /> {saving ? 'Saving…' : 'Save Master Panel'}</button>
             </div>
           </div>}
         </div>

@@ -606,3 +606,39 @@ button[class*="tawk"] {
   a { color: #111 !important; text-decoration: none !important; }
   img { max-width: 100% !important; }
 }
+
+/* ==========================================================================
+   ADMIN: compact, quiet density (desktop only; touch sizes stay on small screens)
+   Scoped to .admin-ui (AdminLayout), so the storefront is untouched.
+   ========================================================================== */
+@media (min-width: 1024px) {
+  .admin-ui main .lg\:p-10 { padding: 1.75rem 2rem; }
+  .admin-ui h1.font-serif { font-size: 1.625rem; line-height: 2.125rem; letter-spacing: -0.01em; }
+  .admin-ui h2.font-serif { font-size: 1.0625rem; line-height: 1.5rem; font-weight: 600; }
+  .admin-ui .eyebrow { font-size: 11px; letter-spacing: 0.1em; }
+
+  .admin-ui .glass-panel, .admin-ui .glass-card { border-radius: 10px; }
+  .admin-ui .glass-panel.p-8, .admin-ui .glass-panel.lg\:p-8, .admin-ui .glass-panel.p-7, .admin-ui .glass-panel.lg\:p-7,
+  .admin-ui .glass-panel.p-6, .admin-ui .glass-panel.lg\:p-6, .admin-ui .glass-panel.sm\:p-6 { padding: 1.25rem; }
+  .admin-ui .glass-panel.p-5, .admin-ui .glass-panel.lg\:p-5 { padding: 1rem 1.125rem; }
+
+  .admin-ui .input-glass { min-height: 36px; padding-top: 0.375rem; padding-bottom: 0.375rem; font-size: 14px; border-radius: 8px; }
+  .admin-ui .input-glass:not([class*="pl-"]):not([class*="pr-"]) { padding-left: 0.625rem; padding-right: 0.625rem; }
+  .admin-ui textarea.input-glass { padding-top: 0.5rem; padding-bottom: 0.5rem; }
+  .admin-ui .btn-glass, .admin-ui .btn-liquid-gold { min-height: 36px; padding: 0.4375rem 0.875rem; font-size: 13px; border-radius: 8px; }
+
+  .admin-ui thead th { font-size: 11px; letter-spacing: 0.06em; font-weight: 600; }
+  .admin-ui td.py-4, .admin-ui td.py-5, .admin-ui td.px-6.py-4 { padding-top: 0.625rem; padding-bottom: 0.625rem; }
+  .admin-ui th.py-4, .admin-ui th.py-5 { padding-top: 0.625rem; padding-bottom: 0.625rem; }
+}
+/* loud gold, wide-spaced capitals read as clutter: labels become small muted text (buttons keep their state colour) */
+.admin-ui [class*="tracking-[0.24em]"], .admin-ui [class*="tracking-[0.2em]"] { letter-spacing: 0.08em; }
+.admin-ui .uppercase[class*="text-gold-"]:not(button):not(a):not([role="tab"]),
+.admin-ui thead th[class*="text-gold-"] { color: var(--color-text-muted) !important; }
+@media (min-width: 1024px) {
+  .admin-ui .eyebrow.mb-3, .admin-ui .eyebrow.mb-2 { margin-bottom: 0.25rem; }
+  .admin-ui main .mb-8, .admin-ui main .lg\:mb-10, .admin-ui main .mb-10 { margin-bottom: 1.25rem; }
+}
+@media (min-width: 1024px) {
+  .admin-ui main h1 + p { font-size: 14px; line-height: 1.4rem; margin-top: 0.25rem; }
+}

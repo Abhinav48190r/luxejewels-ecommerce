@@ -87,7 +87,7 @@ const AdminChatHistory = () => {
               className="input-glass pl-11"
             />
           </div>
-          <button type="submit" className="btn-liquid-gold !px-6 !py-3 !text-xs">
+          <button type="submit" className="btn-liquid-gold !text-xs">
             Search
           </button>
         </form>
