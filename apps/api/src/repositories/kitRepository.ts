@@ -226,7 +226,8 @@ export const kitRepository = {
   remove: (id: string) => prisma.productKit.delete({ where: { id } }),
 
   // ---- saving from the set form
-  categoryExists: async (id: string) => !!(await prisma.category.findUnique({ where: { id }, select: { id: true } })),
+  /** Live store categories, to find the one a set type is shown under. */
+  storeCategories: () => prisma.category.findMany({ where: { isActive: true }, select: { id: true, slug: true, name: true } }),
   uniqueSlug: (name: string, currentId: string | null) => generateUniqueSlug(name, prisma.productKit, currentId),
 
   /** Creates or updates the set with its gallery and collections, in one transaction. */

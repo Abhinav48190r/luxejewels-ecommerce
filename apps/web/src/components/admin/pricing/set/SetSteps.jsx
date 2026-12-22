@@ -1,4 +1,5 @@
 import { inr } from '../../../../services/pricingEngineService';
+import { storeCategoryForSet } from '@luxe/shared/storeCategory';
 import ImageUpload from '../../../common/ImageUpload';
 import SetConfigurator from '../../../kit/SetConfigurator';
 import { StonePicker } from '../product/StoneStep';
@@ -38,14 +39,18 @@ export function template(M, kind) {
 }
 
 // ============================================================ 1. Basics
+const storeHint = (kitType, cats) => {
+  const c = storeCategoryForSet(kitType, cats);
+  return c ? `Shown in the store under ${c.name}` : 'Shown in the store under Sets';
+};
+
 export function SetBasics({ show, M, form, setForm, spec, setSpec, categories, collections, applyTemplate }) {
   const lists = M.lists || {};
   return (
     <Card title="Basics">
       <Grid cols="md:grid-cols-2">
         <Field label="Set name *" error={show && !form.name.trim() ? 'Required' : ''}><TextIn value={form.name} placeholder="e.g. Kundan Hathphool" onChange={(v) => setForm({ ...form, name: v })} /></Field>
-        <Field label="Set type"><Sel value={form.kitType} onChange={(v) => setForm({ ...form, kitType: v })} options={KIT_TYPES} /></Field>
-        <Field label="Store category" hint="Optional"><Sel value={form.categoryId} onChange={(v) => setForm({ ...form, categoryId: v })} options={[['', 'None'], ...categories.map((x) => [x.id, x.name])]} /></Field>
+        <Field label="Set type" hint={storeHint(form.kitType, categories)}><Sel value={form.kitType} onChange={(v) => setForm({ ...form, kitType: v })} options={KIT_TYPES} /></Field>
         <Field label="Design complexity" hint="Components can override"><Sel value={spec.complexity || 'Standard'} onChange={(v) => setSpec(['complexity'], v)} options={M.making.complexity.map((x) => [x.name, `${x.name}${Number(x.pct) ? ` (+${x.pct}% making)` : ''}`])} /></Field>
       </Grid>
       {!spec.components.length && form.kitType !== 'CUSTOM_BUNDLE' && (

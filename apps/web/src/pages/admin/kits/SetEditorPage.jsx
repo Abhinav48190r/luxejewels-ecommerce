@@ -23,7 +23,7 @@ export default function SetEditorPage() {
   const [M, setM] = useState(null);
   const [categories, setCategories] = useState([]);
   const [collections, setCollections] = useState([]);
-  const [form, setForm] = useState({ name: '', kitType: 'HATH_PHOOL', categoryId: '', description: '', collectionIds: [], images: [], isActive: false, isFeatured: false });
+  const [form, setForm] = useState({ name: '', kitType: 'HATH_PHOOL', description: '', collectionIds: [], images: [], isActive: false, isFeatured: false });
   const [spec, setSpecState] = useState(null);
   const [legacy, setLegacy] = useState(false);
   const [step, setStepRaw] = useState(1);
@@ -50,7 +50,7 @@ export default function SetEditorPage() {
           const r = await api.get(`/kits/admin/${id}`);
           const k = r.data.data;
           setForm({
-            name: k.name || '', kitType: k.kitType || 'CUSTOM_BUNDLE', categoryId: k.categoryId || '', description: k.description || '',
+            name: k.name || '', kitType: k.kitType || 'CUSTOM_BUNDLE', description: k.description || '',
             collectionIds: (k.collections || []).map((x) => x.collectionId || x.collection?.id).filter(Boolean),
             images: (k.images || []).map((x) => ({ url: x.url, publicId: x.publicId, altText: x.altText || '', isPrimary: x.isPrimary })),
             isActive: !!k.isActive, isFeatured: !!k.isFeatured, slug: k.slug,

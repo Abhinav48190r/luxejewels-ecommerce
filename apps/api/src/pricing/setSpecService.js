@@ -9,6 +9,7 @@ import cache from "../utils/cache.js";
 import { getEngine } from "./masterStore.js";
 import { num } from "@luxe/shared/pricing/engine";
 import { galleryProblem, cleanGallery } from "@luxe/shared/images";
+import { storeCategoryForSet } from "@luxe/shared/storeCategory";
 
 export const KIT_TYPES = ["HATH_PHOOL", "COUPLE_BANDS", "RING_BRACELET_SET", "NECKLACE_EARRING_SET", "NECKLACE_SET", "BRIDAL_SET", "BANGLE_SET", "ANKLET_SET", "CUSTOM_BUNDLE"];
 
@@ -21,9 +22,6 @@ export async function saveSpecSet(id, body) {
   const name = String(body.name || "").trim();
   if (!name) throw httpError("Set name is required", 400);
   const kitType = KIT_TYPES.includes(body.kitType) ? body.kitType : "CUSTOM_BUNDLE";
-  if (body.categoryId) {
-    if (!(await repo.categoryExists(body.categoryId))) throw httpError("Category not found", 400);
-  }
   const imageProblem = galleryProblem(body.images);
   if (imageProblem) throw httpError(imageProblem, 400);
   const existing = id ? await repo.findWithImageIds(id) : null;
@@ -32,6 +30,10 @@ export async function saveSpecSet(id, body) {
   // component ids must be unique; "follows" must point to an existing component
   const ids = spec.components.map((c) => c.id);
   if (new Set(ids).size !== ids.length) throw httpError("Two components have the same id", 400);
+
+  // The store category follows the set type; a custom bundle keeps whatever it had.
+  const storeCat = storeCategoryForSet(kitType, await repo.storeCategories());
+  const categoryId = storeCat ? storeCat.id : existing?.categoryId ?? null;
 
   const errors = E.validateSet(spec);
   let isActive = body.isActive !== false;
@@ -44,7 +46,7 @@ export async function saveSpecSet(id, body) {
   const ring = spec.components.find((c) => c.cat === "ring" && !c.follows);
   const sections = spec.sections || [];
   const fields = {
-    name, kitType, categoryId: body.categoryId || null,
+    name, kitType, categoryId,
     description: body.description || "", shortDescription: String(body.shortDescription || "").trim().slice(0, 300) || summaryOf(body.description),
     isActive, isFeatured: !!body.isFeatured, isCustomizable: true,
     isBestSeller: sections.includes("Best sellers"), isNewArrival: sections.includes("New arrivals"),

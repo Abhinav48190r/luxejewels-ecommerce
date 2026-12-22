@@ -92,6 +92,15 @@ ok("set image without alt text is a 400", r.s === 400 && /^Image 1 needs alt tex
 r = await call("POST", "/kits/spec", { ...kbody, images: [photo("Bridal set on a velvet stand")] }, T);
 ok("set with alt text saves", r.s === 201 || r.s === 200, `${r.s} ${r.j.message}`);
 const altSet = r.j.data;
+{
+  // the store category follows the set type, whatever the form sends
+  const cats = (await call("GET", "/categories")).j.data || [];
+  const bangles = cats.find((c) => c.slug === "bangles-kadas");
+  r = await call("POST", "/kits/spec", { ...kbody, name: `QA Cat Set ${stamp}`, kitType: "BANGLE_SET", categoryId: cats.find((c) => c.slug === "rings")?.id, images: [] }, T);
+  const catSet = r.j.data?.kit || r.j.data;
+  ok("set store category follows the set type", !!bangles && catSet?.categoryId === bangles.id, `${r.s} ${catSet?.categoryId} want ${bangles?.id}`);
+  if (catSet?.id) await call("DELETE", `/kits/${catSet.id}/permanent`, null, T);
+}
 
 // cleanup
 if (altProduct?.id) await call("DELETE", `/admin/products/${altProduct.id}`, null, T);

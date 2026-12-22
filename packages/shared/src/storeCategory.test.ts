@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { storeCategoryFor, isRuleCategory } from "./storeCategory.ts";
+import { storeCategoryFor, storeCategoryForSet, isRuleCategory } from "./storeCategory.ts";
 
 const cats = [
   { id: "1", slug: "rings", name: "Rings" },
@@ -23,4 +23,12 @@ test("the category picked on the type wins; rule categories are never picked", (
   assert.equal(storeCategoryFor({ id: "ring", name: "Rings", store: "engagement-rings" }, cats)?.slug, "rings");
   assert.equal(storeCategoryFor({ id: "coins", name: "Coins" }, cats), null);
   assert.ok(isRuleCategory(cats[2]) && !isRuleCategory(cats[0]));
+});
+
+test("a set follows its set type", () => {
+  const withWedding = [...cats, { id: "7", slug: "wedding-jewelry", name: "Wedding Jewelry", occasion: "Wedding" }];
+  assert.equal(storeCategoryForSet("BANGLE_SET", withWedding)?.slug, "bangles-kadas");
+  assert.equal(storeCategoryForSet("BRIDAL_SET", withWedding)?.slug, "wedding-jewelry");
+  assert.equal(storeCategoryForSet("CUSTOM_BUNDLE", withWedding), null);
+  assert.equal(storeCategoryForSet("ANKLET_SET", withWedding), null); // no anklets category here
 });

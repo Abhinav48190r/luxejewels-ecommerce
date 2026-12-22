@@ -28,3 +28,15 @@ export function storeCategoryFor(type: JewelleryType | undefined | null, cats: S
     null
   );
 }
+
+/** Store category each set type is shown under. A set mixes pieces, so it follows the set type; rule categories are allowed. */
+export const STORE_OF_SET: Record<string, string> = {
+  HATH_PHOOL: "bracelets", COUPLE_BANDS: "wedding-jewelry", RING_BRACELET_SET: "rings", NECKLACE_EARRING_SET: "necklaces",
+  NECKLACE_SET: "necklaces", BRIDAL_SET: "wedding-jewelry", BANGLE_SET: "bangles-kadas", ANKLET_SET: "anklets",
+};
+
+/** The store category a set of this type is shown under, or null (custom bundles, or the category is missing). */
+export function storeCategoryForSet(kitType: string | undefined | null, cats: StoreCat[]): StoreCat | null {
+  const slug = STORE_OF_SET[String(kitType || "")];
+  return (slug && cats.find((c) => c.isActive !== false && c.slug === slug)) || null;
+}
