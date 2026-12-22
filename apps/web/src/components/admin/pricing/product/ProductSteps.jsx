@@ -1,5 +1,6 @@
 // The six steps of the product editor. All prices shown come from the server preview.
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
+import { createEngine } from '@luxe/shared/pricing/engine';
 import { inr } from '../../../../services/pricingEngineService';
 import VariantList from './VariantList';
 import ImageUpload from '../../../common/ImageUpload';
@@ -94,6 +95,7 @@ export function StepBasics({ show, M, form, setForm, spec, setSpec, categories, 
 // ============================================================ 2. Metal & colour
 export function StepMetals({ M, spec, setSpec, errors }) {
   const isCoin = spec.cat === 'coins';
+  const E = useMemo(() => createEngine(M), [M]);
   return (
     <>
       {errors.some((e) => /metal and purity/.test(e)) && <Note tone="bad">Turn on at least one metal below.</Note>}
@@ -115,6 +117,23 @@ export function StepMetals({ M, spec, setSpec, errors }) {
                 <div className="text-xs text-obsidian-400 mt-4">Colours</div>
                 <Chips all={m.colours} on={s.colours || []} onChange={(v) => setSpec(['metals', m.id, 'colours'], v)} render={(v) => <span className="inline-flex items-center gap-2"><Swatch M={M} c={v} />{v}</span>} />
                 <p className="text-xs text-obsidian-500 mt-3">{(s.purities || []).length} purity × {(s.colours || []).length} colour = {(s.purities || []).length * (s.colours || []).length} combinations</p>
+                {(s.purities || []).length > 0 && (
+                  <div className="mt-4">
+                    <div className="text-xs text-obsidian-400">Rate for this product (optional)</div>
+                    <div className="mt-2 flex flex-wrap gap-3">
+                      {purs.filter((x) => s.purities.includes(x.k)).map((x) => {
+                        const key = `${m.id}:${x.k}`, today = E.pRate(m.id, x.k);
+                        return (
+                          <label key={x.k} className="inline-flex items-center gap-2 text-sm text-obsidian-200">
+                            <span className="w-12 shrink-0 font-semibold">{x.k}</span>
+                            <NumIn className="!w-36" aria-label={`${m.name} ${x.k} rate for this product, rupees per gram`} value={(spec.rateOv || {})[key] ?? ''} placeholder={today ? `${inr(today.sell)}/g today` : '₹ per gram'} onChange={(v) => setSpec(['rateOv', key], v)} />
+                          </label>
+                        );
+                      })}
+                    </div>
+                    <p className="text-xs text-obsidian-500 mt-2">₹ per gram of that purity. Leave blank to follow today&apos;s rate; a typed rate stays fixed for this product.</p>
+                  </div>
+                )}
                 {errors.filter((e) => e.includes(m.name)).map((e) => <Note key={e} tone="bad">{e}</Note>)}
               </>
             )}

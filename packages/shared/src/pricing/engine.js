@@ -32,7 +32,7 @@ export function newProductSpec(master, catId) {
     cat: c.id, sub: "", complexity: "Standard", extra: "",
     metals: {}, wt: {}, sizes: ch ? ch.sizes.map((s) => String(s.l)) : [], baseSize: ch ? ch.base : "", overrides: {},
     stones: { has: false, groups: [], offer: {}, natural: { on: false, list: [] } },
-    variants: {}, makingRule: "", makingMode: "", makingOv: "", wastOv: "", gstOv: "", lab: "", extras: [],
+    variants: {}, rateOv: {}, makingRule: "", makingMode: "", makingOv: "", wastOv: "", gstOv: "", lab: "", extras: [],
   };
 }
 export function newComponent(master, catId, name) {
@@ -91,6 +91,13 @@ export function createEngine(M) {
     const R = M.rates, raw = (basePerG(m) * num(p.pct)) / (num(p0.pct) || 100);
     const sell = r2(raw * (1 + num(R.premium) / 100) * (1 + num(p.adj) / 100)); // the rate is fixed to the paisa, so weight × rate can be checked by hand
     return { sell, cost: r2(sell * (1 - num(R.costBelow) / 100)), exch: sell * (1 - num(R.exchBelow) / 100), buy: sell * (1 - num(R.buyBelow) / 100), raw, isBase: p.k === m.base };
+  }
+  /** Rate for one product: a selling rate typed on the product (₹/g of that purity) wins over today's rate. */
+  function rateFor(p, mid, k) {
+    const ov = ((p && p.rateOv) || {})[`${mid}:${k}`];
+    if (blank(ov) || !(num(ov) > 0)) return pRate(mid, k);
+    const sell = r2(num(ov)), R = M.rates;
+    return { sell, cost: r2(sell * (1 - num(R.costBelow) / 100)), typed: true, isBase: false };
   }
   const rateIsToday = (m) => !!m.updated && String(m.updated).slice(0, 10) === todayS();
   function rateExplain(mid, k) {
@@ -340,7 +347,7 @@ export function createEngine(M) {
    */
   function priceParts(p, v, opt, opts = {}) {
     const st0 = M.settings, m = metalById(v.mid), c = catById(p.cat);
-    const w = weight(p, v.mid, v.k, v.sz), r = pRate(v.mid, v.k), sell = r ? r.sell : 0, costR = r ? r.cost : 0;
+    const w = weight(p, v.mid, v.k, v.sz), r = rateFor(p, v.mid, v.k), sell = r ? r.sell : 0, costR = r ? r.cost : 0;
     const metalBase = r2(w * sell), metalCost = r2(w * costR); // every line is whole paise, so the lines add up exactly
     const mk = makingFor(p, v.mid, v.k, w, metalBase);
     mk.v = r2(mk.v);
@@ -366,7 +373,7 @@ export function createEngine(M) {
     if (st.missing) warnings.push("Some stones have no price in Stone prices");
     if (!(w > 0)) warnings.push("No weight entered");
     return {
-      w, wHow: weightExplain(p, v.mid, v.k, v.sz), rate: r ? r.sell : 0, rateHow: rateExplain(v.mid, v.k),
+      w, wHow: weightExplain(p, v.mid, v.k, v.sz), rate: r ? r.sell : 0, rateHow: r && r.typed ? "rate typed on this product (does not follow today's rate)" : rateExplain(v.mid, v.k),
       metalBase, wastV, wp, makingV: mk.v, mkDesc: mk.desc, rule: mk.rule ? { id: mk.rule.id, name: mk.rule.name } : null,
       stoneV: st.v, stoneLines: st.lines, others, pre, cost,
       metalCost, wastC, labourC, hallmarkC: hm && st0.hallmarkIn === "cost" ? hm : 0,
@@ -492,7 +499,7 @@ export function createEngine(M) {
     }
     for (const pk of pur) {
       const [mid, k] = pk.split(":");
-      if (!pRate(mid, k)) e.push(`No rate for ${metalById(mid).name} ${k}`);
+      if (!rateFor(p, mid, k)) e.push(`No rate for ${metalById(mid).name} ${k}`);
       else if (!ruleFor(p.cat, mid, k).r && !p.makingRule && !(p.makingMode && p.makingOv !== "")) e.push(`No making rule matches ${metalById(mid).name} ${k} ${catById(p.cat).name}`);
     }
     if (catSizes(p).length && !(p.sizes || []).length) e.push("Pick the sizes offered");
@@ -652,7 +659,7 @@ export function createEngine(M) {
   }
 
   return {
-    M, metalById, purity, catById, chartById, stoneT, taxOf, pRate, rateIsToday, rateExplain, ruleFor, groupFor, groupLabel, groupsOf,
+    M, metalById, purity, catById, chartById, stoneT, taxOf, pRate, rateFor, rateIsToday, rateExplain, ruleFor, groupFor, groupLabel, groupsOf,
     qualities, ctFromMm, mmOptions, stoneRate, catSizes, selPurities, physVariants, stoneOptions, weight, baseW,
     priceProduct, productOptions, fromPriceProduct, validateProduct, resolveProductSel,
     priceSet, setOptions, fromPriceSet, validateSet, resolveSetSel, componentSpec, roundP, inr,

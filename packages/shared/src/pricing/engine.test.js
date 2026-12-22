@@ -67,6 +67,20 @@ test("discount only reduces making; margin floor protects the price", () => {
   assert.ok(huge.discount <= huge.makingV);
 });
 
+test("a metal rate typed on the product replaces today's rate for that purity only", () => {
+  const r = ring();
+  const today = E.priceProduct(r, { v: "gold:18K", sz: "6" });
+  r.rateOv = { "gold:18K": 7000 };
+  const typed = E.priceProduct(r, { v: "gold:18K", sz: "6" });
+  assert.equal(typed.ratePerGram, 7000);
+  assert.equal(typed.lines.find((l) => l.k === "metal").value, 21000); // 3 g × ₹7,000
+  assert.match(typed.rateHow, /typed on this product/);
+  assert.notEqual(typed.total, today.total);
+  assert.equal(E.priceProduct(r, { v: "gold:14K", sz: "6" }).ratePerGram, E.pRate("gold", "14K").sell); // 14K still follows today
+  r.rateOv = { "gold:18K": "" };
+  assert.equal(E.priceProduct(r, { v: "gold:18K", sz: "6" }).total, today.total); // blank = today's rate
+});
+
 test("ring with customer-choice centre stone", () => {
   const r = ring();
   r.stones = { has: true, groups: [{ pos: "Centre stone", role: "centre", shape: "Round", mm: 5.2, pcs: 1, setting: "4-prong", price: "choice" }], offer: { lgd: { on: true, clarity: ["VS1"], colour: ["G"], parcel: [], grades: [] } }, natural: { on: false, list: [] } };
