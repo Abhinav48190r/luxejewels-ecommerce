@@ -3,9 +3,13 @@
 import { useState } from 'react';
 import { X } from 'lucide-react';
 import toast from 'react-hot-toast';
-import { NumIn, Sel, uid, num, tag, FIELD, INNER, MARK, AddBox } from './ui';
+import { NumIn, Sel, uid, num, tag, FIELD, INNER, AddBox } from './ui';
 
 const BOX = 'input-glass !min-h-[34px] !py-1 !px-3 text-sm';
+/** One equal-width cell of a tidy grid; gold when open. */
+const CELL = (on) => `relative min-h-[40px] px-2.5 py-1 rounded-md border text-left tabular-nums transition ${on ? 'border-gold-400 bg-gold-400/10' : 'border-white/10 hover:border-white/25 hover:bg-white/5'}`;
+const GRID = 'grid grid-cols-[repeat(auto-fill,minmax(6.25rem,1fr))] gap-1.5';
+const DOT = 'inline-block w-1.5 h-1.5 rounded-full bg-gold-500';
 const famKey = (f) => (f === 'gemstone' ? 'gemstone' : 'diamond');
 const sorted = (L) => L.slice().sort((a, b) => num(a.from) - num(b.from));
 /** "0.03–0.07 ct" for a group, from where the next one starts. */
@@ -18,7 +22,7 @@ export function groupLabel(M, fam, g) {
 
 function Block({ title, hint, right, children }) {
   return (
-    <section className="py-3 first:pt-0 border-t border-white/10 first:border-t-0">
+    <section className="py-4 first:pt-0 last:pb-0 border-t border-white/10 first:border-t-0">
       <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
         <h2 className="text-sm font-semibold text-obsidian-50">{title}</h2>
         <p className="text-xs text-obsidian-400 flex-1 min-w-[12rem]">{hint}</p>
@@ -68,16 +72,22 @@ function GroupRow({ M, set, fam, label, small }) {
   };
   return (
     <>
-      <Row label={label}>
-        {L.map((x) => (
-          <button key={x.id} type="button" aria-pressed={open === x.id} onClick={() => setOpen(open === x.id ? null : x.id)} className={tag(open === x.id)}>
-            {groupLabel(M, fam, x)}{x.melee && <span className={MARK}>{small}</span>}
-          </button>
-        ))}
-        <AddBox placeholder="+ starts at ct" onAdd={add} inputMode="decimal" />
-      </Row>
+      <div className="mt-3">
+        <div className="text-xs text-obsidian-300 mb-1.5">{label}</div>
+        <div className="grid grid-cols-[repeat(auto-fill,minmax(8.5rem,1fr))] gap-1.5">
+          {L.map((x) => (
+            <button key={x.id} type="button" aria-pressed={open === x.id} onClick={() => setOpen(open === x.id ? null : x.id)} className={`${CELL(open === x.id)} text-[13px] text-obsidian-100`}>
+              {groupLabel(M, fam, x)}
+              {x.melee && <span className={`${DOT} absolute top-1.5 right-1.5`} title={`Priced by ${small}`} aria-label={`priced by ${small}`} />}
+            </button>
+          ))}
+          <div className="min-h-[40px] flex items-center rounded-md border border-dashed border-white/15 focus-within:border-gold-400/60 px-1.5">
+            <AddBox placeholder="+ starts at ct" onAdd={add} inputMode="decimal" className="w-full" />
+          </div>
+        </div>
+      </div>
       {g && (
-        <div className="mt-1.5 sm:ml-[9.75rem] flex flex-wrap items-center gap-3 px-3 py-2 rounded-md border border-gold-400/40">
+        <div className="mt-2 flex flex-wrap items-center gap-3 px-3 py-2 rounded-md border border-gold-400/40">
           <label className="inline-flex items-center gap-2 text-sm text-obsidian-200">Starts at
             <NumIn key={g.id} className={`${BOX} !w-20 !min-h-[28px]`} value={g.from} onChange={(v) => set(['stones', 'groups', key, i, 'from'], v)} /> ct</label>
           <label className="inline-flex items-center gap-2 min-h-[34px] text-sm text-obsidian-200 cursor-pointer">
@@ -112,16 +122,17 @@ function CaratRow({ M, set }) {
   return (
     <Block title="mm to carat" hint="Pick a stone size in mm on a product and its carat fills itself."
       right={<Sel className={`${BOX} !min-h-[30px] !w-44`} aria-label="Shape" value={shape} onChange={(s) => { setShape(s); setAt(null); }} options={M.stones.shapes.map((s) => [s.name, `${s.name} (${countOf(s.name) || 'uses Round'})`])} />}>
-      <div className={`mt-2 ${FIELD}`} role="group" aria-label={`${shape} sizes`}>
+      {!mine.length && <p className="mt-2 text-xs text-obsidian-400">{shape} has no sizes of its own; the Round sizes are used.</p>}
+      <div className={`mt-3 ${GRID}`} role="group" aria-label={`${shape} sizes`}>
         {mine.map(({ r, i }) => (
-          <button key={i} type="button" aria-pressed={at === i} aria-label={`${r.mm} mm, ${r.ct} carat`} onClick={() => setAt(at === i ? null : i)} className={tag(at === i)}>
-            {r.mm}<span className="text-obsidian-500">mm</span><span className={`ml-1 ${num(r.ct) ? 'text-obsidian-400' : 'text-amber-400'}`}>{num(r.ct) ? `${r.ct} ct` : 'no ct'}</span>
+          <button key={i} type="button" aria-pressed={at === i} aria-label={`${r.mm} mm, ${r.ct} carat`} onClick={() => setAt(at === i ? null : i)} className={CELL(at === i)}>
+            <span className="block text-[13px] font-medium text-obsidian-100 leading-tight">{r.mm} mm</span>
+            <span className={`block text-[11px] leading-tight ${num(r.ct) ? 'text-obsidian-400' : 'text-amber-400'}`}>{num(r.ct) ? `${r.ct} ct` : 'no ct'}</span>
           </button>
         ))}
-        {!mine.length && <span className="px-1 text-xs text-obsidian-400">{shape} has no sizes of its own; the Round sizes are used.</span>}
-        <form onSubmit={add} className="inline-flex items-center gap-1 flex-1 min-w-[12rem]">
-          <input className={`${INNER} w-16`} inputMode="decimal" placeholder="+ mm" aria-label="New size in mm" value={mm} onChange={(e) => setMm(e.target.value)} />
-          <input className={`${INNER} w-14`} inputMode="decimal" placeholder="ct" aria-label="Its carat" value={ct} onChange={(e) => setCt(e.target.value)} />
+        <form onSubmit={add} className="col-span-2 min-h-[40px] flex items-center gap-1 rounded-md border border-dashed border-white/15 focus-within:border-gold-400/60 px-1.5">
+          <input className={`${INNER} w-full min-w-0`} inputMode="decimal" placeholder="+ mm" aria-label="New size in mm" value={mm} onChange={(e) => setMm(e.target.value)} />
+          <input className={`${INNER} w-full min-w-0`} inputMode="decimal" placeholder="ct" aria-label="Its carat" value={ct} onChange={(e) => setCt(e.target.value)} />
           <button type="submit" className="h-6 px-2 rounded text-xs font-medium text-gold-500 hover:bg-white/8 disabled:opacity-40" disabled={!(num(mm) > 0 && num(ct) > 0)}>Add</button>
         </form>
       </div>
@@ -147,7 +158,8 @@ export default function GradesAndSizes({ M, set }) {
         <GradeRow label="Small diamonds (parcel)" items={G.parcel} onChange={(v) => set(['stones', 'parcel'], v)} placeholder="+ e.g. VVS-FG" />
         <GradeRow label="Gemstones" items={G.grades} onChange={(v) => set(['stones', 'grades'], v)} placeholder="+ e.g. Commercial" />
       </Block>
-      <Block title="Size groups" hint="Stone prices jump between these carat bands; match your supplier list. Click one to change it or mark it as bought by grade alone.">
+      <Block title="Size groups" hint="Stone prices jump between these carat bands; match your supplier list. Click a band to change it."
+        right={<span className="inline-flex items-center gap-1.5 text-xs text-obsidian-400"><span className={DOT} aria-hidden="true" /> priced by parcel / grade only</span>}>
         <GroupRow M={M} set={set} fam="diamond" label="Diamonds and simulants" small="parcel" />
         <GroupRow M={M} set={set} fam="gemstone" label="Gemstones" small="grade only" />
       </Block>
