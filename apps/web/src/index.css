@@ -642,3 +642,21 @@ button[class*="tawk"] {
 @media (min-width: 1024px) {
   .admin-ui main h1 + p { font-size: 14px; line-height: 1.4rem; margin-top: 0.25rem; }
 }
+/* filter pills and pill buttons: sentence case, not shouted capitals */
+.admin-ui button.rounded-full.uppercase, .admin-ui a.rounded-full.uppercase { text-transform: none; letter-spacing: 0; font-size: 13px; font-weight: 500; }
+@media (min-width: 1024px) {
+  .admin-ui button.rounded-full.uppercase, .admin-ui a.rounded-full.uppercase { min-height: 32px; padding: 0.3125rem 0.875rem; }
+  /* buttons inside table rows stay small so rows stay slim */
+  .admin-ui td .btn-glass, .admin-ui td .btn-liquid-gold, .admin-ui td button.rounded-full { min-height: 30px; padding: 0.25rem 0.625rem; font-size: 12px; }
+  /* stat tiles: smaller numbers */
+  .admin-ui main .glass-card .text-3xl, .admin-ui main .glass-panel .text-3xl { font-size: 1.5rem; line-height: 2rem; }
+}
+/* form labels, row actions and tile captions in plain case */
+.admin-ui label.uppercase, .admin-ui label > span.uppercase:first-child, .admin-ui label > .uppercase:first-child,
+.admin-ui td button.uppercase, .admin-ui td a.uppercase,
+.admin-ui .glass-card p.uppercase, .admin-ui .glass-card span.uppercase:not([class*="badge"]) { text-transform: none; letter-spacing: 0; font-size: 12px; font-weight: 500; }
+/* tags inside rows and card actions: smaller and calmer */
+.admin-ui td span.uppercase[class*="border"] { font-size: 11px; letter-spacing: 0.04em; padding: 0.0625rem 0.375rem; }
+.admin-ui .glass-card button.uppercase, .admin-ui .glass-card a.uppercase { text-transform: none; letter-spacing: 0; font-size: 13px; }
+.admin-ui td .badge-gold, .admin-ui td .badge-jade, .admin-ui td .badge-ruby { font-size: 11px; letter-spacing: 0.04em; padding: 0.0625rem 0.375rem; }
+.admin-ui td .badge-gold { text-transform: none; letter-spacing: 0; font-size: 12px; font-weight: 500; }
