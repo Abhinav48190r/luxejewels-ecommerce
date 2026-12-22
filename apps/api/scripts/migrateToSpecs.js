@@ -60,7 +60,8 @@ function stoneGroups(E, stones, note) {
   const groups = [];
   for (const s of stones) {
     const t = String(s.stoneType || "").toLowerCase();
-    const st = /lab|lgd|cvd|hpht/.test(t) ? "lgd" : /moissan/.test(t) ? "moi" : /ruby/.test(t) ? "ruby" : /sapphire/.test(t) ? "bsap" : /emerald/.test(t) ? "emer" : /diamond/.test(t) ? "nd" : null;
+    const st = /lab|lgd|cvd|hpht/.test(t) ? "lgd" : /moissan/.test(t) ? "moi" : /ruby/.test(t) ? "ruby" : /sapphire/.test(t) ? "bsap" : /emerald/.test(t) ? "emer" : null;
+    if (!st && /diamond/.test(t)) { note.push(`natural diamond ${s.clarity || ""} ${s.colorGrade || ""} left out: type it under Natural diamonds on the product`); continue; }
     if (!st || !E.stoneT(st)) { note.push(`stone "${s.stoneType}" has no matching stone type, left out`); continue; }
     const shape = (E.M.stones.shapes.find((x) => String(s.shape || "").toLowerCase().includes(x.name.toLowerCase())) || { name: "Round" }).name;
     const pcs = Math.max(1, Math.round(num(s.stoneCount)) || 1);

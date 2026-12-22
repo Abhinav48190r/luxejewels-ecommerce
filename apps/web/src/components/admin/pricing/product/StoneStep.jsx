@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { ChevronDown, Pencil, Trash2 } from 'lucide-react';
 import { Card, Fold, Grid, Field, TextIn, NumIn, Sel, Check, Chips, withPicked, usual, Advanced, Tag, Note, DelBtn, AddBtn, num, uid } from '../ui';
 import { ROLE_L, catOf, chartOf, ctForMm, groupFromPos } from './ProductSteps';
+import { CLAR, COLR } from '@luxe/shared/pricing/defaults';
 
 const SMALL_BTN = 'btn-glass !px-4 !py-2 text-xs';
 const MODES = [['choice', 'Customer picks the stone'], ['same', "Same stone as the customer's pick"], ['fixed', 'One fixed stone']];
@@ -72,7 +73,7 @@ function SpotEditor({ M, s, setSpec, g, i, mainI, setG, types, pair, sized, choi
       </div>
       {g.price === 'choice' && i === mainI && <StonePicker s={s} setSpec={setSpec} types={types} choices={choices} />}
       {g.price === 'choice' && i !== mainI && <p className="text-xs text-obsidian-400 mt-2">Priced by the customer&apos;s pick from the main spot, at this stone&apos;s size.</p>}
-      {g.price === 'same' && <p className="text-xs text-obsidian-400 mt-2">Follows the customer&apos;s stone at a small-stone grade (lab-grown if they pick lab-grown, natural if natural).</p>}
+      {g.price === 'same' && <p className="text-xs text-obsidian-400 mt-2">Follows the customer&apos;s stone at a small-stone grade (lab-grown if they pick lab-grown; for a natural pick, the price typed under Natural diamonds).</p>}
       {g.price === 'fixed' && (
         <Grid>
           <Field label="Stone"><Sel value={g.st} onChange={(v) => setG(i, 'st', v)} options={types.map((t) => [t.id, t.name])} /></Field>
@@ -98,32 +99,47 @@ function SpotEditor({ M, s, setSpec, g, i, mainI, setG, types, pair, sized, choi
   );
 }
 
-function CertifiedStones({ M, s, setSpec }) {
-  const G = M.stones, nd = G.types.find((t) => t.id === 'nd') || { clarity: [], colour: [] }, list = s.natural?.list || [];
+// Natural diamonds are one of a kind, so nothing about them lives in the Master Panel: the jeweller
+// types each stone's details and price here. Small natural diamonds in the same piece are one line.
+function NaturalDiamonds({ M, s, setSpec, x2 }) {
+  const G = M.stones, list = s.natural?.list || [];
+  const small = (s.groups || []).filter((g) => g.price === 'same');
+  const smallCt = Math.round(small.reduce((a, g) => a + num(g.ctEach) * num(g.pcs) * x2, 0) * 1000) / 1000;
+  const put = (path, v) => setSpec(['stones', 'natural', 'list', ...path], v);
   return (
-    <Advanced title="Certified natural stones" filled={s.natural?.on} hint="One-of-a-kind stones with a certificate, offered as an extra choice for the main spot.">
-      <Check checked={s.natural?.on} onChange={(v) => setSpec(['stones', 'natural', 'on'], v)} label="Offer certified natural stones" />
+    <Advanced title="Natural diamonds" filled={s.natural?.on} hint="Each natural diamond is one of a kind: type its details and price here. The customer can pick it instead of the stones ticked above.">
+      <Check checked={s.natural?.on} onChange={(v) => setSpec(['stones', 'natural', 'on'], v)} label="Offer natural diamonds on this product" />
       {s.natural?.on && (
         <>
-          {list.map((n, i) => {
-            const k = ['stones', 'natural', 'list', i];
-            return (
-              <div key={n.id} className="mt-3 p-4 rounded-xl border border-white/10">
-                <div className="flex justify-between"><b className="text-obsidian-100">Certified stone {i + 1}</b><span className="flex gap-2 items-center">{n.sold ? <Tag>Sold</Tag> : <Tag tone="ok">Available</Tag>}<DelBtn onClick={() => setSpec(['stones', 'natural', 'list'], list.filter((_, j) => j !== i))} /></span></div>
-                <Grid cols="md:grid-cols-4">
-                  <Field label="Certificate no."><TextIn value={n.cert} onChange={(v) => setSpec([...k, 'cert'], v)} /></Field>
-                  <Field label="Lab"><Sel value={n.lab} onChange={(v) => setSpec([...k, 'lab'], v)} options={withPicked(G.labs.map((l) => l.name), [n.lab].filter(Boolean))} /></Field>
-                  <Field label="Carat"><NumIn value={n.ct} onChange={(v) => setSpec([...k, 'ct'], v)} /></Field>
-                  <Field label="Clarity"><Sel value={n.clarity} onChange={(v) => setSpec([...k, 'clarity'], v)} options={withPicked(nd.clarity, [n.clarity].filter(Boolean))} /></Field>
-                  <Field label="Colour"><Sel value={n.colour} onChange={(v) => setSpec([...k, 'colour'], v)} options={withPicked(nd.colour, [n.colour].filter(Boolean))} /></Field>
-                  <Field label="Selling price"><Sel value={n.manual ? '1' : ''} onChange={(v) => setSpec([...k, 'manual'], v === '1')} options={[['', 'Auto from Stone prices'], ['1', 'Manual price']]} /></Field>
-                  {n.manual && <Field label="Manual price ₹"><NumIn value={n.price} onChange={(v) => setSpec([...k, 'price'], v)} /></Field>}
-                  <Field label="Purchase cost ₹"><NumIn value={n.cost} placeholder="From Stone prices" onChange={(v) => setSpec([...k, 'cost'], v)} /></Field>
-                </Grid>
-              </div>
-            );
-          })}
-          <AddBtn onClick={() => setSpec(['stones', 'natural', 'list'], [...list, { id: uid('n'), cert: '', lab: usual(G.labs, 'GIA'), ct: 0.5, clarity: 'VS1', colour: 'G', cut: 'Excellent', manual: false, price: '', cost: '', sold: false }])}>Add certified stone</AddBtn>
+          {list.map((n, i) => (
+            <div key={n.id} className="mt-3 p-4 rounded-xl border border-white/10">
+              <div className="flex justify-between"><b className="text-obsidian-100">Natural option {i + 1}</b><span className="flex gap-2 items-center">{n.sold ? <Tag>Sold</Tag> : <Tag tone="ok">Available</Tag>}<DelBtn onClick={() => setSpec(['stones', 'natural', 'list'], list.filter((_, j) => j !== i))} /></span></div>
+              <p className="mt-2 text-xs font-semibold uppercase tracking-wide text-obsidian-400">Main stone</p>
+              <Grid cols="md:grid-cols-4">
+                <Field label="Carat"><NumIn value={n.ct} onChange={(v) => put([i, 'ct'], v)} /></Field>
+                <Field label="Clarity"><Sel value={n.clarity} onChange={(v) => put([i, 'clarity'], v)} options={withPicked(CLAR, [n.clarity].filter(Boolean))} /></Field>
+                <Field label="Colour"><Sel value={n.colour} onChange={(v) => put([i, 'colour'], v)} options={withPicked(COLR, [n.colour].filter(Boolean))} /></Field>
+                <Field label="Cut (optional)"><TextIn value={n.cut || ''} placeholder="e.g. Excellent" onChange={(v) => put([i, 'cut'], v)} /></Field>
+                <Field label="Certificate no. (optional)"><TextIn value={n.cert} onChange={(v) => put([i, 'cert'], v)} /></Field>
+                <Field label="Lab"><Sel value={n.lab} onChange={(v) => put([i, 'lab'], v)} options={withPicked(G.labs.map((l) => l.name), [n.lab].filter(Boolean))} /></Field>
+                <Field label="Selling price ₹" error={!num(n.price) ? 'Type the price' : ''}><NumIn value={n.price} onChange={(v) => put([i, 'price'], v)} /></Field>
+                <Field label="Your cost ₹"><NumIn value={n.cost} onChange={(v) => put([i, 'cost'], v)} /></Field>
+              </Grid>
+              {small.length > 0 && (
+                <>
+                  <p className="mt-4 text-xs font-semibold uppercase tracking-wide text-obsidian-400">Small natural diamonds ({small.map((g) => g.pos).join(', ')})</p>
+                  <Grid cols="md:grid-cols-4">
+                    <Field label="Total carat"><NumIn value={n.small?.ct} placeholder={smallCt ? String(smallCt) : ''} onChange={(v) => put([i, 'small', 'ct'], v)} /></Field>
+                    <Field label="Quality"><TextIn value={n.small?.q || ''} placeholder="e.g. VS-GH" onChange={(v) => put([i, 'small', 'q'], v)} /></Field>
+                    <Field label="Selling price ₹ (all of them)" error={!num(n.small?.price) ? 'Type the price' : ''}><NumIn value={n.small?.price} onChange={(v) => put([i, 'small', 'price'], v)} /></Field>
+                    <Field label="Your cost ₹"><NumIn value={n.small?.cost} onChange={(v) => put([i, 'small', 'cost'], v)} /></Field>
+                  </Grid>
+                </>
+              )}
+            </div>
+          ))}
+          <p className="mt-3 text-xs text-obsidian-400">Prices are for the base size; on sizes with more stones they grow with the carat.</p>
+          <AddBtn onClick={() => setSpec(['stones', 'natural', 'list'], [...list, { id: uid('n'), cert: '', lab: usual(G.labs, 'GIA'), ct: '', clarity: 'VS1', colour: 'G', cut: '', price: '', cost: '', small: { ct: '', q: '', price: '', cost: '' }, sold: false }])}>Add natural option</AddBtn>
         </>
       )}
     </Advanced>
@@ -188,7 +204,7 @@ export function StepStones({ M, spec, setSpec, preview, errors }) {
           <button type="button" className="btn-glass !py-1.5 !px-3 text-xs" onClick={() => add({ pos: 'Custom position', role: 'accent', slot: '', where: '', shape: 'Round', setting: usual(M.stones.settings, 'Pavé'), mm: 1.3, ctEach: ctForMm(M, 'Round', 1.3), pcs: 4, scale: false, pcsStep: 0, price: mainI < 0 ? 'choice' : 'same', st: 'lgd', q: '' })}>+ Custom spot</button>
         </div>
       </Card>
-      <CertifiedStones M={M} s={s} setSpec={setSpec} />
+      <NaturalDiamonds M={M} s={s} setSpec={setSpec} x2={x2} />
     </>
   );
 }

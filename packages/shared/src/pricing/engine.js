@@ -260,7 +260,7 @@ export function createEngine(M) {
       const g = groupFor(t.family, ct);
       for (const q of offerQs(p, t, g)) o.push({ key: `${t.id}-${q}`, label: `${t.pub || t.name} · ${q}`, type: t.id, st: t.id, q });
     }
-    if (s.natural && s.natural.on) for (const n of s.natural.list || []) if (!n.sold) o.push({ key: "ND-" + n.id, label: `Certified natural · ${n.ct} ct · ${n.clarity} · ${n.colour}`, type: "cert", st: "nd", n });
+    if (s.natural && s.natural.on) for (const n of s.natural.list || []) if (!n.sold) o.push({ key: "ND-" + n.id, label: `Natural diamond${n.cert ? " (certified)" : ""} · ${n.ct} ct · ${n.clarity} · ${n.colour}`, type: "cert", st: "nd", n });
     if (!o.length) o.push({ key: "NONE", label: "No stone option ticked", type: "none" });
     return o;
   }
@@ -272,12 +272,12 @@ export function createEngine(M) {
       : ["VS1-G", "VS1-H", "VVS1-F"].find((x) => qs.includes(x));
     return pref || qs[0] || "";
   }
-  function natPrice(p, n) {
-    if (n.manual) return { v: num(n.price), c: num(n.cost), src: "Manual price" };
-    const g = groups(p).find((x) => x.price === "choice"), shape = g ? g.shape : "Round", grp = groupFor("diamond", num(n.ct));
-    const hit = grp ? stoneRate("nd", shape, `${n.clarity}-${n.colour}`, grp.id) : null;
-    if (!hit) return { v: 0, c: num(n.cost), src: "No rate in Stone prices for this grade and size", missing: true };
-    return { v: num(n.ct) * hit.sell, c: blank(n.cost) ? num(n.ct) * hit.cost : num(n.cost), src: `Stone prices ${inr(hit.sell)}/ct × ${n.ct} ct` };
+  // Natural diamonds are typed on the product (price and cost for the base size). On a size with more
+  // stones the typed figures grow with the carat of those spots.
+  function natPart(p, sz, how, price, cost) {
+    const ctOf = (size) => groupsAt(p, size).filter((g) => g.price === how).reduce((a, g) => a + g.ctT, 0);
+    const base = ctOf(p.baseSize || "—"), now = ctOf(sz || p.baseSize || "—"), k = base > 0 && now > 0 ? now / base : 1;
+    return { v: num(price) * k, c: num(cost) * k, missing: !num(price), src: k === 1 ? "typed on the product" : `typed on the product × ${fx(k, 2)} for this size` };
   }
   function stoneVal(p, opt, sz) {
     const out = { v: 0, cost: 0, missing: false, lines: [] };
@@ -286,12 +286,18 @@ export function createEngine(M) {
     const chosen = opt.type === "none" ? M.stones.types.find((t) => offerOf(p, t.id).on) || stoneT("lgd") : stoneT(opt.st);
     const choiceGroups = gs.filter((g) => g.price === "choice"), choiceCtT = choiceGroups.reduce((a, g) => a + g.ctT, 0);
     if (opt.type === "cert" && choiceCtT > 0) {
-      const np = natPrice(p, opt.n); np.v = r2(np.v); np.c = r2(np.c); out.v += np.v; out.cost += np.c; if (!np.v || np.missing) out.missing = true;
-      out.lines.push({ pos: choiceGroups.map((g) => g.pos).join(" + "), ct: num(opt.n.ct) || choiceCtT, v: np.v, c: np.c, src: `Certified natural ${opt.n.clarity}-${opt.n.colour} · ${np.src}` });
+      const np = natPart(p, sz, "choice", opt.n.price, opt.n.cost); np.v = r2(np.v); np.c = r2(np.c); out.v += np.v; out.cost += np.c; if (np.missing) out.missing = true;
+      out.lines.push({ pos: choiceGroups.map((g) => g.pos).join(" + "), ct: num(opt.n.ct) || choiceCtT, v: np.v, c: np.c, stone: "Natural diamond", q: `${opt.n.clarity}-${opt.n.colour}`, src: `Natural diamond ${opt.n.clarity}-${opt.n.colour} · ${np.src}` });
+      const same = gs.filter((g) => g.price === "same" && g.ctT);
+      if (same.length) {
+        const sm = opt.n.small || {}, sp = natPart(p, sz, "same", sm.price, sm.cost); sp.v = r2(sp.v); sp.c = r2(sp.c);
+        out.v += sp.v; out.cost += sp.c; if (sp.missing) out.missing = true;
+        out.lines.push({ pos: same.map((g) => g.pos).join(" + "), ct: same.reduce((a, g) => a + g.ctT, 0), v: sp.v, c: sp.c, stone: "Natural diamond", q: sm.q || "", src: sp.missing ? "Type the small natural diamonds' price on the product" : `Natural diamonds${sm.q ? " " + sm.q : ""} · ${sp.src}` });
+      }
     }
     for (const g of gs) {
       if (!g.ctT) continue;
-      if (!(g.price === "choice" && opt.type === "cert")) {
+      if (!(opt.type === "cert" && (g.price === "choice" || g.price === "same"))) {
         const t = g.price === "fixed" ? stoneT(g.st) : chosen;
         if (!t) { out.missing = true; continue; }
         const grp = groupFor(t.family, g.ctEach), q = fitQ(t, grp, g.price === "choice" && opt.q ? opt.q : g.q, p);

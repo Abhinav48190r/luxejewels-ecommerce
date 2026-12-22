@@ -1,7 +1,7 @@
 // Run: npm test -w @luxe/shared
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { defaultMaster } from "./defaults.js";
+import { defaultMaster, upgradeMaster } from "./defaults.js";
 import { createEngine, newProductSpec, newComponent, newSetSpec, publicQuote } from "./engine.js";
 
 const M = defaultMaster();
@@ -75,6 +75,35 @@ test("ring with customer-choice centre stone", () => {
   const q = E.priceProduct(r, { v: "gold:18K", sz: "6", opt: "lgd-VS1-G" });
   assert.ok(q.stoneV > 0);
   assert.equal(q.missing, false);
+});
+
+test("natural diamonds are not in the Master Panel; a saved one is dropped on load", () => {
+  assert.equal(M.stones.types.some((t) => t.family === "diamond" && t.nature === "natural"), false);
+  const old = defaultMaster();
+  old.stones.types.push({ id: "nd", name: "Natural diamond", family: "diamond", nature: "natural", per: "ct", markup: 25, clarity: [], colour: [], parcel: [], grades: [] });
+  old.stones.rows.push({ id: "rx", st: "nd", shape: "Round", q: "VS-GH", g: "d1", cost: 45000, mk: "" });
+  const up = upgradeMaster(old);
+  assert.equal(up.stones.types.some((t) => t.id === "nd"), false);
+  assert.equal(up.stones.rows.some((r) => r.st === "nd"), false);
+  assert.equal(upgradeMaster(M), M); // nothing to change: same object back
+});
+
+test("natural diamond option is priced from what is typed on the product", () => {
+  const r = ring();
+  const small = { pos: "Band", role: "side", shape: "Round", mm: 1.3, pcs: 10, setting: "Pavé", price: "same", scale: true, pcsStep: 2 };
+  r.stones = { has: true, groups: [{ pos: "Centre stone", role: "centre", shape: "Round", mm: 5.2, pcs: 1, setting: "4-prong", price: "choice" }, small],
+    offer: { lgd: { on: true, clarity: ["VS1"], colour: ["G"], parcel: ["VS-GH"], grades: [] } },
+    natural: { on: true, list: [{ id: "n1", ct: 0.5, clarity: "VS1", colour: "G", cert: "", lab: "GIA", price: 90000, cost: 80000, small: { q: "VS-GH", price: 5000, cost: 4000 } }] } };
+  const keys = E.productOptions(r).stones.map((o) => o.key);
+  assert.ok(keys.includes("ND-n1"));
+  assert.ok(!keys.some((k) => k.startsWith("nd-")));
+  const q6 = E.priceProduct(r, { v: "gold:18K", sz: "6", opt: "ND-n1" });
+  assert.equal(q6.stoneV, 95000);
+  assert.equal(q6.missing, false);
+  const q7 = E.priceProduct(r, { v: "gold:18K", sz: "7", opt: "ND-n1" }); // two chart steps up (6.5, 7): 14 small stones instead of 10, so 5000 × 1.4
+  assert.equal(q7.stoneV, 97000);
+  r.stones.natural.list[0].small.price = "";
+  assert.equal(E.priceProduct(r, { v: "gold:18K", sz: "6", opt: "ND-n1" }).missing, true);
 });
 
 function hathphool() {

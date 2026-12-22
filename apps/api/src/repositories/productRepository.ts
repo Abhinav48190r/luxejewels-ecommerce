@@ -276,7 +276,9 @@ async function listWhere(q: ProductListQuery): Promise<{ where: Prisma.ProductWh
   const stones = list(q.stone);
   if (stones.length) {
     and.push({
-      OR: stones.flatMap((st): Prisma.ProductWhereInput[] => [
+      OR: stones.flatMap((st): Prisma.ProductWhereInput[] => st === "nd" ? [
+        { AND: [{ pricingSpec: { path: ["stones", "has"], equals: true } }, { pricingSpec: { path: ["stones", "natural", "on"], equals: true } }] },
+      ] : [
         { AND: [{ pricingSpec: { path: ["stones", "has"], equals: true } }, { pricingSpec: { path: ["stones", "offer", st, "on"], equals: true } }] },
         { AND: [{ pricingSpec: { path: ["stones", "has"], equals: true } }, { pricingSpec: { path: ["stones", "groups"], array_contains: [{ st, price: "fixed" }] } }] },
       ]),

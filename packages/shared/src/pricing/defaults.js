@@ -24,7 +24,6 @@ const BANNED = "lab grown, lab-grown diamond, lab created, lab diamond, LGD, cul
 
 const clone = (o) => JSON.parse(JSON.stringify(o));
 
-const STEP_NAT = { cl: { FL: 150, IF: 140, VVS1: 125, VVS2: 115, VS1: 100, VS2: 92, SI1: 80, SI2: 68, I1: 45, I2: 35, I3: 25 }, co: { D: 130, E: 122, F: 112, G: 100, H: 90, I: 80, J: 70, K: 60, L: 52, M: 45 } };
 const STEP_LAB = { cl: { FL: 120, IF: 116, VVS1: 112, VVS2: 106, VS1: 100, VS2: 95, SI1: 88, SI2: 80, I1: 60, I2: 50, I3: 40 }, co: { D: 115, E: 110, F: 105, G: 100, H: 94, I: 88, J: 82, K: 75, L: 70, M: 65 } };
 
 const pos = (o) => ({ role: "accent", fams: ["diamond", "simulant"], setting: "Pavé", shape: "Round", mm: 1.3, pcs: 1, choose: false, required: false, max: 50, follows: false, pcsStep: 0, slot: "", where: "", ...o });
@@ -85,7 +84,6 @@ export const DEF = {
       .map(([mm, ct]) => ({ shape: "Round", mm, ct })),
     types: [
       { id: "lgd", name: "Lab-grown diamond", pub: "Laboratory-grown diamond", family: "diamond", nature: "lab", per: "ct", markup: 35, certFrom: "", clarity: ["VVS1", "VVS2", "VS1", "VS2", "SI1"], colour: ["D", "E", "F", "G", "H"], parcel: ["VVS-EF", "VS-GH"], grades: [], origins: [], treat: [], steps: clone(STEP_LAB), on: true },
-      { id: "nd", name: "Natural diamond", pub: "Natural diamond", family: "diamond", nature: "natural", per: "ct", markup: 25, certFrom: 1, clarity: ["VVS1", "VVS2", "VS1", "VS2", "SI1", "SI2"], colour: ["D", "E", "F", "G", "H", "I", "J"], parcel: ["VS-GH", "SI-GH", "SI-IJ"], grades: [], origins: [], treat: [], steps: clone(STEP_NAT), on: true },
       { id: "moi", name: "Moissanite", pub: "Laboratory-created moissanite", family: "simulant", nature: "lab", per: "ct", markup: 60, certFrom: "", clarity: ["VVS1"], colour: ["D", "E", "F"], parcel: ["VVS-EF"], grades: [], origins: [], treat: [], steps: { cl: { VVS1: 100 }, co: { D: 100, E: 96, F: 92 } }, on: true },
       { id: "ruby", name: "Ruby", pub: "Natural ruby", family: "gemstone", nature: "natural", per: "ct", markup: 40, certFrom: 1, clarity: [], colour: [], parcel: [], grades: ["AAA", "AA", "A"], origins: [{ name: "Mozambique", pct: 100 }, { name: "Burma (Myanmar)", pct: 160 }], treat: [{ name: "Heated", pct: 100 }, { name: "Unheated", pct: 140 }], steps: { cl: {}, co: {} }, on: true },
       { id: "bsap", name: "Blue sapphire", pub: "Natural blue sapphire", family: "gemstone", nature: "natural", per: "ct", markup: 40, certFrom: 1, clarity: [], colour: [], parcel: [], grades: ["AAA", "AA", "A"], origins: [{ name: "Sri Lanka", pct: 100 }, { name: "Madagascar", pct: 85 }], treat: [{ name: "Heated", pct: 100 }, { name: "Unheated", pct: 135 }], steps: { cl: {}, co: {} }, on: true },
@@ -218,7 +216,6 @@ export const DEF = {
           add(id, g, `${c}-${co}`, (((single[g] * (t.steps.cl[c] || 100)) / (t.steps.cl.VS1 || 100)) * (t.steps.co[co] || 100)) / (t.steps.co.G || 100));
   };
   fillDia("lgd", { d1: { "VVS-EF": 12000, "VS-GH": 9000 }, d2: { "VVS-EF": 12600, "VS-GH": 9500 }, d3: { "VVS-EF": 13500, "VS-GH": 10000 } }, { d4: 16000, d5: 20000, d6: 24000, d7: 26000, d8: 28000, d9: 30000, d10: 34000, d11: 38000 });
-  fillDia("nd", { d1: { "VS-GH": 45000, "SI-GH": 36000, "SI-IJ": 30000 }, d2: { "VS-GH": 50000, "SI-GH": 40000, "SI-IJ": 33000 }, d3: { "VS-GH": 56000, "SI-GH": 45000, "SI-IJ": 37000 } }, { d4: 55000, d5: 85000, d6: 140000, d7: 170000, d8: 210000, d9: 260000, d10: 380000, d11: 520000 });
   const moi = T("moi");
   for (const g of ["d1", "d2", "d3"]) add("moi", g, "VVS-EF", 3000);
   for (const g of ["d4", "d5", "d6", "d7", "d8", "d9", "d10", "d11"]) for (const co of moi.colour) add("moi", g, `VVS1-${co}`, (4000 * moi.steps.co[co]) / 100);
@@ -227,3 +224,14 @@ export const DEF = {
 })();
 
 export const defaultMaster = () => clone(DEF);
+
+/** Natural diamonds are one of a kind: they are typed on each product, never kept in the Master Panel. */
+export const isNaturalDiamond = (t) => !!t && t.family === "diamond" && t.nature === "natural";
+
+/** Bring a saved Master Panel up to today's rules (safe to run on every load). */
+export function upgradeMaster(M) {
+  if (!M || !M.stones || !Array.isArray(M.stones.types)) return M;
+  const gone = new Set(M.stones.types.filter(isNaturalDiamond).map((t) => t.id));
+  if (!gone.size) return M;
+  return { ...M, stones: { ...M.stones, types: M.stones.types.filter((t) => !gone.has(t.id)), rows: (M.stones.rows || []).filter((r) => !gone.has(r.st)) } };
+}

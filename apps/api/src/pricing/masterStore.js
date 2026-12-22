@@ -3,7 +3,7 @@
 // Keeps an in-memory copy + a ready engine; reloads when the version changes.
 // ============================================================
 import { pricingRepository as repo } from "../repositories/pricingRepository.ts";
-import { defaultMaster } from "@luxe/shared/pricing/defaults";
+import { defaultMaster, upgradeMaster } from "@luxe/shared/pricing/defaults";
 import { createEngine, num } from "@luxe/shared/pricing/engine";
 import { invalidateProductCache } from "../utils/cache.js";
 import cache from "../utils/cache.js";
@@ -47,7 +47,8 @@ export async function loadMaster(force = false) {
     row = await repo.createMaster(data, "system:init");
   }
   if (!current || current.version !== row.version) {
-    current = { version: row.version, master: row.data, engine: createEngine(row.data), loadedAt: Date.now() };
+    const data = upgradeMaster(row.data);
+    current = { version: row.version, master: data, engine: createEngine(data), loadedAt: Date.now() };
   } else current.loadedAt = Date.now();
   return current;
 }
@@ -63,7 +64,8 @@ function clearPriceCaches() {
 
 // Optimistic concurrency: the editor sends back the version it loaded.
 // `specs`: products and sets to update in the same step (after a rename).
-export async function saveMaster(data, { version, userId, specs }) {
+export async function saveMaster(input, { version, userId, specs }) {
+  const data = upgradeMaster(input);
   const row = await repo.master();
   if (row && version !== undefined && Number(version) !== row.version) {
     const err = new Error("The Master Panel was changed by someone else. Reload it and try again.");

@@ -115,8 +115,8 @@ function Editor({ M, t, change, onRemove, onDone, startOpen }) {
         {more && (
           <>
             <Grid>
-              <Field label="Family"><Sel value={t.family} onChange={(family) => change({ family })} options={Object.entries(FAM_L)} /></Field>
-              <Field label="Nature"><Sel value={t.nature} onChange={(nature) => change({ nature })} options={Object.entries(NATURE)} /></Field>
+              <Field label="Family"><Sel value={t.family} onChange={(family) => change(family === 'diamond' && t.nature === 'natural' ? { family, nature: 'lab' } : { family })} options={Object.entries(FAM_L)} /></Field>
+              <Field label="Nature" hint={t.family === 'diamond' ? 'Natural diamonds are typed on each product, not kept here' : undefined}><Sel value={t.nature} onChange={(nature) => change({ nature })} options={Object.entries(NATURE).filter(([k]) => !(t.family === 'diamond' && k === 'natural'))} /></Field>
               <Field label="Priced per"><Sel value={t.per} onChange={(per) => change({ per })} options={[['ct', 'Carat'], ['piece', 'Piece']]} /></Field>
             </Grid>
             {isGem(t) && (

@@ -43,7 +43,7 @@ class ProductService {
   async #specFacets() {
     const E = await getEngine();
     const stoneTypes = (E.M.stones?.types || []).filter((t) => t.on !== false);
-    const stones = (await Promise.all(stoneTypes.map(async (t) => ({ value: t.id, label: t.name, count: await repo.countMatching({ stone: t.id }) }))))
+    const stones = (await Promise.all([...stoneTypes, { id: "nd", name: "Natural diamond" }].map(async (t) => ({ value: t.id, label: t.name, count: await repo.countMatching({ stone: t.id }) }))))
       .filter((x) => x.count > 0)
       .sort((a, b) => b.count - a.count);
     // In the order of the Master Panel's catalogue lists; values no longer in the list come last

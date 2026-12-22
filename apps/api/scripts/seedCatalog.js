@@ -31,7 +31,8 @@ const withAlt = (x) => x.img.map((im, i) => ({ ...im, altText: i === 0 ? x.name 
 
 // ---------- stone offers ----------
 const LGD = { lgd: { on: true, clarity: ["VVS1", "VS1"], colour: ["F", "G"], parcel: ["VVS-EF", "VS-GH"], grades: [] } };
-const ND = { nd: { on: true, clarity: ["VS1"], colour: ["G", "H"], parcel: ["VS-GH"], grades: [] } };
+// Natural diamonds are one of a kind: typed on each product (see Aurora), never kept in the Master Panel.
+const NATURAL_AURORA = { on: true, list: [{ id: "n1", cert: "", lab: "GIA", ct: 0.5, clarity: "VS1", colour: "G", cut: "Excellent", price: 95000, cost: 80000, small: { ct: "", q: "VS-GH", price: 6500, cost: 5000 }, sold: false }] };
 const MOI = { moi: { on: true, clarity: ["VVS1"], colour: ["D", "E"], parcel: ["VVS-EF"], grades: [] } };
 const EMER = { emer: { on: true, clarity: [], colour: [], parcel: [], grades: ["AAA", "AA"] } };
 const group = (pos, role, mm, pcs, setting, price, extra = {}) => ({ pos, role, slot: "", where: "", shape: "Round", setting, mm, ctEach: ct(mm), pcs, scale: false, pcsStep: 0, price, st: "lgd", q: "", ...extra });
@@ -55,12 +56,12 @@ const cols = await prisma.collection.findMany({ select: { id: true, name: true }
 const COL = (...names) => cols.filter((c) => names.some((n) => c.name.toLowerCase().includes(n.toLowerCase()))).map((c) => c.id);
 
 // ---------- product spec builder ----------
-function product({ cat, metals, wt, sizes, baseSize, stones, offer = {}, complexity = "Standard", sections = [], occasions = [], gender = [], extras = [], sub = "" }) {
+function product({ cat, metals, wt, sizes, baseSize, stones, offer = {}, natural = { on: false, list: [] }, complexity = "Standard", sections = [], occasions = [], gender = [], extras = [], sub = "" }) {
   const all = chartSizes(cat);
   return {
     cat, code: "", sub, complexity, extra: "", sections, occasions, gender,
     metals, wt, sizes: all.length ? sizes || all : [], baseSize: all.length ? String(baseSize ?? E.chartById(E.catById(cat).chart).base) : "", overrides: {},
-    stones: { has: !!(stones && stones.length), groups: stones || [], offer, natural: { on: false, list: [] } },
+    stones: { has: !!(stones && stones.length), groups: stones || [], offer, natural },
     variants: {}, makingRule: "", makingMode: "", makingOv: "", wastOv: "", gstOv: "", lab: "", extras,
   };
 }
@@ -71,12 +72,12 @@ const PRODUCTS = [
     short: "A single brilliant stone, held high in four slim prongs.",
     description: "The Aurora is our signature solitaire: one brilliant-cut stone raised in a four-prong crown so it catches light from every side, with a row of tiny pavé stones running down each shoulder. Choose your metal, colour, ring size and centre stone — laboratory-grown diamond, natural diamond or moissanite — and the price updates instantly.",
     spec: product({ cat: "ring", metals: gold(["18K", "14K"], ["Yellow", "White", "Rose"]), wt: { gold: { w: 2.8, pur: "18K", step: "" } }, sizes: ["4.5", "5", "5.5", "6", "6.5", "7", "7.5", "8", "8.5", "9"], baseSize: "6",
-      stones: [group("Centre stone", "centre", 5.2, 1, "4-prong", "choice"), group("Shoulders", "side", 1.3, 12, "Pavé", "same")], offer: { ...LGD, ...ND, ...MOI }, sections: ["Best sellers", "Bridal edit"], occasions: ["Engagement"], gender: ["Women"], sub: "Solitaire" }) },
+      stones: [group("Centre stone", "centre", 5.2, 1, "4-prong", "choice"), group("Shoulders", "side", 1.3, 12, "Pavé", "same")], offer: { ...LGD, ...MOI }, natural: NATURAL_AURORA, sections: ["Best sellers", "Bridal edit"], occasions: ["Engagement"], gender: ["Women"], sub: "Solitaire" }) },
   { name: "Celeste Halo Ring", category: CAT.rings, img: gallery(IMG.ring, "rings"), collections: COL("Diamond", "Luxury"),
     short: "A round centre stone framed by a sparkling halo.",
     description: "Celeste surrounds its centre stone with a halo of 24 micro-pavé diamonds, making it look larger and brighter. Pick laboratory-grown or natural diamonds, your gold colour and size.",
     spec: product({ cat: "ring", metals: gold(["18K", "14K"], ["White", "Yellow", "Rose"]), wt: { gold: { w: 3.2, pur: "18K", step: "" } }, sizes: ["5", "5.5", "6", "6.5", "7", "7.5", "8"], baseSize: "6",
-      stones: [group("Centre stone", "centre", 4.5, 1, "4-prong", "choice"), group("Halo", "side", 1.1, 24, "Micro-pavé", "same")], offer: { ...LGD, ...ND }, sections: ["Trending"], occasions: ["Anniversary", "Engagement"], gender: ["Women"], sub: "Halo" }) },
+      stones: [group("Centre stone", "centre", 4.5, 1, "4-prong", "choice"), group("Halo", "side", 1.1, 24, "Micro-pavé", "same")], offer: { ...LGD }, sections: ["Trending"], occasions: ["Anniversary", "Engagement"], gender: ["Women"], sub: "Halo" }) },
   { name: "Classic Comfort Band", category: CAT.wedding, img: gallery(IMG.ring, "wedding-jewelry"), collections: COL("Wedding"),
     short: "A plain, rounded wedding band that's comfortable all day.",
     description: "A timeless plain band with a softly rounded inside for all-day comfort. Available in 22K or 18K gold, or 950 platinum. Weight and price follow the ring size you choose.",
@@ -86,12 +87,12 @@ const PRODUCTS = [
     short: "Diamonds all the way around — more stones on bigger sizes.",
     description: "A full eternity band with channel-set round diamonds all around the finger. Larger ring sizes hold more stones, and the price adjusts automatically.",
     spec: product({ cat: "ring", metals: gold(["18K"], ["White", "Yellow"]), wt: { gold: { w: 3.4, pur: "18K", step: "" } }, sizes: ["5", "5.5", "6", "6.5", "7", "7.5", "8"], baseSize: "6",
-      stones: [group("Band (eternity)", "side", 2.0, 20, "Channel", "choice", { scale: true, pcsStep: 1 })], offer: { ...LGD, ...ND }, occasions: ["Anniversary", "Wedding"], gender: ["Women"], sub: "Eternity" }) },
+      stones: [group("Band (eternity)", "side", 2.0, 20, "Channel", "choice", { scale: true, pcsStep: 1 })], offer: { ...LGD }, occasions: ["Anniversary", "Wedding"], gender: ["Women"], sub: "Eternity" }) },
   { name: "Brilliant Solitaire Studs", category: CAT.earrings, img: gallery(IMG.earrings, "earrings"), featured: true, collections: COL("Diamond", "Best"),
     short: "A matched pair of round solitaires on screw backs.",
     description: "Everyday diamond studs, sold as a pair. Each earring holds one round brilliant stone in a four-prong basket with secure screw backs. Choose laboratory-grown diamond, natural diamond or moissanite.",
     spec: product({ cat: "earrings", metals: gold(["18K", "14K"], ["White", "Yellow", "Rose"]), wt: { gold: { w: 1.6, pur: "18K", step: "" } },
-      stones: [group("Centre stone (each earring)", "centre", 4.1, 1, "4-prong", "choice")], offer: { ...LGD, ...ND, ...MOI }, sections: ["Best sellers", "Gifts under ₹25,000"], occasions: ["Daily wear", "Birthday"], gender: ["Women"], sub: "Studs" }) },
+      stones: [group("Centre stone (each earring)", "centre", 4.1, 1, "4-prong", "choice")], offer: { ...LGD, ...MOI }, sections: ["Best sellers", "Gifts under ₹25,000"], occasions: ["Daily wear", "Birthday"], gender: ["Women"], sub: "Studs" }) },
   { name: "Temple Gold Jhumkas", category: CAT.earrings, img: gallery(IMG.earrings, "earrings"), collections: COL("Wedding", "Bridal"),
     short: "Antique-finish temple jhumkas in 22K gold.",
     description: "Bell-shaped temple jhumkas hand-finished with an antique patina and delicate meenakari. Sold as a pair in 22K gold.",
@@ -110,7 +111,7 @@ const PRODUCTS = [
     short: "A continuous line of diamonds that follows your wrist size.",
     description: "Our tennis bracelet links 46 shared-prong diamonds at 7 inches; longer lengths add stones automatically. Choose laboratory-grown or natural diamonds.",
     spec: product({ cat: "bracelet", metals: gold(["18K"], ["White", "Yellow"]), wt: { gold: { w: 9, pur: "18K", step: "" } }, sizes: ["6.5", "7", "7.5"], baseSize: "7",
-      stones: [group("Line stones", "side", 2.4, 46, "Shared prong", "choice", { scale: true, pcsStep: 3 })], offer: { ...LGD, ...ND }, sections: ["Best sellers"], occasions: ["Anniversary", "Party"], gender: ["Women"], sub: "Tennis" }) },
+      stones: [group("Line stones", "side", 2.4, 46, "Shared prong", "choice", { scale: true, pcsStep: 3 })], offer: { ...LGD }, sections: ["Best sellers"], occasions: ["Anniversary", "Party"], gender: ["Women"], sub: "Tennis" }) },
   { name: "Royal Rope Chain", category: CAT.necklaces, img: gallery(IMG.necklace, "necklaces"), collections: COL("Best"),
     short: "A classic twisted rope chain in solid gold.",
     description: "A tightly twisted rope chain with a secure lobster clasp. Weight and price follow the length you pick.",
@@ -186,7 +187,7 @@ const SETS = [
     spec: setSpec(gold(["18K"], ["White", "Yellow"]), [
       necklaceComp,
       comp("earrings", "Stud earrings", { wt: { gold: { w: 1.8, pur: "18K" } }, stones: { has: true, groups: [group("Centre stone (each earring)", "centre", 4.1, 1, "4-prong", "choice")] } }),
-    ], { stones: { offer: { ...LGD, ...ND } }, occasions: ["Party", "Anniversary"] }) },
+    ], { stones: { offer: { ...LGD } }, occasions: ["Party", "Anniversary"] }) },
   { name: "Silver Payal Pair", kitType: "ANKLET_SET", category: CAT.anklets, img: gallery(IMG.bracelet, "bracelets"), collections: COL("New"),
     short: "A matching pair of sterling silver payals.",
     description: "Two matching sterling silver payals with ghungroo charms, in one length. Plain silver or gold plated.",
