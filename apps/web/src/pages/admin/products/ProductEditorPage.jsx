@@ -256,7 +256,7 @@ export default function ProductEditorPage() {
             ].map(([k, v]) => (<div key={k} className="flex justify-between py-2 border-b border-white/5 text-sm"><span className="text-obsidian-400">{k}</span><b className="text-obsidian-100">{v}</b></div>))}
             <div className="flex justify-between py-2 border-b border-white/5 text-sm"><span className="text-obsidian-400">Starting price</span><b className="text-gold-300 tabular-nums">{preview?.from ? inr(preview.from.total) : '—'}</b></div>
             {preview?.price && !preview.price.error && (
-              <div className="flex justify-between py-2 border-b border-white/5 text-sm"><span className="text-obsidian-400">Margin (calculator)</span><b className={preview.price.belowFloor ? 'text-ruby-400' : 'text-jade-400'}>{inr(preview.price.margin)} · {preview.price.marginPct}%</b></div>
+              <div className="flex justify-between py-2 border-b border-white/5 text-sm"><span className="text-obsidian-400">Margin</span><b className={preview.price.belowFloor ? 'text-ruby-400' : 'text-jade-400'}>{inr(preview.price.margin)} · {preview.price.marginPct}%</b></div>
             )}
             <div className="flex justify-between py-2 text-sm"><span className="text-obsidian-400">Status</span>{form.isActive ? <Tag tone="ok">Active</Tag> : <Tag>Draft</Tag>}</div>
             {allErrors.length > 0 || !form.name.trim() || !form.categoryId ? (

@@ -5,7 +5,7 @@ import { inr } from '../../../../services/pricingEngineService';
 import VariantList from './VariantList';
 import ImageUpload from '../../../common/ImageUpload';
 import { summaryOf } from '@luxe/shared/summary';
-import { Card, Fold, Grid, Field, TextIn, NumIn, Sel, Check, Chips, MultiSelect, withPicked, Advanced, Table, Tag, Note, num } from '../ui';
+import { Card, Grid, Field, TextIn, NumIn, Sel, Check, Chips, MultiSelect, withPicked, Advanced, Table, Tag, Note, num } from '../ui';
 
 export const ROLE_L = { centre: 'Centre', side: 'Side', accent: 'Accent' };
 
@@ -225,49 +225,21 @@ export function StepSizeWeight({ show, M, spec, setSpec, preview, errors }) {
 }
 
 // ============================================================ 5. Variants & pricing
-export function StepPricing({ M, spec, setSpec, preview, calc, setCalc, readyOf, setReady }) {
+export function StepPricing({ M, spec, setSpec, preview, readyOf, setReady }) {
   const counted = (spec.sell?.mode || 'mto') !== 'mto';
   const c = catOf(M, spec.cat);
   const tax = (id) => M.tax.find((t) => t.id === id) || M.tax[0];
   // the tick follows the click at once; prices follow when the server answers
   const variants = (preview?.variants || []).map((v) => ({ ...v, off: !!(spec.variants?.[v.key]?.off ?? v.off) }));
-  const opts = preview?.options || { metals: [], sizes: [], stones: [] };
   const p = preview?.price;
-  const [lines, setLines] = useState(false);
   const setOff = (keys, off) => setSpec(['variants'], { ...(spec.variants || {}), ...Object.fromEntries(keys.map((k) => [k, { ...(spec.variants?.[k] || {}), off }])) });
   const setVar = (key, patch) => setSpec(['variants', key], { ...(spec.variants?.[key] || {}), ...patch });
-  const curMetal = opts.metals.find((x) => x.value === calc.v) || opts.metals[0];
   return (
     <>
-      <Card title="Price calculator" hint="Pick any combination to see its price, unsaved changes included.">
-        <Grid cols="md:grid-cols-3">
-          <Field label="Metal & purity"><Sel value={calc.v || curMetal?.value || ''} onChange={(v) => setCalc({ ...calc, v, col: '' })} options={opts.metals.map((m) => [m.value, `${m.metal} ${m.purity}`])} /></Field>
-          <Field label="Colour"><Sel value={calc.col || curMetal?.colours?.[0]?.name || ''} onChange={(v) => setCalc({ ...calc, col: v })} options={(curMetal?.colours || []).map((x) => x.name)} /></Field>
-          {opts.sizes.length > 0 && <Field label={opts.sizeLabel}><Sel value={calc.sz || opts.baseSize} onChange={(v) => setCalc({ ...calc, sz: v })} options={opts.sizes} /></Field>}
-          {opts.stones.length > 0 && <Field label="Stone"><Sel value={calc.opt || opts.stones[0].key} onChange={(v) => setCalc({ ...calc, opt: v })} options={opts.stones.map((x) => [x.key, x.label])} /></Field>}
-          <Field label="Test discount (% of making)"><NumIn value={calc.disc || ''} onChange={(v) => setCalc({ ...calc, disc: v })} /></Field>
-        </Grid>
-        {p && !p.error && (
-          <>
-            {(p.warnings || []).map((w) => <Note key={w} tone="warn">{w}</Note>)}
-            <Fold title={`Customer pays ${inr(p.total)}`} summary={<>your cost {inr(p.cost)} · <span className={p.belowFloor ? 'text-ruby-400' : 'text-jade-400'}>margin {inr(p.margin)} ({p.marginPct}%, lowest allowed {p.floorPct}%)</span></>} open={lines} onToggle={() => setLines(!lines)}>
-            <Table head={['Line (admin view)', { t: 'Price', r: 1 }]}>
-              <tr><td colSpan={2} className="text-xs text-obsidian-500">{p.weightHow}</td></tr>
-              {p.lines.map((l, i) => (<tr key={i}><td className="whitespace-normal"><b className="text-obsidian-100">{l.label}</b>{l.how && <div className="text-xs text-obsidian-500">{l.how}</div>}</td><td className="text-right tabular-nums">{inr(l.value)}</td></tr>))}
-              <tr><td className="font-semibold">Price before discount</td><td className="text-right font-semibold tabular-nums">{inr(p.pre)}</td></tr>
-              {p.discount > 0 && <tr><td>Discount on making{p.discountNote && <div className="text-xs text-amber-400">{p.discountNote}</div>}</td><td className="text-right tabular-nums">− {inr(p.discount)}</td></tr>}
-              <tr><td>GST {p.gstPct}% on {inr(p.taxable)}</td><td className="text-right tabular-nums">{inr(p.gst)}</td></tr>
-              {p.rounding !== 0 && <tr><td>Rounding</td><td className="text-right tabular-nums">{inr(p.rounding, 2)}</td></tr>}
-              <tr><td className="font-semibold">Customer pays</td><td className="text-right font-semibold text-gold-300 tabular-nums">{inr(p.total)}</td></tr>
-            </Table>
-            </Fold>
-          </>
-        )}
-      </Card>
       <Card title="Extra work on this design" hint="Adds to the making charge.">
         <Chips all={M.making.extras.map((x) => [x.name, `${x.name} (${x.type === 'pct' ? x.value + '% of making' : inr(x.value)})`])} on={spec.extras || []} onChange={(v) => setSpec(['extras'], v)} />
       </Card>
-      <Card title="Variants" hint="Every metal, colour and size you can sell. Untick what you don't. Prices are for the stone picked in the calculator."
+      <Card title="Variants" hint="Every metal, colour and size you can sell. Untick what you don't. Prices are for the first stone option."
         right={variants.some((v) => v.off) && <button type="button" className="btn-glass !py-1.5 !px-3 text-xs" onClick={() => setOff(variants.map((v) => v.key), false)}>Sell all</button>}>
         {variants.length ? <VariantList M={M} variants={variants} sizeLabel={c.sizeLabel || 'Size'} floorPct={p?.floorPct || 0} counted={counted} readyOf={readyOf} setReady={setReady} setOff={setOff} />
           : <Note tone="warn">Finish Steps 2 and 3 to generate variants.</Note>}
